@@ -1,0 +1,231 @@
+"""Command line: ``gemgo align``, ``gemgo compartments``, ``gemgo build-genefunctions``, ``gemgo fetch``."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+import typer
+import yaml
+
+from gemgo import fetch
+from gemgo.align import align_model
+from gemgo.chem import Reference, RheaIndex
+from gemgo.datamodel.gene_function import GeneFunctionSet
+from gemgo.fetch import Cache
+from gemgo.genefunction import (
+    DERIVED_GO_REFS,
+    VIEWS,
+    GeneAnnotation,
+    add_reviews,
+    annotations_from_set,
+    annotations_from_tables,
+    build_gene_function_set,
+    load_gene_function_set,
+    write_document,
+)
+from gemgo.go import GoGraph
+from gemgo.models import DEFAULT_MODELS, MODELS, ModelConfig, ModelData
+
+app = typer.Typer(add_completion=False, help=__doc__)
+
+CACHE_OPT = typer.Option(fetch.DEFAULT_CACHE, help="Download cache.")
+TABLE_SOURCES = ["uniprot", "go", "go_independent"]
+
+
+class NoAliasDumper(yaml.SafeDumper):
+    def ignore_aliases(self, data: Any) -> bool:
+        return True
+
+
+def dump_yaml(data: Any, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w") as fh:
+        yaml.dump(data, fh, Dumper=NoAliasDumper, sort_keys=False, width=100)
+
+
+def taxon_of(gfs: GeneFunctionSet) -> int:
+    """The NCBI taxon number of a GeneFunctionSet."""
+    return int(gfs.taxon.id.split(":")[-1])
+
+
+def model_annotations(
+    cfg: ModelConfig,
+    data: ModelData,
+    cache: Cache,
+    ref: Reference,
+    sets: dict[int, GeneFunctionSet],
+    views: list[str],
+    reviews_dir: Path | None,
+) -> tuple[dict[str, GeneAnnotation], list[str]]:
+    """Annotations for every model gene, and the sources they carry."""
+    if sets:
+        if cfg.taxon not in sets:
+            raise typer.BadParameter(
+                f"no --genefunctions file for {cfg.model} (NCBITaxon:{cfg.taxon})"
+            )
+        ann = annotations_from_set(sets[cfg.taxon], data.gene_keys, views, ref)
+        sources = list(views)
+    else:
+        ann = annotations_from_tables(data.gene_keys, cache, cfg.taxon, ref)
+        sources = list(TABLE_SOURCES)
+    if reviews_dir is not None:
+        add_reviews(ann, reviews_dir / cfg.genes_dir, ref)
+        sources.append("aigr")
+    return ann, sources
+
+
+@app.command()
+def align(
+    models: list[str] = typer.Option(
+        DEFAULT_MODELS, "--model", help="Models to align."
+    ),
+    cache_dir: Path = CACHE_OPT,
+    out_dir: Path = typer.Option(Path("out"), help="Output directory."),
+    genefunctions: list[Path] = typer.Option(
+        [],
+        "--genefunctions",
+        help="GeneFunctionSet files (YAML or JSON), one per organism. Without "
+        "them, UniProt and GOA are read from the cached tables.",
+    ),
+    views: list[str] = typer.Option(
+        TABLE_SOURCES,
+        "--source",
+        help=f"Source views of the GeneFunctionSet: {', '.join(VIEWS)}.",
+    ),
+    reviews_dir: Path | None = typer.Option(
+        None,
+        help="An ai-gene-review genes/ folder; adds the aigr source from its reviews.",
+    ),
+    refresh: bool = typer.Option(
+        False, help="Re-download every source instead of reusing cached copies."
+    ),
+) -> None:
+    """Align model reactions with annotated reactions, gene by gene."""
+    for v in views:
+        if v not in VIEWS:
+            raise typer.BadParameter(f"unknown source view {v}")
+    cache = Cache(cache_dir, refresh=refresh)
+    sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    ref = Reference(cache)
+    summaries = []
+    for model_id in models:
+        cfg = MODELS[model_id]
+        print(f"aligning {model_id}", file=sys.stderr)
+        ref.start_model()
+        data = cfg.load(cache, ref)
+        ann, sources = model_annotations(
+            cfg, data, cache, ref, sets, list(views), reviews_dir
+        )
+        result = align_model(cfg, data, ann, sources, ref)
+        summaries.append(result["summary"])
+        dump_yaml(result["genes"], out_dir / f"{model_id}_genes.yaml")
+    provenance = {
+        **ref.describe(),
+        "annotations": [str(p) for p in genefunctions]
+        or "UniProt and GOA tables in the cache",
+        "derived_go_refs_excluded_in_go_independent": sorted(DERIVED_GO_REFS),
+        "files": cache.provenance(),
+    }
+    dump_yaml({"provenance": provenance, "models": summaries}, out_dir / "summary.yaml")
+
+
+@app.command("build-genefunctions")
+def build_genefunctions(
+    taxon: int = typer.Option(..., help="NCBI taxon id, e.g. 83333."),
+    output: Path = typer.Option(..., "--output", "-o", help="YAML or JSON file."),
+    cache_dir: Path = CACHE_OPT,
+    labels: bool = typer.Option(True, help="Add GO term labels from go-basic."),
+) -> None:
+    """Write a minimal GeneFunctionSet from the cached UniProt and GOA tables."""
+    cache = Cache(cache_dir)
+    go = GoGraph.load(cache) if labels else None
+    doc = build_gene_function_set(cache, taxon, RheaIndex(cache), go)
+    write_document(doc, output)
+    print(f"wrote {len(doc['genes'])} genes to {output}", file=sys.stderr)
+
+
+@app.command("validate-genefunctions")
+def validate_genefunctions(paths: list[Path]) -> None:
+    """Validate GeneFunctionSet files against the schema."""
+    for p in paths:
+        gfs = load_gene_function_set(p)
+        print(f"{p}: valid, {len(gfs.genes or [])} genes")
+
+
+@app.command("fetch")
+def fetch_inputs(
+    models: list[str] = typer.Option(list(MODELS), "--model", help="Models."),
+    cache_dir: Path = CACHE_OPT,
+    refresh: bool = typer.Option(False, help="Re-download cached files."),
+) -> None:
+    """Download the reference data, models and annotation tables into the cache."""
+    cache = Cache(cache_dir, refresh=refresh)
+    ref = Reference(cache)
+    fetch.fetch_go_basic(cache)
+    for model_id in models:
+        cfg = MODELS[model_id]
+        ref.start_model()
+        cfg.load(cache, ref)
+        fetch.fetch_uniprot(cache, cfg.taxon)
+        for aspect in ("molecular_function", "cellular_component"):
+            fetch.fetch_goa(cache, cfg.taxon, aspect)
+    for rec in cache.provenance():
+        print(f"{rec['file']}\t{rec['url']}")
+
+
+@app.command()
+def compartments(
+    models: list[str] = typer.Option(list(MODELS), "--model", help="Models."),
+    genefunctions: list[Path] = typer.Option(
+        ..., "--genefunctions", help="GeneFunctionSet files, one per organism."
+    ),
+    cache_dir: Path = CACHE_OPT,
+    out_dir: Path = typer.Option(Path("out"), help="Output directory."),
+    cases: Path | None = typer.Option(
+        None, help="YAML of genes to report by name: {model: [symbol regex, ...]}."
+    ),
+) -> None:
+    """Compare model reaction compartments with annotated cellular components."""
+    import re
+
+    from gemgo.compartments import ModelCompartments, compare_model, load_config
+    from gemgo.genefunction import join_records
+
+    cache = Cache(cache_dir)
+    sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    go = GoGraph.load(cache)
+    config = load_config()
+    wanted = yaml.safe_load(cases.read_text()) if cases else {}
+    ref = Reference(cache)
+    summaries: dict[str, Any] = {}
+    for model_id in models:
+        cfg = MODELS[model_id]
+        if cfg.taxon not in sets:
+            raise typer.BadParameter(f"no --genefunctions file for {model_id}")
+        print(f"compartments for {model_id}", file=sys.stderr)
+        ref.start_model()
+        data = cfg.load(cache, ref)
+        mc = ModelCompartments.for_model(model_id, go, config)
+        res = compare_model(data, join_records(sets[cfg.taxon], data.gene_keys), mc)
+        pats = [re.compile(p) for p in wanted.get(model_id, [])]
+        if pats:
+            res["summary"]["cases"] = {
+                g: v
+                for g, v in res["genes"].items()
+                if any(
+                    p.fullmatch(s) for p in pats for s in (v["symbol"] or "").split(";")
+                )
+            }
+        summaries[model_id] = res["summary"]
+        dump_yaml(res["genes"], out_dir / f"{model_id}_compartments.yaml")
+    provenance = {
+        "annotations": [str(p) for p in genefunctions],
+        "compartment_map": "gemgo/data/compartments.yaml",
+        "files": cache.provenance(),
+    }
+    dump_yaml(
+        {"provenance": provenance, "models": summaries},
+        out_dir / "compartments_summary.yaml",
+    )

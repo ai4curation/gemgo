@@ -30,3 +30,14 @@ dev = [
     "ruff>=0.17.8",
     "types-pyyaml>=6.0.12.20261220",
 ]
+
+[tool.ruff]
+extend-exclude = ["src/gemgo/datamodel"]
+
+[tool.ruff.lint.per-file-ignores]
+# typer declares options as call defaults
+"src/gemgo/cli.py" = ["B008"]
+
+[tool.pytest.ini_options]
+markers = ["slow: runs the full alignment from the download cache (minutes)"]
+addopts = "-m 'not slow'"

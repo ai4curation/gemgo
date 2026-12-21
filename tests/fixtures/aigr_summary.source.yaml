@@ -1,0 +1,8 @@
+# Provenance of aigr_summary.yaml (do not edit that file).
+repository: ai-gene-review
+branch: cmungall/gem-reaction-alignment
+commit: 75a58182e1e2dad20ce5b3433bd5d3756e5ac45a
+path: projects/METABOLIC_MODEL_ANALYSIS/reaction_alignment/out/summary.yaml
+last_changed_in: 6a467ed4f3bd98ecae86e73d2836cc60679ae377
+script: projects/METABOLIC_MODEL_ANALYSIS/reaction_alignment/gem_reaction_alignment.py
+reviews: genes/ at the same commit (unchanged since last_changed_in)

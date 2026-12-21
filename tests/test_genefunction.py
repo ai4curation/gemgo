@@ -1,0 +1,92 @@
+"""GeneFunctionSet building, validation and source views on a small example."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from gemgo.chem import RheaIndex
+from gemgo.genefunction import (
+    GoaRow,
+    UniProtEntry,
+    annotations_from_set,
+    build_gene,
+    load_gene_function_set,
+    write_document,
+)
+
+
+@pytest.fixture
+def rhea() -> RheaIndex:
+    """A Rhea index with two reactions and their GO and EC mappings."""
+    idx = RheaIndex.__new__(RheaIndex)
+    idx.master = {"10840": "10840", "10841": "10840", "20000": "20000"}
+    idx.go2rhea = {"GO:0004795": {"10840"}, "GO:0000001": {"20000"}}
+    idx.rhea_ec = {"10840": {"4.2.3.1"}}
+    idx.rhea_related = {}
+    return idx
+
+
+def goa(term: str, ref: str, qualifier: str = "enables", ev: str = "IDA") -> GoaRow:
+    return GoaRow("P00934", qualifier, term, ev, ref)
+
+
+@pytest.fixture
+def gene(rhea: RheaIndex) -> dict:
+    entry = UniProtEntry(
+        "P00934", "thrC", ["OLN:b0004"], {"4.2.3.1", "1.1.1.-"}, {"RHEA:10841"}
+    )
+    mf = [
+        goa("GO:0004795", "GO_REF:0000003"),
+        goa("GO:0000001", "PMID:1"),
+        goa("GO:0000001", "PMID:2", qualifier="contributes_to"),
+    ]
+    cc = [
+        goa("GO:0005829", "PMID:3", qualifier="located_in"),
+        goa("GO:0005737", "PMID:4", qualifier="colocalizes_with"),
+    ]
+    return build_gene(entry, mf, cc, rhea)
+
+
+def test_build_gene(gene: dict) -> None:
+    acts = gene["activities"]
+    assert acts[0]["reactions"] == ["RHEA:10840"]
+    assert acts[0]["ec_numbers"] == ["4.2.3.1"]
+    assert acts[1]["ec_numbers"] == ["1.1.1.-"]
+    qualifiers = {(a["molecular_function"]["id"], a["qualifier"]) for a in acts[2:]}
+    assert qualifiers == {
+        ("GO:0000001", "ENABLES"),
+        ("GO:0000001", "CONTRIBUTES_TO"),
+        ("GO:0004795", "ENABLES"),
+    }
+    assert [loc["term"]["id"] for loc in gene["locations"]] == ["GO:0005829"]
+
+
+@pytest.mark.parametrize("suffix", [".yaml", ".json"])
+def test_round_trip_and_views(
+    tmp_path: Path, gene: dict, rhea: RheaIndex, suffix: str
+) -> None:
+    path = tmp_path / f"gfs{suffix}"
+    write_document({"taxon": {"id": "NCBITaxon:83333"}, "genes": [gene]}, path)
+    gfs = load_gene_function_set(path)
+    views = ["uniprot", "go", "go_independent", "reconciled"]
+    ann = annotations_from_set(gfs, {"b0004": ["OLN:b0004"], "x": []}, views, rhea)
+    a = ann["b0004"]
+    assert a.accessions == ["P00934"]
+    assert a.rheas["uniprot"] == {"10840"}
+    assert a.uniprot_ec == {"4.2.3.1"}
+    assert a.rheas["go"] == {"10840", "20000"}
+    # GO:0004795 rests only on GO_REF:0000003 (EC2GO), derived from UniProt.
+    assert a.rheas["go_independent"] == {"20000"}
+    assert a.rheas["reconciled"] == set()
+    assert ann["x"].accessions == []
+
+
+def test_invalid_record_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "bad.yaml"
+    write_document(
+        {"taxon": {"id": "NCBITaxon:1"}, "genes": [{"id": "X", "bogus": 1}]}, path
+    )
+    with pytest.raises(ValueError):
+        load_gene_function_set(path)
