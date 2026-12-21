@@ -1,0 +1,5 @@
+# Genes whose compartment results are reported by name (symbol regexes).
+iMM904: [GPD2, POS5]
+pomGEM: [arg3, arg4, arg5]
+# Mitochondrial aminoacyl-tRNA synthetases (FlyBase symbols end in "RS-m").
+iDrosophila1: ['.*RS-m']

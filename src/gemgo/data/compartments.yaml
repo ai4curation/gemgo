@@ -1,0 +1,165 @@
+# Model compartment codes as GO cellular component terms.
+#
+# Every id and label here is checked against go-basic by
+# tests/test_compartments.py::test_terms_match_go (labels are the GO names).
+#
+# domains: which annotated locations are informative.
+#   uninformative: terms too general to compare (they contain the model's
+#     compartments rather than lying within one).
+#   anchors: an annotated term is informative only if it lies (is_a/part_of)
+#     within one of these, or within a term the model's own map uses.
+# models.<id>.compartments: each code's GO term (a list is allowed).
+#   Extracellular codes map to extracellular region; extracellular space
+#   (GO:0005615) is obsolete in go-basic releases/2026-07-26.
+# models.<id>.boundaries: the membrane between two codes. A transport reaction
+#   touching both codes is also located at it; and a membrane annotation lying
+#   within it is consistent with either side (membrane enzymes face both).
+
+domains:
+  eukaryote:
+    uninformative:
+      - {id: GO:0005575, label: cellular_component}
+      - {id: GO:0110165, label: cellular anatomical structure}
+      - {id: GO:0005622, label: intracellular anatomical structure}
+      - {id: GO:0016020, label: membrane}
+      - {id: GO:0005737, label: cytoplasm}
+      - {id: GO:0043226, label: organelle}
+      - {id: GO:0043229, label: intracellular organelle}
+      - {id: GO:0043227, label: membrane-bounded organelle}
+      - {id: GO:0043231, label: intracellular membrane-bounded organelle}
+    anchors:
+      - {id: GO:0005829, label: cytosol}
+      - {id: GO:0005634, label: nucleus}
+      - {id: GO:0005739, label: mitochondrion}
+      - {id: GO:0005783, label: endoplasmic reticulum}
+      - {id: GO:0005794, label: Golgi apparatus}
+      - {id: GO:0005773, label: vacuole}
+      - {id: GO:0005764, label: lysosome}
+      - {id: GO:0005777, label: peroxisome}
+      - {id: GO:0005811, label: lipid droplet}
+      - {id: GO:0005768, label: endosome}
+      - {id: GO:0005886, label: plasma membrane}
+      - {id: GO:0005576, label: extracellular region}
+  bacteria:
+    uninformative:
+      - {id: GO:0005575, label: cellular_component}
+      - {id: GO:0110165, label: cellular anatomical structure}
+      - {id: GO:0005622, label: intracellular anatomical structure}
+      - {id: GO:0016020, label: membrane}
+    anchors:
+      - {id: GO:0005737, label: cytoplasm}
+      - {id: GO:0005886, label: plasma membrane}
+      - {id: GO:0042597, label: periplasmic space}
+      - {id: GO:0009279, label: cell outer membrane}
+      - {id: GO:0005576, label: extracellular region}
+
+models:
+  iML1515:
+    domain: bacteria
+    compartments:
+      c: {id: GO:0005829, label: cytosol}
+      p: {id: GO:0042597, label: periplasmic space}
+      e: {id: GO:0005576, label: extracellular region}
+    boundaries:
+      - {between: [c, p], id: GO:0005886, label: plasma membrane}
+      - {between: [c, e], id: GO:0005886, label: plasma membrane}
+      - {between: [p, e], id: GO:0009279, label: cell outer membrane}
+  iRP911:
+    domain: bacteria
+    compartments:
+      c: {id: GO:0005829, label: cytosol}
+      p: {id: GO:0042597, label: periplasmic space}
+      e: {id: GO:0005576, label: extracellular region}
+    boundaries:
+      - {between: [c, p], id: GO:0005886, label: plasma membrane}
+      - {between: [c, e], id: GO:0005886, label: plasma membrane}
+      - {between: [p, e], id: GO:0009279, label: cell outer membrane}
+  iMM904:
+    domain: eukaryote
+    compartments:
+      c: {id: GO:0005829, label: cytosol}
+      e: {id: GO:0005576, label: extracellular region}
+      g: {id: GO:0005794, label: Golgi apparatus}
+      m: {id: GO:0005739, label: mitochondrion}
+      n: {id: GO:0005634, label: nucleus}
+      r: {id: GO:0005783, label: endoplasmic reticulum}
+      v: {id: GO:0005773, label: vacuole}
+      x: {id: GO:0005777, label: peroxisome}
+    boundaries: &yeast_boundaries
+      - {between: [c, e], id: GO:0005886, label: plasma membrane}
+      - {between: [c, g], id: GO:0000139, label: Golgi membrane}
+      - {between: [c, m], id: GO:0031966, label: mitochondrial membrane}
+      - {between: [c, n], id: GO:0005635, label: nuclear envelope}
+      - {between: [c, r], id: GO:0005789, label: endoplasmic reticulum membrane}
+      - {between: [c, v], id: GO:0005774, label: vacuolar membrane}
+      - {between: [c, x], id: GO:0005778, label: peroxisomal membrane}
+  Recon3D:
+    domain: eukaryote
+    compartments:
+      c: {id: GO:0005829, label: cytosol}
+      e: {id: GO:0005576, label: extracellular region}
+      g: {id: GO:0005794, label: Golgi apparatus}
+      i: {id: GO:0005758, label: mitochondrial intermembrane space}
+      l: {id: GO:0005764, label: lysosome}
+      m: {id: GO:0005739, label: mitochondrion}
+      n: {id: GO:0005634, label: nucleus}
+      r: {id: GO:0005783, label: endoplasmic reticulum}
+      x: {id: GO:0005777, label: peroxisome}
+    boundaries: &animal_boundaries
+      - {between: [c, e], id: GO:0005886, label: plasma membrane}
+      - {between: [c, g], id: GO:0000139, label: Golgi membrane}
+      - {between: [c, i], id: GO:0005741, label: mitochondrial outer membrane}
+      - {between: [i, m], id: GO:0005743, label: mitochondrial inner membrane}
+      - {between: [c, m], id: GO:0031966, label: mitochondrial membrane}
+      - {between: [c, l], id: GO:0005765, label: lysosomal membrane}
+      - {between: [c, n], id: GO:0005635, label: nuclear envelope}
+      - {between: [c, r], id: GO:0005789, label: endoplasmic reticulum membrane}
+      - {between: [c, x], id: GO:0005778, label: peroxisomal membrane}
+  iDrosophila1:
+    domain: eukaryote
+    compartments:
+      c: {id: GO:0005829, label: cytosol}
+      s: {id: GO:0005576, label: extracellular region}
+      g: {id: GO:0005794, label: Golgi apparatus}
+      i: {id: GO:0005758, label: mitochondrial intermembrane space}
+      l: {id: GO:0005764, label: lysosome}
+      m: {id: GO:0005739, label: mitochondrion}
+      n: {id: GO:0005634, label: nucleus}
+      r: {id: GO:0005783, label: endoplasmic reticulum}
+      p: {id: GO:0005777, label: peroxisome}
+    boundaries:
+      - {between: [c, s], id: GO:0005886, label: plasma membrane}
+      - {between: [c, g], id: GO:0000139, label: Golgi membrane}
+      - {between: [c, i], id: GO:0005741, label: mitochondrial outer membrane}
+      - {between: [i, m], id: GO:0005743, label: mitochondrial inner membrane}
+      - {between: [c, m], id: GO:0031966, label: mitochondrial membrane}
+      - {between: [c, l], id: GO:0005765, label: lysosomal membrane}
+      - {between: [c, n], id: GO:0005635, label: nuclear envelope}
+      - {between: [c, r], id: GO:0005789, label: endoplasmic reticulum membrane}
+      - {between: [c, p], id: GO:0005778, label: peroxisomal membrane}
+  pomGEM:
+    domain: eukaryote
+    compartments:
+      c: {id: GO:0005829, label: cytosol}
+      e: {id: GO:0005576, label: extracellular region}
+      ce: {id: GO:0071944, label: cell periphery}
+      g: {id: GO:0005794, label: Golgi apparatus}
+      gm: {id: GO:0000139, label: Golgi membrane}
+      m: {id: GO:0005739, label: mitochondrion}
+      mm: {id: GO:0031966, label: mitochondrial membrane}
+      n: {id: GO:0005634, label: nucleus}
+      r: {id: GO:0005783, label: endoplasmic reticulum}
+      erm: {id: GO:0005789, label: endoplasmic reticulum membrane}
+      v: {id: GO:0005773, label: vacuole}
+      vm: {id: GO:0005774, label: vacuolar membrane}
+      x: {id: GO:0005777, label: peroxisome}
+      lp: {id: GO:0005811, label: lipid droplet}
+    boundaries:
+      - {between: [c, e], id: GO:0005886, label: plasma membrane}
+      - {between: [c, ce], id: GO:0005886, label: plasma membrane}
+      - {between: [c, g], id: GO:0000139, label: Golgi membrane}
+      - {between: [c, m], id: GO:0031966, label: mitochondrial membrane}
+      - {between: [c, n], id: GO:0005635, label: nuclear envelope}
+      - {between: [c, r], id: GO:0005789, label: endoplasmic reticulum membrane}
+      - {between: [c, v], id: GO:0005774, label: vacuolar membrane}
+      - {between: [c, x], id: GO:0005778, label: peroxisomal membrane}

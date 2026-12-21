@@ -385,7 +385,9 @@ def annotations_from_set(
         for v in views:
             acts = [a for r in recs for a in view_activities(r, v)]
             ann.rheas[v] = {rhea.norm_rhea(x) for a in acts for x in a.reactions or []}
-            ann.ecs[v] = ec_full(e for a in acts for e in a.ec_numbers or [])
+            ann.ecs[v] = ec_full(
+                e.removeprefix("EC:") for a in acts for e in a.ec_numbers or []
+            )
         out[gene] = ann
     return out
 
