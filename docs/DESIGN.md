@@ -71,3 +71,32 @@ The port is correct when `gemgo align` reproduces the four-model results of
 ai-gene-review PR #8081 (`out/summary.yaml`) exactly from the same cached
 inputs, and the same numbers again when the UniProt and GOA views are read
 from a `GeneFunctionSet` instead of the raw files.
+
+## Joining model genes to records
+
+Each loader gives every model gene one or more join keys, and a model gene
+takes every `GeneFunction` whose `gene_ids` contains one of them:
+
+| model | key |
+|---|---|
+| iML1515, iMM904 | `OLN:<gene id>` (UniProt ordered locus name) |
+| iRP911 | `OLN:MexAM1_META<n>p<nnnn>` from `META<n>_<nnnn>` |
+| Recon3D | `NCBIGene:<entrez id>` (transcript suffix dropped) |
+| pomGEM | `ORF:<PomBase systematic id>` (UniProt ORF name) |
+| iDrosophila1 | `FlyBase:<current FBgn>` (secondary FBgns resolved with FlyBase) |
+
+A view's reactions are the union of the selected activities' Rhea reactions
+(normalised to master ids); its EC numbers the union of their complete EC
+numbers (`EC:` prefix optional). The `uniprot` view's EC numbers are also the
+UniProt side of the EC-string comparison (`ec_category`).
+
+## Fallback records
+
+`gemgo build-genefunctions --taxon N` writes one `GeneFunction` per UniProt
+entry in the cached table: one activity per UniProt Rhea reaction (with the
+entry's EC numbers that rhea2ec gives for it), one per remaining UniProt EC
+number, and one per GOA molecular function term and qualifier (`enables`,
+`contributes_to`), with `reactions` from rhea2go. NOT rows are dropped. GOA
+cellular component rows with `located_in`, `part_of` or `is_active_in` become
+locations; `colocalizes_with` rows are left out. Every statement is
+`UNREVIEWED`, so the `reconciled` view of a fallback file is empty.
