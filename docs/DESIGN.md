@@ -1,0 +1,73 @@
+# gemgo design
+
+gemgo compares genome-scale metabolic models (GEMs) with curated gene
+function. It replaces the single script
+`projects/METABOLIC_MODEL_ANALYSIS/reaction_alignment/gem_reaction_alignment.py`
+in ai-gene-review (aigr) and the per-organism scripts derived from it.
+
+## Division of labour
+
+- **aigr curates.** It reconciles UniProt catalytic activities and subcellular
+  locations, GOA annotations, GO-CAM activities and its own gene reviews into
+  one record per gene, and writes a `GeneFunctionSet` per organism.
+- **gemgo defines and consumes.** It owns the `GeneFunctionSet` schema
+  (`src/gemgo/schema/gene_function.yaml`, LinkML), the model loaders, the
+  chemistry reference (Rhea, MetaNetX, ChEBI), the comparison logic, and a
+  small COBRApy layer. It has no knowledge of how aigr builds its records.
+
+gemgo can also build a minimal `GeneFunctionSet` directly from UniProt and GOA
+for organisms without aigr coverage, so the comparison does not depend on
+aigr being present.
+
+## The record
+
+A `GeneFunction` is a gene product with:
+
+- **activities**, each with Rhea reactions (master ids), EC numbers, a GO
+  molecular function term, a qualifier (`ENABLES` or `CONTRIBUTES_TO`),
+  stated chemical participants (from GO-CAM), the cellular components it
+  occurs in, a reconciled status, and the supports behind it;
+- **locations**, GO cellular component terms with status and supports.
+
+Every statement keeps its supports (`source`, evidence code, reference,
+`derived_from_uniprot`, review action). The comparison selects a source view
+by filtering supports:
+
+| view | activities used |
+|---|---|
+| `uniprot` | supports from `UNIPROT_CATALYTIC_ACTIVITY` |
+| `go` | supports from `GOA` |
+| `go_independent` | `GOA` supports with `derived_from_uniprot: false` |
+| `gocam` | supports from `GOCAM` |
+| `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
+
+## Modules
+
+| module | role |
+|---|---|
+| `gemgo.fetch` | downloads with atomic writes and provenance sidecars |
+| `gemgo.chem` | Rhea, MetaNetX and ChEBI reference; compound relations; one-to-one side pairing |
+| `gemgo.models` | loaders to a common `ModelReaction` form: BiGG JSON, SBML, iRP911 spreadsheets, iDrosophila1 JSON |
+| `gemgo.genefunction` | read and validate `GeneFunctionSet`; source views; the UniProt/GOA fallback builder |
+| `gemgo.align` | reaction matching ladder, complex handling, gene categories |
+| `gemgo.compartments` | model compartment codes to GO cellular component; per-gene compartment comparison |
+| `gemgo.cobra` | GPR evaluation over the parsed rule, knockouts, expression-constrained bounds |
+| `gemgo.cli` | `gemgo align`, `gemgo compartments`, `gemgo fetch` |
+
+## Compartments
+
+GEMs localise reactions through compartment-specific metabolites. Each model
+declares its compartment codes; gemgo maps each code to a GO cellular
+component term per model (`compartments.yaml`). For each gene, the
+compartments of its model reactions are compared with its locations and with
+the `occurs_in` of its activities, reading GO cellular component through
+`is_a` and `part_of`. Transport reactions and membrane enzymes count as
+consistent with every compartment they touch. Generic locations (cytoplasm in
+a eukaryote, membrane) are uninformative rather than disagreeing.
+
+## Acceptance
+
+The port is correct when `gemgo align` reproduces the four-model results of
+ai-gene-review PR #8081 (`out/summary.yaml`) exactly from the same cached
+inputs, and the same numbers again when the UniProt and GOA views are read
+from a `GeneFunctionSet` instead of the raw files.

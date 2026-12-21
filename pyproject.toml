@@ -1,0 +1,32 @@
+[project]
+name = "gemgo"
+version = "0.1.0"
+description = "Compare genome-scale metabolic models with curated gene function"
+readme = "README.md"
+authors = [
+    { name = "Chris Mungall", email = "cjm@berkeleybop.org" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "cobra>=0.32.1",
+    "linkml-runtime>=1.12.2",
+    "openpyxl>=3.1.5",
+    "pyyaml>=6.0.5",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+gemgo = "gemgo:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "linkml>=1.12.2",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261220",
+]
