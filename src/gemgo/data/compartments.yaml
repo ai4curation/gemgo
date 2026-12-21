@@ -8,7 +8,9 @@
 #     compartments rather than lying within one).
 #   anchors: an annotated term is informative only if it lies (is_a/part_of)
 #     within one of these, or within a term the model's own map uses.
-# models.<id>.compartments: each code's GO term (a list is allowed).
+# models.<id>.compartments: each code's GO term (a list is allowed). In
+#   bacteria the cytosolic code maps to cytoplasm, which contains cytosol and
+#   the soluble complexes.
 #   Extracellular codes map to extracellular region; extracellular space
 #   (GO:0005615) is obsolete in go-basic releases/2026-07-26.
 # models.<id>.boundaries: the membrane between two codes. A transport reaction
@@ -57,7 +59,7 @@ models:
   iML1515:
     domain: bacteria
     compartments:
-      c: {id: GO:0005829, label: cytosol}
+      c: {id: GO:0005737, label: cytoplasm}
       p: {id: GO:0042597, label: periplasmic space}
       e: {id: GO:0005576, label: extracellular region}
     boundaries:
@@ -67,7 +69,7 @@ models:
   iRP911:
     domain: bacteria
     compartments:
-      c: {id: GO:0005829, label: cytosol}
+      c: {id: GO:0005737, label: cytoplasm}
       p: {id: GO:0042597, label: periplasmic space}
       e: {id: GO:0005576, label: extracellular region}
     boundaries:
