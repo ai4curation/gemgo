@@ -115,10 +115,15 @@ def norm_name(name: str) -> str:
 def neutral_formula(formula: str, charge: str) -> str | None:
     """Formula with hydrogens adjusted to charge 0, so protonation states compare equal.
 
+    The elements are written in one order (C, H, then alphabetical), whatever
+    the order in ``formula``.
+
     >>> neutral_formula("C5H9O8P", "-2")
     'C5H11O8P'
     >>> neutral_formula("C5H11O8P", "0")
     'C5H11O8P'
+    >>> neutral_formula("C2O4", "-2"), neutral_formula("C2H2O4", "0")
+    ('C2H2O4', 'C2H2O4')
     >>> neutral_formula("", "0") is None
     True
     >>> neutral_formula("C2H4O2", "x") is None
@@ -129,17 +134,11 @@ def neutral_formula(formula: str, charge: str) -> str | None:
     if not re.fullmatch(r"\s*[+-]?\d+\s*", charge or "0"):
         return None
     q = int(charge or 0)
-    counts: dict[str, int] = {}
-    order: list[str] = []
+    counts: Counter[str] = Counter()
     for el, n in re.findall(r"([A-Z][a-z]?)(\d*)", formula):
-        if el not in counts:
-            order.append(el)
-            counts[el] = 0
         counts[el] += int(n) if n else 1
-    if "H" not in counts:
-        order.append("H")
-        counts["H"] = 0
     counts["H"] -= q
+    order = sorted(counts, key=lambda el: (el != "C", el != "H", el))
     return "".join(
         f"{el}{counts[el] if counts[el] != 1 else ''}" for el in order if counts[el] > 0
     )
