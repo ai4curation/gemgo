@@ -86,11 +86,9 @@ class GeneAnnotation:
     rheas: dict[str, set[str]] = field(default_factory=dict)
     ecs: dict[str, set[str]] = field(default_factory=dict)
     review: str | None = None
-
-    @property
-    def uniprot_ec(self) -> set[str]:
-        """Complete EC numbers from UniProt, for the EC-string comparison."""
-        return self.ecs.get("uniprot", set())
+    # Complete EC numbers from UniProt, for the EC-string comparison. They are
+    # read whether or not ``uniprot`` is one of the sources.
+    uniprot_ec: set[str] = field(default_factory=set)
 
 
 # ---------------------------------------------------------------------------
@@ -240,7 +238,8 @@ def annotations_from_tables(
         ann = GeneAnnotation()
         ann.accessions = sorted(e.accession for e in recs)
         ann.symbol = ";".join(sorted({e.symbol for e in recs if e.symbol}))
-        ann.ecs["uniprot"] = ec_full(x for e in recs for x in e.ec)
+        ann.uniprot_ec = ec_full(x for e in recs for x in e.ec)
+        ann.ecs["uniprot"] = ann.uniprot_ec
         ann.rheas["uniprot"] = {rhea.norm_rhea(x) for e in recs for x in e.rhea}
         for src in ("go", "go_independent"):
             terms = {t for a in ann.accessions for t in goa.get(a, {}).get(src, set())}
@@ -411,6 +410,11 @@ def join_records(
     }
 
 
+def activity_ecs(acts: Iterable[Activity]) -> set[str]:
+    """The complete EC numbers of some activities, without the ``EC:`` prefix."""
+    return ec_full(e.removeprefix("EC:") for a in acts for e in a.ec_numbers or [])
+
+
 def annotations_from_set(
     gfs: GeneFunctionSet,
     gene_keys: dict[str, list[str]],
@@ -440,15 +444,16 @@ def annotations_from_set(
         ann.symbol = ";".join(sorted({r.symbol for r in recs if r.symbol}))
         reviews = sorted(r.review for r in recs if r.review)
         ann.review = reviews[0] if reviews else None
+        ann.uniprot_ec = activity_ecs(
+            a for r in recs for a in view_activities(r, "uniprot")
+        )
         for v in views:
             if v == "aigr" and not any(reviewed(r) for r in recs):
                 # as with review files: only reviewed genes carry the source
                 continue
             acts = [a for r in recs for a in view_activities(r, v)]
             ann.rheas[v] = {rhea.norm_rhea(x) for a in acts for x in a.reactions or []}
-            ann.ecs[v] = ec_full(
-                e.removeprefix("EC:") for a in acts for e in a.ec_numbers or []
-            )
+            ann.ecs[v] = activity_ecs(acts)
         out[gene] = ann
     return out
 
