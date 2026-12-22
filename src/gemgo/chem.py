@@ -115,8 +115,9 @@ def norm_name(name: str) -> str:
 def neutral_formula(formula: str, charge: str) -> str | None:
     """Formula with hydrogens adjusted to charge 0, so protonation states compare equal.
 
-    The elements are written in one order (C, H, then alphabetical), whatever
-    the order in ``formula``.
+    The elements are written in Hill order, whatever the order in
+    ``formula``: C, H, then the rest alphabetically when there is carbon, and
+    every element alphabetically, H included, when there is none.
 
     >>> neutral_formula("C5H9O8P", "-2")
     'C5H11O8P'
@@ -124,6 +125,8 @@ def neutral_formula(formula: str, charge: str) -> str | None:
     'C5H11O8P'
     >>> neutral_formula("C2O4", "-2"), neutral_formula("C2H2O4", "0")
     ('C2H2O4', 'C2H2O4')
+    >>> neutral_formula("O4S", "-2"), neutral_formula("HCl", "0")
+    ('H2O4S', 'ClH')
     >>> neutral_formula("", "0") is None
     True
     >>> neutral_formula("C2H4O2", "x") is None
@@ -138,7 +141,10 @@ def neutral_formula(formula: str, charge: str) -> str | None:
     for el, n in re.findall(r"([A-Z][a-z]?)(\d*)", formula):
         counts[el] += int(n) if n else 1
     counts["H"] -= q
-    order = sorted(counts, key=lambda el: (el != "C", el != "H", el))
+    if counts["C"] > 0:
+        order = sorted(counts, key=lambda el: (el != "C", el != "H", el))
+    else:
+        order = sorted(counts)
     return "".join(
         f"{el}{counts[el] if counts[el] != 1 else ''}" for el in order if counts[el] > 0
     )
@@ -180,7 +186,13 @@ class Signature:
     complete: bool
 
     def key(self) -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
-        """An order-independent key: the two sides sorted, then the transported compounds."""
+        """A key independent of direction: the two sides sorted, then the
+        transported compounds, so that A = B and B = A share it.
+
+        >>> f = frozenset
+        >>> Signature(f("a"), f("b"), f(), True).key() == Signature(f("b"), f("a"), f(), True).key()
+        True
+        """
         a, b = sorted([self.left, self.right], key=lambda s: sorted(s))
         return (a, b, self.transported)
 

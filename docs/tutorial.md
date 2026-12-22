@@ -12,8 +12,8 @@ $ gemgo fetch --model iML1515
 chebi_core.obo.gz	https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_core.obo.gz
 chebi_names.tsv.gz	https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/names.tsv.gz
 go-basic.obo	https://purl.obolibrary.org/obo/go/go-basic.obo
-goa_83333_cc.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=cellular_component&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CgoEvidence%2Creference%2CassignedBy&downloadLimit=2000000
-goa_83333_mf.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=molecular_function&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CevidenceCode%2Creference&downloadLimit=2000000
+goa_83333_cc_with.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=cellular_component&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CgoEvidence%2Creference%2CassignedBy%2CwithFrom&downloadLimit=2000000
+goa_83333_mf_with.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=molecular_function&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CevidenceCode%2Creference%2CwithFrom&downloadLimit=2000000
 iML1515.json	http://bigg.ucsd.edu/static/models/iML1515.json
 mnx45_chem_isom.tsv	https://www.metanetx.org/ftp/4.5/chem_isom.tsv
 ...

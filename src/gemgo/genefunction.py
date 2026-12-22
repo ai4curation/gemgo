@@ -23,6 +23,7 @@ from __future__ import annotations
 import csv
 import gzip
 import json
+import re
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
@@ -48,6 +49,13 @@ DERIVED_GO_REFS = {
     "GO_REF:0000044",
     "GO_REF:0000116",
 }
+# Electronic annotations merged from several pipelines, EC2GO and Rhea2GO among
+# them. The with/from column names the sources of each row.
+MERGED_GO_REF = "GO_REF:0000120"
+# With/from prefixes of sources that are UniProt's own annotations. A merged
+# row whose sources all carry one of these is derived from UniProt; UniProtKB:
+# and ensembl: sources are ortholog projections and stay independent.
+UNIPROT_OWN_SOURCES = ("EC:", "RHEA:", "UniProtKB-SubCell:", "UniProtKB-KW:")
 # High-throughput experimental evidence: GO codes and their ECO equivalents
 # ("... used in manual assertion"; ids and labels checked in OLS).
 HIGH_THROUGHPUT_CODES = {
@@ -186,6 +194,33 @@ def uniprot_entries(cache: Cache, taxon: int) -> list[UniProtEntry]:
     return entries
 
 
+def derived_from_uniprot(reference: str, with_from: str) -> bool:
+    """Whether a GO annotation rests only on UniProt's own annotations.
+
+    A merged row (GO_REF:0000120) does when every source it names carries one
+    of the prefixes in :data:`UNIPROT_OWN_SOURCES`.
+
+    >>> derived_from_uniprot("GO_REF:0000003", "EC:4.2.3.1")
+    True
+    >>> derived_from_uniprot("GO_REF:0000120", "RHEA:24902|EC:3.1.4.52")
+    True
+    >>> derived_from_uniprot("GO_REF:0000120", "ARBA:ARBA00087628|RHEA:10840|EC:4.2.3.1")
+    False
+    >>> derived_from_uniprot("GO_REF:0000120", "UniProtKB-SubCell:SL-0086")
+    True
+    >>> derived_from_uniprot("GO_REF:0000120", "UniProtKB-SubCell:SL-0086|ensembl:ENSP00000354587")
+    False
+    >>> derived_from_uniprot("GO_REF:0000044", "UniProtKB-SubCell:SL-0086")
+    True
+    >>> derived_from_uniprot("PMID:6316258", "")
+    False
+    """
+    if reference == MERGED_GO_REF and with_from:
+        sources = re.split(r"[|,]", with_from)
+        return all(s.startswith(UNIPROT_OWN_SOURCES) for s in sources)
+    return reference in DERIVED_GO_REFS
+
+
 @dataclass
 class GoaRow:
     """One positive GOA annotation row."""
@@ -195,6 +230,12 @@ class GoaRow:
     term: str
     evidence: str
     reference: str
+    with_from: str = ""
+
+    @property
+    def derived(self) -> bool:
+        """Whether the row rests only on UniProt's own EC or Rhea annotations."""
+        return derived_from_uniprot(self.reference, self.with_from)
 
 
 def read_goa(path: Path) -> list[GoaRow]:
@@ -211,6 +252,7 @@ def read_goa(path: Path) -> list[GoaRow]:
                     term=row["GO TERM"],
                     evidence=row.get("GO EVIDENCE CODE") or row.get("ECO ID") or "",
                     reference=row["REFERENCE"],
+                    with_from=row.get("WITH/FROM") or "",
                 )
             )
     return out
@@ -223,7 +265,7 @@ def goa_terms(rows: Iterable[GoaRow]) -> dict[str, dict[str, set[str]]]:
     )
     for r in rows:
         out[r.accession]["go"].add(r.term)
-        if r.reference not in DERIVED_GO_REFS:
+        if not r.derived:
             out[r.accession]["go_independent"].add(r.term)
     return out
 
@@ -487,7 +529,7 @@ def _goa_support(r: GoaRow) -> dict[str, Any]:
         "source": "GOA",
         "evidence_code": r.evidence,
         "reference": r.reference,
-        "derived_from_uniprot": r.reference in DERIVED_GO_REFS,
+        "derived_from_uniprot": r.derived,
     }
 
 
