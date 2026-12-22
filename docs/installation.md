@@ -67,9 +67,10 @@ mnx45_reac_xref.tsv	https://www.metanetx.org/ftp/4.5/reac_xref.tsv
 ## Provenance sidecars
 
 Each download is written under a temporary name (`<file>.part`) and renamed
-only when it is complete, so an interrupted download is never mistaken for a
-cached file. Beside it, a `<file>.source.yaml` sidecar records the URL, the
-retrieval time, the size, the SHA-256 and the server's release headers:
+only when it is complete: its size is checked against the one the server
+declares, so an interrupted download is never mistaken for a cached file.
+Beside it, a `<file>.source.yaml` sidecar records the URL, the retrieval time,
+the size, the SHA-256 and the server's release headers:
 
 ```console
 $ cat ~/.cache/gem-reaction-alignment/go-basic.obo.source.yaml
