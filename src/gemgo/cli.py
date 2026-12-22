@@ -68,10 +68,6 @@ def model_annotations(
 ) -> tuple[dict[str, GeneAnnotation], list[str]]:
     """Annotations for every model gene, and the sources they carry."""
     if sets:
-        if cfg.taxon not in sets:
-            raise typer.BadParameter(
-                f"no --genefunctions file for {cfg.model} (NCBITaxon:{cfg.taxon})"
-            )
         ann = annotations_from_set(sets[cfg.taxon], data.gene_keys, views, ref)
         sources = list(views)
     else:
@@ -81,6 +77,14 @@ def model_annotations(
         add_reviews(ann, reviews_dir / cfg.genes_dir, ref)
         sources.append("aigr")
     return ann, sources
+
+
+def check_organisms(models: list[str], sets: dict[int, GeneFunctionSet]) -> None:
+    """Report every model that has no gene function file for its organism."""
+    missing = [MODELS[m] for m in models if MODELS[m].taxon not in sets]
+    if missing:
+        names = ", ".join(f"{cfg.model} (NCBITaxon:{cfg.taxon})" for cfg in missing)
+        raise typer.BadParameter(f"no --genefunctions file for {names}")
 
 
 @app.command()
@@ -115,6 +119,8 @@ def align(
             raise typer.BadParameter(f"unknown source view {v}")
     cache = Cache(cache_dir, refresh=refresh)
     sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    if sets:
+        check_organisms(models, sets)
     ref = Reference(cache)
     summaries = []
     for model_id in models:
@@ -207,6 +213,7 @@ def compartments(
 
     cache = Cache(cache_dir)
     sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    check_organisms(models, sets)
     go = GoGraph.load(cache)
     config = load_config()
     wanted = yaml.safe_load(cases.read_text()) if cases else {}
@@ -214,8 +221,6 @@ def compartments(
     summaries: dict[str, Any] = {}
     for model_id in models:
         cfg = MODELS[model_id]
-        if cfg.taxon not in sets:
-            raise typer.BadParameter(f"no --genefunctions file for {model_id}")
         print(f"compartments for {model_id}", file=sys.stderr)
         ref.start_model()
         data = cfg.load(cache, ref)
