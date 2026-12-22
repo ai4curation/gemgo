@@ -107,12 +107,16 @@ def single_gene_knockouts(
 ) -> dict[str, float]:
     """Optimal objective value with each gene knocked out in turn.
 
+    ``genes`` defaults to every gene in the model.
+
     >>> m = toy_model()
     >>> {g: round(v, 3) for g, v in single_gene_knockouts(m).items()}
     {'g1': 10.0, 'g2': 10.0, 'g3': 0.0}
+    >>> single_gene_knockouts(m, genes=[])
+    {}
     """
     out = {}
-    for gid in genes or sorted(g.id for g in model.genes):
+    for gid in sorted(g.id for g in model.genes) if genes is None else genes:
         with model:
             model.genes.get_by_id(gid).knock_out()
             out[gid] = float(model.slim_optimize(error_value=0.0))
@@ -128,10 +132,10 @@ def apply_eflux_bounds(
     """Constrain reaction bounds by gene levels (E-Flux), in place.
 
     Each gene-associated reaction's capacity is evaluated from its rule and
-    divided by the largest capacity; the bounds are then set to plus or minus
-    that fraction of the reaction's own bound magnitude. Reactions without a
-    rule keep their bounds. Use within ``with model:`` to undo. Returns the
-    normalised capacities.
+    divided by the largest capacity; both of the reaction's bounds are then
+    multiplied by that fraction, a required minimum flux included. Reactions
+    without a rule keep their bounds. Use within ``with model:`` to undo.
+    Returns the normalised capacities.
 
     >>> m = toy_model()
     >>> with m:
@@ -154,8 +158,8 @@ def apply_eflux_bounds(
     caps = {k: v / top for k, v in caps.items()}
     for rid, frac in caps.items():
         rxn = model.reactions.get_by_id(rid)
-        lb = -frac * abs(rxn.lower_bound) if rxn.lower_bound < 0 else 0.0
-        ub = frac * abs(rxn.upper_bound) if rxn.upper_bound > 0 else 0.0
+        # zero times an infinite bound is not a number
+        lb, ub = (frac * b if frac else 0.0 for b in rxn.bounds)
         rxn.bounds = (lb, ub)
     return caps
 

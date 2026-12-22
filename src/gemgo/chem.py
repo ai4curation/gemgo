@@ -18,8 +18,12 @@ import re
 from collections import ChainMap, Counter, defaultdict
 from collections.abc import Callable, Iterable, MutableMapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib import resources
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from gemgo import fetch
 from gemgo.fetch import Cache
@@ -115,10 +119,18 @@ def norm_name(name: str) -> str:
 def neutral_formula(formula: str, charge: str) -> str | None:
     """Formula with hydrogens adjusted to charge 0, so protonation states compare equal.
 
+    The elements are written in Hill order, whatever the order in
+    ``formula``: C, H, then the rest alphabetically when there is carbon, and
+    every element alphabetically, H included, when there is none.
+
     >>> neutral_formula("C5H9O8P", "-2")
     'C5H11O8P'
     >>> neutral_formula("C5H11O8P", "0")
     'C5H11O8P'
+    >>> neutral_formula("C2O4", "-2"), neutral_formula("C2H2O4", "0")
+    ('C2H2O4', 'C2H2O4')
+    >>> neutral_formula("O4S", "-2"), neutral_formula("HCl", "0")
+    ('H2O4S', 'ClH')
     >>> neutral_formula("", "0") is None
     True
     >>> neutral_formula("C2H4O2", "x") is None
@@ -129,20 +141,35 @@ def neutral_formula(formula: str, charge: str) -> str | None:
     if not re.fullmatch(r"\s*[+-]?\d+\s*", charge or "0"):
         return None
     q = int(charge or 0)
-    counts: dict[str, int] = {}
-    order: list[str] = []
+    counts: Counter[str] = Counter()
     for el, n in re.findall(r"([A-Z][a-z]?)(\d*)", formula):
-        if el not in counts:
-            order.append(el)
-            counts[el] = 0
         counts[el] += int(n) if n else 1
-    if "H" not in counts:
-        order.append("H")
-        counts["H"] = 0
     counts["H"] -= q
+    if counts["C"] > 0:
+        order = sorted(counts, key=lambda el: (el != "C", el != "H", el))
+    else:
+        order = sorted(counts)
     return "".join(
         f"{el}{counts[el] if counts[el] != 1 else ''}" for el in order if counts[el] > 0
     )
+
+
+@lru_cache(maxsize=1)
+def same_compound() -> dict[str, frozenset[str]]:
+    """Curated forms of one compound that MetaNetX does not link, by compound.
+
+    From ``data/same_compound.yaml``.
+
+    >>> "MNXM1107898" in same_compound()["MNXM89629"]
+    True
+    """
+    text = resources.files("gemgo").joinpath("data/same_compound.yaml").read_text()
+    out: dict[str, frozenset[str]] = {}
+    for group in yaml.safe_load(text)["groups"]:
+        members = frozenset(group["compounds"])
+        for m in members:
+            out[m] = members
+    return out
 
 
 def closure_both_ways(parents: dict[str, set[str]]) -> dict[str, set[str]]:
@@ -181,7 +208,13 @@ class Signature:
     complete: bool
 
     def key(self) -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
-        """An order-independent key: the two sides sorted, then the transported compounds."""
+        """A key independent of direction: the two sides sorted, then the
+        transported compounds, so that A = B and B = A share it.
+
+        >>> f = frozenset
+        >>> Signature(f("a"), f("b"), f(), True).key() == Signature(f("b"), f("a"), f(), True).key()
+        True
+        """
         a, b = sorted([self.left, self.right], key=lambda s: sorted(s))
         return (a, b, self.transported)
 
@@ -459,6 +492,8 @@ class Reference(RheaIndex):
         self.mnx_chebi: MutableMapping[str, set[str]] = ChainMap({}, self._base_chebi)
         self._eq.clear()
         self._up.clear()
+        self.model_compounds: set[str] = set()
+        self._in_model: dict[str, list[str]] = {}
         self.mapping: Counter[str] = Counter()
         self.last_resolution = ""
 
@@ -541,6 +576,7 @@ class Reference(RheaIndex):
             self.formula[mnxm] = formula
             if self.last_resolution in ("xref_without_structure", "model_only"):
                 self.last_resolution += "_with_formula"
+        self.model_compounds.add(mnxm)
         return mnxm
 
     def add_chebi(self, mnxm: str, chebis: Iterable[str]) -> None:
@@ -579,6 +615,16 @@ class Reference(RheaIndex):
             self._up[m] = frozenset(seen)
         return self._up[m]
 
+    def form(self, a: str, b: str) -> str | None:
+        """SAME or ISOMER if two compounds are forms of one another, else None."""
+        if a == b:
+            return "SAME"
+        if b in self.isom_related.get(a, ()) or (
+            self.equivalents(a) & self.equivalents(b)
+        ):
+            return "ISOMER"
+        return None
+
     def relation(self, a: str, b: str) -> str | None:
         """How two MetaNetX compounds relate.
 
@@ -589,12 +635,8 @@ class Reference(RheaIndex):
         representations), UNRESOLVED (neither has a formula or ChEBI link:
         generic proteins and polymers), or None.
         """
-        if a == b:
-            return "SAME"
-        if b in self.isom_related.get(a, ()) or (
-            self.equivalents(a) & self.equivalents(b)
-        ):
-            return "ISOMER"
+        if form := self.form(a, b):
+            return form
         if (self.equivalents(b) & self.ancestors(a)) or (
             self.equivalents(a) & self.ancestors(b)
         ):
@@ -611,22 +653,45 @@ class Reference(RheaIndex):
             return "UNRESOLVED"
         return None
 
+    def told_apart(self, x: str, y: str) -> bool:
+        """Whether the current model has Rhea's compound ``y`` besides its own ``x``.
+
+        A model with both glucose 6-phosphate and mannose 6-phosphate does not
+        mean one by the other, although their formulas agree. ``x`` needs a
+        ChEBI id: without one it may be ``y`` itself, under an entry that
+        MetaNetX could not identify. Curated forms of one compound
+        (:func:`same_compound`) are not told apart.
+        """
+        if not self.mnx_chebi.get(x):
+            return False
+        if y not in self._in_model:
+            self._in_model[y] = [z for z in self.model_compounds if self.form(z, y)]
+        same = same_compound().get(x, frozenset())
+        return any(not self.form(z, x) and z not in same for z in self._in_model[y])
+
     def chem_match(self, a: Signature, b: Signature) -> str | None:
-        """Compare two reactions compound by compound, in either direction.
+        """Compare a model reaction ``a`` with a Rhea reaction ``b``, compound by
+        compound and in either direction.
 
         CHEMICAL if every compound pairs as SAME or ISOMER; CHEMICAL_CLASS if
         some pair only through a ChEBI class; CHEMICAL_LOOSE if some pair only by
         formula or as unresolved generics, provided at least one non-currency
-        compound pairs as SAME, ISOMER or CLASS. None otherwise.
+        compound pairs as SAME, ISOMER or CLASS. None otherwise. Compounds do
+        not pair by formula if the model tells them apart (:meth:`told_apart`).
         """
         if not (a.complete and b.complete):
             return None
+
+        def relation(x: str, y: str) -> str | None:
+            rel = self.relation(x, y)
+            return None if rel == "FORMULA" and self.told_apart(x, y) else rel
+
         best = None
         for bl, br in ((b.left, b.right), (b.right, b.left)):
             parts = [
-                pair_sides(a.left, bl, self.relation),
-                pair_sides(a.right, br, self.relation),
-                pair_sides(a.transported, b.transported, self.relation),
+                pair_sides(a.left, bl, relation),
+                pair_sides(a.right, br, relation),
+                pair_sides(a.transported, b.transported, relation),
             ]
             if any(p is None for p in parts):
                 continue

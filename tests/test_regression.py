@@ -1,17 +1,17 @@
-"""The port reproduces the ai-gene-review four-model alignment.
+"""gemgo's four-model alignment reproduces its pinned results.
 
-``fixtures/aigr_summary.yaml`` is the committed ``out/summary.yaml`` of the
-original script (see ``aigr_summary.source.yaml``). These tests run
-``gemgo align`` on the same cached inputs and compare the model summaries:
-gene categories per source, level counts, the EC crosstab and the reviewed-gene
-comparison.
-
-All four models must match the fixture exactly. The fixture comes from the
-original script after its determinism fix (``aigr_summary.source.yaml``).
+``fixtures/summary.yaml`` is gemgo's own ``summary.yaml`` for the four default
+models (see ``summary.source.yaml``). gemgo began as a port of the
+ai-gene-review script, and an earlier fixture was that script's output, which
+gemgo matched exactly; the current fixture adds gemgo's later fixes. These
+tests run ``gemgo align`` on the cached inputs and compare the model summaries:
+gene categories per source, level counts, the EC crosstab and the
+reviewed-gene comparison. All four models must match exactly.
 
 They need the shared download cache (``GEMGO_CACHE``, default
 ``~/.cache/gem-reaction-alignment``) and an ai-gene-review ``genes/`` folder at
-the fixture's commit (``GEMGO_AIGR_GENES``). Run with ``just test-slow``.
+the commit named in ``summary.source.yaml`` (``GEMGO_AIGR_GENES``). Run with
+``just test-slow``.
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ SOURCES = ["uniprot", "go", "go_independent", "aigr"]
 
 
 def expected() -> dict[str, dict]:
-    """Model summaries of the ai-gene-review fixture, by model."""
-    models = yaml.safe_load((FIXTURES / "aigr_summary.yaml").read_text())["models"]
+    """Model summaries of the pinned fixture, by model."""
+    models = yaml.safe_load((FIXTURES / "summary.yaml").read_text())["models"]
     return {m["model"]: m for m in models}
 
 

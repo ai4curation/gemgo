@@ -7,12 +7,15 @@ from pathlib import Path
 import pytest
 
 from gemgo.chem import RheaIndex
+from gemgo.fetch import EVIDENCE_FIELDS, GOA_MF, MF_FIELDS
 from gemgo.genefunction import (
     GoaRow,
     UniProtEntry,
     annotations_from_set,
     build_gene,
+    goa_terms,
     load_gene_function_set,
+    read_goa,
     review_terms,
     write_document,
 )
@@ -81,6 +84,10 @@ def test_round_trip_and_views(
     assert a.accessions == ["P00934"]
     assert a.rheas["uniprot"] == {"10840"}
     assert a.uniprot_ec == {"4.2.3.1"}
+    # UniProt's EC numbers are read whichever views are selected
+    go_only = annotations_from_set(gfs, {"b0004": ["OLN:b0004"]}, ["go"], rhea)
+    assert go_only["b0004"].uniprot_ec == {"4.2.3.1"}
+    assert set(go_only["b0004"].rheas) == {"go"}
     assert a.rheas["go"] == {"10840", "20000"}
     # GO:0004795 rests only on GO_REF:0000003 (EC2GO), derived from UniProt.
     assert a.rheas["go_independent"] == {"20000"}
@@ -154,6 +161,33 @@ def test_reviewed_flag_and_colocalization(
     assert (reviewed(g0), reviewed(g1), reviewed(g2)) == (False, False, True)
     # colocalizes_with is kept in the record but not used as a location
     assert set(annotated_locations([g0], "all_evidence")) == {"GO:0005829"}
+
+
+def test_merged_electronic_annotations(tmp_path: Path, rhea: RheaIndex) -> None:
+    """A merged row (GO_REF:0000120) counts as derived from UniProt when its only
+    sources are EC numbers and Rhea reactions."""
+    path = tmp_path / "goa.tsv"
+    columns = ["GENE PRODUCT ID", "QUALIFIER", "GO TERM", "ECO ID", "REFERENCE"]
+    lines = ["\t".join([*columns, "WITH/FROM"])]
+    for term, sources in [
+        ("GO:0000001", "RHEA:24902|EC:3.1.4.52"),
+        ("GO:0004795", "ARBA:ARBA00087628|RHEA:10840|EC:4.2.3.1"),
+    ]:
+        lines.append(f"P1\tenables\t{term}\tECO:0000501\tGO_REF:0000120\t{sources}")
+    path.write_text("\n".join(lines) + "\n")
+    rows = read_goa(path)
+    assert goa_terms(rows)["P1"]["go_independent"] == {"GO:0004795"}
+    record = build_gene(UniProtEntry("P1", "", [], set(), set()), rows, [], rhea)
+    flags = {
+        a["molecular_function"]["id"]: a["support"][0]["derived_from_uniprot"]
+        for a in record["activities"]
+    }
+    assert flags == {"GO:0000001": True, "GO:0004795": False}
+
+
+def test_goa_tables_are_fetched_with_their_sources() -> None:
+    fields = [MF_FIELDS, EVIDENCE_FIELDS, *(f for _, f in GOA_MF.values())]
+    assert all("withFrom" in f for f in fields)
 
 
 @pytest.mark.parametrize(

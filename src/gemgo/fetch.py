@@ -2,9 +2,10 @@
 
 Every file gemgo reads from the network goes through a :class:`Cache`. A file
 is downloaded once, under a temporary name that is renamed only when the
-download completes, and a ``.source.yaml`` sidecar records its URL, retrieval
-time, size, SHA-256 and the server's release headers. Existing cached files are
-reused as they are; ``refresh`` re-downloads them.
+download completes with the size the server declared, and a ``.source.yaml``
+sidecar records its URL, retrieval time, size, SHA-256 and the server's release
+headers. Existing cached files are reused as they are; ``refresh`` re-downloads
+them.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import hashlib
 import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -49,6 +50,20 @@ def sidecar(dest: Path) -> Path:
     return dest.with_name(dest.name + ".source.yaml")
 
 
+def split_lines(chunks: Iterable[bytes]) -> Iterator[bytes]:
+    """The lines of a file read in chunks, with their line ends.
+
+    >>> list(split_lines([b"a\\nb", b"c\\nd"]))
+    [b'a\\n', b'bc\\n', b'd']
+    """
+    rest = b""
+    for chunk in chunks:
+        *lines, rest = (rest + chunk).split(b"\n")
+        yield from (line + b"\n" for line in lines)
+    if rest:
+        yield rest
+
+
 @dataclass
 class Cache:
     """A download cache directory and the files used from it in this run."""
@@ -78,7 +93,8 @@ class Cache:
         """Download ``url`` to ``dest`` unless a cached copy exists.
 
         ``keep_line`` optionally filters and rewrites text lines (used to slim
-        the MetaNetX tables).
+        the MetaNetX tables). A download that ends early raises an error and
+        leaves the cache as it was.
         """
         self.fetched[dest] = url
         if dest.exists() and dest.stat().st_size > 0 and not self.refresh:
@@ -90,19 +106,30 @@ class Cache:
         )
         part = dest.with_name(dest.name + ".part")
         digest = hashlib.sha256()
+        received = 0
         with urllib.request.urlopen(req) as resp, part.open("wb") as out:
             meta = {h: resp.headers[h] for h in RECORDED_HEADERS if resp.headers.get(h)}
-            if keep_line is None:
+            declared = resp.headers.get("Content-Length")
+
+            def chunks() -> Iterator[bytes]:
+                nonlocal received
                 while chunk := resp.read(1 << 20):
-                    digest.update(chunk)
-                    out.write(chunk)
-            else:
-                for raw in resp:
-                    line = keep_line(raw.decode("utf-8"))
-                    if line is not None:
-                        data = line.encode("utf-8")
-                        digest.update(data)
-                        out.write(data)
+                    received += len(chunk)
+                    yield chunk
+
+            data: Iterable[bytes] = chunks()
+            if keep_line is not None:
+                kept = (keep_line(raw.decode("utf-8")) for raw in split_lines(data))
+                data = (line.encode("utf-8") for line in kept if line is not None)
+            for block in data:
+                digest.update(block)
+                out.write(block)
+        # read() raises when a chunked response is cut off, but not when one
+        # with a declared length is.
+        if declared is not None and received != int(declared):
+            raise OSError(
+                f"incomplete download of {url}: {received} of {declared} bytes"
+            )
         part.replace(dest)
         record = {
             "url": url,
@@ -236,6 +263,8 @@ class UniProtQuery:
 
 
 _STANDARD = "accession,gene_oln,gene_primary,xref_geneid,ec,rhea"
+# For an organism that is not listed in UNIPROT.
+_DEFAULT = "accession,gene_oln,gene_orf,gene_primary,xref_geneid,ec,rhea"
 
 # The UniProt tables in the shared cache. Field lists differ by organism
 # because each was first fetched for one model's gene identifiers.
@@ -256,17 +285,27 @@ UNIPROT = {
 
 
 def fetch_uniprot(cache: Cache, taxon: int) -> Path:
-    """One organism's UniProt table, with the fields listed in :data:`UNIPROT`."""
-    q = UNIPROT[taxon]
+    """One organism's UniProt table.
+
+    The fields are those listed in :data:`UNIPROT`. Any other organism gets
+    ordered locus names, ORF names and NCBI gene ids.
+    """
+    q = UNIPROT.get(taxon) or UniProtQuery(taxon, _DEFAULT, f"uniprot_{taxon}.tsv")
     return cache.fetch(q.url(), q.filename)
 
 
-MF_FIELDS = "geneProductId,symbol,qualifier,goId,evidenceCode,reference"
-EVIDENCE_FIELDS = "geneProductId,symbol,qualifier,goId,goEvidence,reference,assignedBy"
+# The with/from column tells which merged electronic annotations rest on
+# UniProt's own annotations (EC, Rhea, subcellular locations, keywords).
+# Tables cached before gemgo read it (``goa_<taxon>_mf.tsv``,
+# ``goa_<taxon>_cc.tsv``) lack it, hence the ``_with`` names below.
+MF_FIELDS = "geneProductId,symbol,qualifier,goId,evidenceCode,reference,withFrom"
+EVIDENCE_FIELDS = (
+    "geneProductId,symbol,qualifier,goId,goEvidence,reference,assignedBy,withFrom"
+)
 
-# Molecular-function GOA tables in the shared cache, where they differ from
-# ``goa_<taxon>_mf.tsv`` with MF_FIELDS.
-GOA_MF = {7227: ("goa_7227_molecular_function_evidence.tsv", EVIDENCE_FIELDS)}
+# Molecular-function GOA tables that differ from ``goa_<taxon>_mf_with.tsv``
+# with MF_FIELDS.
+GOA_MF = {7227: ("goa_7227_mf_evidence_with.tsv", EVIDENCE_FIELDS)}
 
 
 def quickgo_url(taxon: int, aspect: str, fields: str) -> str:
@@ -291,16 +330,36 @@ def quickgo_url(taxon: int, aspect: str, fields: str) -> str:
 def fetch_goa(cache: Cache, taxon: int, aspect: str = "molecular_function") -> Path:
     """GOA annotations of one aspect from QuickGO.
 
-    Molecular function uses the tables already in the cache; cellular component
-    is fetched with the GO evidence code column, so that locations can be
-    restricted to experimental evidence.
+    Both aspects are fetched with the with/from column, so that rows derived
+    from UniProt can be told apart; cellular component also with the GO
+    evidence code column, so that locations can be restricted to experimental
+    evidence.
     """
     if aspect == "molecular_function":
-        name, fields = GOA_MF.get(taxon, (f"goa_{taxon}_mf.tsv", MF_FIELDS))
+        name, fields = GOA_MF.get(taxon, (f"goa_{taxon}_mf_with.tsv", MF_FIELDS))
     elif aspect == "cellular_component":
-        name, fields = f"goa_{taxon}_cc.tsv", EVIDENCE_FIELDS
+        name, fields = f"goa_{taxon}_cc_with.tsv", EVIDENCE_FIELDS
     else:
         raise ValueError(f"unsupported aspect {aspect}")
     return cache.fetch(
         quickgo_url(taxon, aspect, fields), name, headers={"Accept": "text/tsv"}
+    )
+
+
+# ---------------------------------------------------------------------------
+# FlyBase
+
+# FlyBase tables come from one release's own folder, because the names of the
+# files in ``releases/current`` change with every release.
+FLYBASE_RELEASE = "2026_04"
+FLYBASE_BASE = (
+    f"https://s3ftp.flybase.org/releases/FB{FLYBASE_RELEASE}/precomputed_files"
+)
+
+
+def fetch_flybase(cache: Cache, table: str) -> Path:
+    """A gene table of the pinned FlyBase release, such as ``fbgn_annotation_ID``."""
+    name = f"{table}_fb_{FLYBASE_RELEASE}.tsv.gz"
+    return cache.fetch(
+        f"{FLYBASE_BASE}/genes/{name}", "fly", f"flybase_{FLYBASE_RELEASE}", name
     )

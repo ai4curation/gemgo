@@ -156,7 +156,8 @@ def annotated_locations(
     support count, and only their experimental codes are kept.
     COLOCALIZES_WITH locations are left out: they do not place the gene
     product in the component. Activities' ``occurs_in`` terms count with the
-    activity's supports.
+    activity's supports. Statements with status REMOVED, which a review judged
+    wrong, are left out too.
     """
     out: dict[str, list[str]] = {}
 
@@ -170,9 +171,14 @@ def annotated_locations(
 
     for r in records:
         for loc in r.locations or []:
-            if str(loc.qualifier) != "COLOCALIZES_WITH":
+            if (
+                str(loc.qualifier) != "COLOCALIZES_WITH"
+                and str(loc.status) != "REMOVED"
+            ):
                 add(loc.term.id, loc.support)
         for act in r.activities or []:
+            if str(act.status) == "REMOVED":
+                continue
             for t in act.occurs_in or []:
                 add(t.id, act.support)
     return out

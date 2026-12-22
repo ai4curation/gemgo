@@ -1,0 +1,26 @@
+# Provenance of summary.yaml (do not edit that file by hand; re-pin it from a
+# gemgo align run when a change moves results).
+producer: gemgo align (models iML1515, iMM904, Recon3D, iRP911)
+gemgo_change: >-
+  The pull request that lands the eight result-changing fixes (issues #3, #4,
+  #5, #9, #10, #11, #21, #23) and re-pins this file. Each model was aligned
+  in its own run and the model summaries combined; results do not depend on
+  model order (Reference.start_model), and just test-slow checks the combined
+  file against a single four-model run.
+aigr_genes:
+  repository: ai-gene-review
+  commit: 0d9b680559c75a75143f16faf3d0fc7203f23f84
+  note: >-
+    GEMGO_AIGR_GENES must point at a genes/ folder at this commit; its reviews
+    feed the aigr source.
+inputs: >-
+  The shared download cache, as listed under provenance.files in
+  summary.yaml. The GOA molecular-function tables are the goa_<taxon>_mf_with
+  tables, whose rows are identical to the earlier goa_<taxon>_mf tables of
+  2026-12-10.
+history: >-
+  Until this re-pin the fixture was the out/summary.yaml of the ai-gene-review
+  script gem_reaction_alignment.py at commit
+  0d9b680559c75a75143f16faf3d0fc7203f23f84 (PR 8081), which gemgo matched
+  exactly on all four models. That script is now frozen; gemgo is the
+  reference implementation.

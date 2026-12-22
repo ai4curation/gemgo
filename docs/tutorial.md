@@ -12,8 +12,8 @@ $ gemgo fetch --model iML1515
 chebi_core.obo.gz	https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_core.obo.gz
 chebi_names.tsv.gz	https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/names.tsv.gz
 go-basic.obo	https://purl.obolibrary.org/obo/go/go-basic.obo
-goa_83333_cc.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=cellular_component&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CgoEvidence%2Creference%2CassignedBy&downloadLimit=2000000
-goa_83333_mf.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=molecular_function&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CevidenceCode%2Creference&downloadLimit=2000000
+goa_83333_cc_with.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=cellular_component&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CgoEvidence%2Creference%2CassignedBy%2CwithFrom&downloadLimit=2000000
+goa_83333_mf_with.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=molecular_function&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CevidenceCode%2Creference%2CwithFrom&downloadLimit=2000000
 iML1515.json	http://bigg.ucsd.edu/static/models/iML1515.json
 mnx45_chem_isom.tsv	https://www.metanetx.org/ftp/4.5/chem_isom.tsv
 ...
@@ -113,10 +113,10 @@ Then, for each source, the gene categories and match levels:
       genes_assessed: 1515
       gene_categories:
         AGREE: 650
-        ANNOTATION_ON_OTHER_GENES: 29
-        DISJOINT: 115
-        EC_ONLY: 48
-        MODEL_EXTRA: 134
+        ANNOTATION_ON_OTHER_GENES: 24
+        DISJOINT: 110
+        EC_ONLY: 54
+        MODEL_EXTRA: 138
         NO_ANNOTATED_REACTION: 456
         PARTIAL_OVERLAP: 8
         UNCOMPARABLE: 75
@@ -125,28 +125,28 @@ Then, for each source, the gene categories and match levels:
         MNXR: 87
         CHEMICAL: 59
         CHEMICAL_CLASS: 58
-        CHEMICAL_LOOSE: 66
-        CHEMICAL_PARTIAL: 44
-        EC: 259
-        NONE: 787
+        CHEMICAL_LOOSE: 55
+        CHEMICAL_PARTIAL: 45
+        EC: 263
+        NONE: 793
       unmatched_pairs_explained_by_complex_partner: 8
       unmatched_pairs_explained_as_complex_partial_reactions: 12
       annotated_reaction_coverage:
-        IN_MODEL_OTHER_GENES: 80
-        NOT_IN_MODEL: 533
-        ON_GENE: 1062
+        IN_MODEL_OTHER_GENES: 75
+        NOT_IN_MODEL: 546
+        ON_GENE: 1054
       ec_category_by_reaction_category:
       ...
     go:
       genes_assessed: 1515
       gene_categories:
-        AGREE: 541
-        ANNOTATION_ON_OTHER_GENES: 104
-        DISJOINT: 191
-        EC_ONLY: 42
-        MODEL_EXTRA: 122
+        AGREE: 538
+        ANNOTATION_ON_OTHER_GENES: 105
+        DISJOINT: 186
+        EC_ONLY: 47
+        MODEL_EXTRA: 123
         NO_ANNOTATED_REACTION: 442
-        PARTIAL_OVERLAP: 29
+        PARTIAL_OVERLAP: 30
         UNCOMPARABLE: 44
       ...
 ```
@@ -157,8 +157,8 @@ model. 456 genes have no UniProt Rhea reaction at all, so they cannot be
 judged. `gene_reaction_pair_levels` counts model reactions (one per gene and
 reaction) by the level at which they matched; `annotated_reaction_coverage`
 counts the annotated reactions by where the model has them. These UniProt
-numbers are the same as in the ai-gene-review analysis this code was ported
-from (see [Reproducibility](reproducibility.md)).
+numbers are pinned in gemgo's regression fixture (see
+[Reproducibility](reproducibility.md)).
 
 `ec_category_by_reaction_category` crosses these categories with the older
 EC-string comparison (model EC numbers against UniProt EC numbers), which
@@ -275,13 +275,34 @@ models:
         MODEL_LOCATION_UNSUPPORTED: 4
         ANNOTATED_LOCATION_ABSENT: 17
         NO_INFORMATIVE_LOCATION: 238
+      coverage:
+        genes_with_informative_location: 1277
+        share_of_model_genes: 0.842
       unsupported_and_absent: 4
+      annotated_location_absent_by_cause:
+        low_throughput: 5
+        non_experimental: 12
+        high_throughput_only: 0
+        compartment_not_in_model: 0
+      absent_locations_by_cause:
+        low_throughput:
+          GO:0030288 outer membrane-bounded periplasmic space: 1
+          ...
+        non_experimental:
+          GO:0009276 Gram-negative-bacterium-type cell wall: 6
+          GO:0030288 outer membrane-bounded periplasmic space: 3
+          ...
+        high_throughput_only: {}
+        compartment_not_in_model: {}
+      model_location_unsupported_by_kind:
+        default_only: 2
+        specific: 2
       genes_by_unsupported_compartment:
         p: 2
         c: 2
-      genes_by_absent_location:
-        GO:0009276 Gram-negative-bacterium-type cell wall: 7
-        GO:0030288 outer membrane-bounded periplasmic space: 5
+      strongest_specific_unsupported:
+      - gene: b3336
+        symbol: bfr
         ...
     experimental:
       categories:
@@ -304,10 +325,16 @@ b0004:
     category: CONSISTENT
     annotated:
     - GO:0005829
+    evidence:
+      GO:0005829:
+      - IDA
   experimental:
     category: CONSISTENT
     annotated:
     - GO:0005829
+    evidence:
+      GO:0005829:
+      - IDA
 ```
 
 Only four genes disagree. One is galM, whose model reaction GALM2pp is in the
@@ -322,14 +349,24 @@ b0756:
     category: MODEL_LOCATION_UNSUPPORTED
     annotated:
     - GO:0005737
+    evidence:
+      GO:0005737:
+      - IBA
+      - IDA
+      - IEA
     unsupported_compartments:
     - p
     unsupported_reactions:
     - GALM2pp
+    unsupported_kind: specific
     absent_locations:
-    - GO:0005737
+      GO:0005737: low_throughput
   ...
 ```
 
-The [compartments page](compartments.md) explains the categories and the
-results for all six models.
+`evidence` lists the codes behind each annotated location. galM is annotated
+to the cytoplasm with IDA, a low-throughput experimental code, so the cause
+under `absent_locations` is `low_throughput`, the strongest of the four.
+
+The [compartments page](compartments.md) explains the categories, the causes
+and kinds, and the results for all six models.

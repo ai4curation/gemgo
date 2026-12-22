@@ -20,6 +20,8 @@ from gemgo.datamodel.gene_function import GeneFunctionSet
 from gemgo.fetch import Cache
 from gemgo.genefunction import (
     DERIVED_GO_REFS,
+    MERGED_GO_REF,
+    UNIPROT_OWN_SOURCES,
     VIEWS,
     GeneAnnotation,
     add_reviews,
@@ -36,6 +38,16 @@ app = typer.Typer(add_completion=False, help=__doc__)
 
 CACHE_OPT = typer.Option(fetch.DEFAULT_CACHE, help="Download cache.")
 TABLE_SOURCES = ["uniprot", "go", "go_independent"]
+
+
+def known_models(models: list[str]) -> list[str]:
+    """Reject a ``--model`` value that gemgo does not support."""
+    for m in models:
+        if m not in MODELS:
+            raise typer.BadParameter(
+                f"unknown model {m} (supported: {', '.join(MODELS)})"
+            )
+    return models
 
 
 class NoAliasDumper(yaml.SafeDumper):
@@ -57,6 +69,22 @@ def taxon_of(gfs: GeneFunctionSet) -> int:
     return int(gfs.taxon.id.split(":")[-1])
 
 
+def load_sets(paths: list[Path]) -> dict[int, GeneFunctionSet]:
+    """GeneFunctionSet files by NCBI taxon number, one file per organism."""
+    sets: dict[int, GeneFunctionSet] = {}
+    used: dict[int, Path] = {}
+    for path in paths:
+        gfs = load_gene_function_set(path)
+        taxon = taxon_of(gfs)
+        if taxon in sets:
+            raise typer.BadParameter(
+                f"two --genefunctions files for NCBITaxon:{taxon}: "
+                f"{used[taxon]} and {path}"
+            )
+        sets[taxon], used[taxon] = gfs, path
+    return sets
+
+
 def model_annotations(
     cfg: ModelConfig,
     data: ModelData,
@@ -68,25 +96,30 @@ def model_annotations(
 ) -> tuple[dict[str, GeneAnnotation], list[str]]:
     """Annotations for every model gene, and the sources they carry."""
     if sets:
-        if cfg.taxon not in sets:
-            raise typer.BadParameter(
-                f"no --genefunctions file for {cfg.model} (NCBITaxon:{cfg.taxon})"
-            )
         ann = annotations_from_set(sets[cfg.taxon], data.gene_keys, views, ref)
         sources = list(views)
     else:
         ann = annotations_from_tables(data.gene_keys, cache, cfg.taxon, ref)
-        sources = list(TABLE_SOURCES)
+        sources = [v for v in views if v in TABLE_SOURCES]
     if reviews_dir is not None:
         add_reviews(ann, reviews_dir / cfg.genes_dir, ref)
-        sources.append("aigr")
+        if "aigr" not in sources:
+            sources.append("aigr")
     return ann, sources
+
+
+def check_organisms(models: list[str], sets: dict[int, GeneFunctionSet]) -> None:
+    """Report every model that has no gene function file for its organism."""
+    missing = [MODELS[m] for m in models if MODELS[m].taxon not in sets]
+    if missing:
+        names = ", ".join(f"{cfg.model} (NCBITaxon:{cfg.taxon})" for cfg in missing)
+        raise typer.BadParameter(f"no --genefunctions file for {names}")
 
 
 @app.command()
 def align(
     models: list[str] = typer.Option(
-        DEFAULT_MODELS, "--model", help="Models to align."
+        DEFAULT_MODELS, "--model", help="Models to align.", callback=known_models
     ),
     cache_dir: Path = CACHE_OPT,
     out_dir: Path = typer.Option(Path("out"), help="Output directory."),
@@ -99,7 +132,8 @@ def align(
     views: list[str] = typer.Option(
         TABLE_SOURCES,
         "--source",
-        help=f"Source views of the GeneFunctionSet: {', '.join(VIEWS)}.",
+        help=f"Sources to compare with: {', '.join(VIEWS)}. The last three need "
+        "--genefunctions; aigr can come from --reviews-dir instead.",
     ),
     reviews_dir: Path | None = typer.Option(
         None,
@@ -110,11 +144,22 @@ def align(
     ),
 ) -> None:
     """Align model reactions with annotated reactions, gene by gene."""
+    if reviews_dir is not None:
+        for m in models:
+            folder = reviews_dir / MODELS[m].genes_dir
+            if not folder.is_dir():
+                raise typer.BadParameter(f"no review folder {folder} for {m}")
     for v in views:
         if v not in VIEWS:
             raise typer.BadParameter(f"unknown source view {v}")
+        if v == "aigr" and reviews_dir is not None:
+            continue
+        if v not in TABLE_SOURCES and not genefunctions:
+            raise typer.BadParameter(f"--source {v} needs --genefunctions")
     cache = Cache(cache_dir, refresh=refresh)
-    sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    sets = load_sets(genefunctions)
+    if sets:
+        check_organisms(models, sets)
     ref = Reference(cache)
     summaries = []
     for model_id in models:
@@ -132,7 +177,13 @@ def align(
         **ref.describe(),
         "annotations": [str(p) for p in genefunctions]
         or "UniProt and GOA tables in the cache",
-        "derived_go_refs_excluded_in_go_independent": sorted(DERIVED_GO_REFS),
+        "derived_go_refs_excluded_in_go_independent": [
+            *sorted(DERIVED_GO_REFS),
+            (
+                f"{MERGED_GO_REF} (rows whose with/from sources all start with "
+                f"{', '.join(UNIPROT_OWN_SOURCES)})"
+            ),
+        ],
         "files": cache.provenance(),
     }
     dump_yaml({"provenance": provenance, "models": summaries}, out_dir / "summary.yaml")
@@ -149,6 +200,8 @@ def build_genefunctions(
     cache = Cache(cache_dir)
     go = GoGraph.load(cache) if labels else None
     doc = build_gene_function_set(cache, taxon, RheaIndex(cache), go)
+    if not doc["genes"]:
+        raise typer.BadParameter(f"UniProt has no entries for taxon {taxon}")
     write_document(doc, output)
     print(f"wrote {len(doc['genes'])} genes to {output}", file=sys.stderr)
 
@@ -167,7 +220,9 @@ def validate_genefunctions(
 
 @app.command("fetch")
 def fetch_inputs(
-    models: list[str] = typer.Option(list(MODELS), "--model", help="Models."),
+    models: list[str] = typer.Option(
+        list(MODELS), "--model", help="Models.", callback=known_models
+    ),
     cache_dir: Path = CACHE_OPT,
     refresh: bool = typer.Option(False, help="Re-download cached files."),
 ) -> None:
@@ -188,7 +243,9 @@ def fetch_inputs(
 
 @app.command()
 def compartments(
-    models: list[str] = typer.Option(list(MODELS), "--model", help="Models."),
+    models: list[str] = typer.Option(
+        list(MODELS), "--model", help="Models.", callback=known_models
+    ),
     genefunctions: list[Path] = typer.Option(
         ..., "--genefunctions", help="GeneFunctionSet files, one per organism."
     ),
@@ -206,7 +263,8 @@ def compartments(
     from gemgo.genefunction import join_records
 
     cache = Cache(cache_dir)
-    sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    sets = load_sets(genefunctions)
+    check_organisms(models, sets)
     go = GoGraph.load(cache)
     config = load_config()
     wanted = yaml.safe_load(cases.read_text()) if cases else {}
@@ -214,8 +272,6 @@ def compartments(
     summaries: dict[str, Any] = {}
     for model_id in models:
         cfg = MODELS[model_id]
-        if cfg.taxon not in sets:
-            raise typer.BadParameter(f"no --genefunctions file for {model_id}")
         print(f"compartments for {model_id}", file=sys.stderr)
         ref.start_model()
         data = cfg.load(cache, ref)

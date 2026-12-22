@@ -113,15 +113,17 @@ complete EC numbers.
 |---|---|
 | `uniprot` | supports from `UNIPROT_CATALYTIC_ACTIVITY` |
 | `go` | supports from `GOA` |
-| `go_independent` | `GOA` supports with `derived_from_uniprot: false` (drops GO_REF:0000003 EC2GO and GO_REF:0000116 Rhea2GO rows) |
+| `go_independent` | `GOA` supports with `derived_from_uniprot: false`: drops rows derived from UniProt's own annotations (GO_REF:0000003 EC2GO, GO_REF:0000116 Rhea2GO, GO_REF:0000043 keywords, GO_REF:0000044 subcellular locations, and GO_REF:0000120 merged rows whose with/from sources are all EC numbers, Rhea reactions, UniProt subcellular locations or keywords) |
 | `gocam` | supports from `GOCAM` |
 | `aigr` | supports from `AIGR_REVIEW`, without the statements the review rejects (status `REMOVED` or `OVER_ANNOTATED`, or a `review_action` such as `REMOVE`); only genes a review contributed to |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
 
 For thrC the `uniprot`, `go` and `go_independent` views all give
-{RHEA:10840}: none of its GOA rows is derived from UniProt. The `uniprot`
-view's EC numbers ({4.2.3.1}) are also the UniProt side of the older
-EC-string comparison that `gemgo align` reports as `ec_category`.
+{RHEA:10840}: none of its GOA rows is derived from UniProt alone. The merged
+row (GO_REF:0000120) also names an ARBA rule as a source, and the other
+threonine synthase row cites an experiment. The `uniprot` view's EC numbers
+({4.2.3.1}) are also the UniProt side of the older EC-string comparison that
+`gemgo align` reports as `ec_category`.
 
 ## Enums
 
@@ -143,7 +145,8 @@ EC-string comparison that `gemgo align` reports as `ec_category`.
 - `ASSERTED`: supported and kept as a core function or location.
 - `NON_CORE`: supported but peripheral.
 - `OVER_ANNOTATED`: real in some sense, but judged an over-annotation.
-- `REMOVED`: judged wrong by a review; kept for transparency.
+- `REMOVED`: judged wrong by a review; kept for transparency. The
+  compartment comparison leaves these out.
 - `UNREVIEWED`: no review has judged it. Everything in a fallback file is
   `UNREVIEWED`, so its `reconciled` view is empty.
 

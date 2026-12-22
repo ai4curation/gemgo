@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 
 from gemgo.chem import Signature
-from gemgo.compartments import ModelCompartments, compare_gene, load_config
+from gemgo.compartments import (
+    VARIANTS,
+    ModelCompartments,
+    annotated_locations,
+    compare_gene,
+    load_config,
+)
+from gemgo.datamodel.gene_function import GeneFunction
 from gemgo.go import GoGraph
 from gemgo.models import ModelReaction
 
@@ -99,6 +106,31 @@ def test_absent_compartment_not_in_model() -> None:
 def test_unsupported_kind(comps: tuple, kind: str) -> None:
     res = compare_gene([rxn("A", *comps)], {"nucleus": ["IDA"]}, MC)
     assert res["unsupported_kind"] == kind
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_removed_statements_are_not_locations(variant: str) -> None:
+    """A location or activity that a review judged wrong places the gene nowhere."""
+    support = [{"source": "GOA", "evidence_code": "IDA"}]
+    record = GeneFunction.model_validate(
+        {
+            "id": "UniProtKB:X",
+            "locations": [
+                {"term": {"id": "cytosol"}, "status": "ASSERTED", "support": support},
+                {"term": {"id": "nucleus"}, "status": "REMOVED", "support": support},
+            ],
+            "activities": [
+                {
+                    "occurs_in": [{"id": "matrix"}],
+                    "status": "REMOVED",
+                    "support": support,
+                }
+            ],
+        }
+    )
+    terms = annotated_locations([record], variant)
+    assert set(terms) == {"cytosol"}
+    assert compare_gene([rxn("A", "c")], terms, MC)["category"] == "CONSISTENT"
 
 
 GO_BASIC = (

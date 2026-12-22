@@ -104,6 +104,20 @@ compound pairs as SAME, ISOMER or CLASS, or the two sides of the model
 reaction differ in formula (so that an isomerase A = B cannot match any
 C = D).
 
+FORMULA is meant for two forms of one compound. It is therefore not used when
+the model has Rhea's compound as well, as another compound. iML1515 has
+glucose 6-phosphate and mannose 6-phosphate, so its phosphoglucose isomerase
+does not match mannose 6-phosphate isomerase, although the two reactions share
+fructose 6-phosphate and all three formulas are the same. This needs a ChEBI
+id for the model's own compound.
+
+Some models carry two forms of one compound that MetaNetX does not link:
+pomGEM has both the open-chain (keto) and the furanose form of fructose
+6-phosphate. Those forms are listed in `data/same_compound.yaml` and are not
+told apart, so pomGEM's glucose-6-phosphate isomerase, transaldolase and
+transketolase keep their Rhea match. Add a group there only with evidence
+that the ids are one compound.
+
 ## One-to-one side pairing
 
 The two sides of a reaction must pair compound for compound
@@ -204,7 +218,7 @@ genes only, and `NOT_IN_MODEL` otherwise.
 | `MODEL_EXTRA` | some model reactions are unsupported |
 | `ANNOTATION_ON_OTHER_GENES` | an annotated reaction is in the model under other genes only (a candidate gene-rule error) |
 | `PARTIAL_OVERLAP` | both of the above |
-| `EC_ONLY` | no reaction in common, but an EC number agrees |
+| `EC_ONLY` | no reaction in common, but an EC number agrees (also when the reaction's level is `CHEMICAL_PARTIAL`, which comes before `EC` in the ladder) |
 | `DISJOINT` | nothing in common |
 | `UNCOMPARABLE` | nothing in common, and nothing can be compared |
 | `NO_ANNOTATED_REACTION` | the source names no Rhea reaction for the gene |
@@ -278,7 +292,7 @@ DISJOINT, when the comparison could not have succeeded:
 
 - **from the model side**: every unmatched model reaction is UNMAPPED. This
   cannot happen in iML1515, whose 2,266 gene-associated reactions all have
-  every compound mapped; iRP911 has 23 reactions that do not, and 3 genes
+  every compound mapped; iRP911 has 20 reactions that do not, and 3 genes
   that are UNCOMPARABLE this way, for example thiG (META1_0428):
 
     ```yaml

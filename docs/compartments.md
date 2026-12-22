@@ -41,7 +41,8 @@ Two mapping choices are worth knowing:
 
 For each gene, the annotated locations are its `locations` (GOA, and in
 ai-gene-review exports also UniProt and reviews) and the `occurs_in` of its
-activities (GO-CAM). GO is read through `is_a` and `part_of`.
+activities (GO-CAM). Statements that a review marked `REMOVED` are left out.
+GO is read through `is_a` and `part_of`.
 
 An annotated term is **consistent** with a model compartment code when:
 
@@ -112,11 +113,12 @@ For each variant the summary also gives:
   there; a gene annotated only to cytoplasm and membrane is
   NO_INFORMATIVE_LOCATION, not CONSISTENT.
 - **Granularity.** Models have a handful of compartments; GO has hundreds.
-  Annotations to places no model has (nucleus in iML1515, exosomes,
-  lipid droplets in most models) show up as ANNOTATED_LOCATION_ABSENT. This
-  category mostly measures how much more widely a protein is seen than the
-  model places it. In iMM904, 105 of the nucleus rows behind its most common
-  absent term are HDA (high-throughput localisation) against 38 IDA.
+  Annotations to places a model lacks (lipid droplet in iMM904, endosome in
+  Recon3D) show up as ANNOTATED_LOCATION_ABSENT, with the cause
+  `compartment_not_in_model`. The category mostly measures how much more
+  widely a protein is seen than the model places it. In iMM904, 105 of the
+  nucleus rows behind its most common absent term are HDA (high-throughput
+  localisation) against 38 IDA.
 - **Missing experimental cytosol.** Cytosolic locations often rest on IEA or
   ISS rows only, so the experimental variant can leave a cytosolic model
   reaction unsupported without any evidence against the cytosol. Read that
@@ -180,10 +182,19 @@ YPL188W:
     annotated:
     - GO:0005739
     - GO:0005759
+    evidence:
+      GO:0005739:
+      - HDA
+      GO:0005759:
+      - EXP
+      - IBA
+      - IDA
+      - IEA
     unsupported_compartments:
     - c
     unsupported_reactions:
     - NADK
+    unsupported_kind: default_only
   experimental:
     category: MODEL_LOCATION_UNSUPPORTED
     ...

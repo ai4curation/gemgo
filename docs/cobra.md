@@ -73,9 +73,10 @@ alternatives rather than as additive capacity.
 
 `apply_eflux_bounds(model, levels, or_reduce="sum", missing=1.0)` evaluates
 every gene-associated reaction's capacity, divides by the largest capacity,
-and sets the reaction's bounds to that fraction of their own magnitude, in
-place. Reactions without a rule keep their bounds. Use it inside
-`with model:` to undo the change.
+and multiplies both of the reaction's bounds by that fraction, in place. A
+required minimum flux (a positive lower bound) is scaled in the same way.
+Reactions without a rule keep their bounds. Use it inside `with model:` to
+undo the change.
 
 ```python
 >>> m = toy_model()

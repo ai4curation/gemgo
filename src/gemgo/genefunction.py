@@ -23,6 +23,7 @@ from __future__ import annotations
 import csv
 import gzip
 import json
+import re
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
@@ -40,8 +41,21 @@ from gemgo.datamodel.gene_function import Activity, GeneFunction, GeneFunctionSe
 from gemgo.fetch import Cache
 from gemgo.go import GoGraph
 
-# GO_REF ids for GO annotations derived from UniProt's own EC/Rhea annotations.
-DERIVED_GO_REFS = {"GO_REF:0000003", "GO_REF:0000116"}
+# GO_REF ids for GO annotations derived from UniProt's own annotations
+# (EC, keywords, subcellular locations, Rhea).
+DERIVED_GO_REFS = {
+    "GO_REF:0000003",
+    "GO_REF:0000043",
+    "GO_REF:0000044",
+    "GO_REF:0000116",
+}
+# Electronic annotations merged from several pipelines, EC2GO and Rhea2GO among
+# them. The with/from column names the sources of each row.
+MERGED_GO_REF = "GO_REF:0000120"
+# With/from prefixes of sources that are UniProt's own annotations. A merged
+# row whose sources all carry one of these is derived from UniProt; UniProtKB:
+# and ensembl: sources are ortholog projections and stay independent.
+UNIPROT_OWN_SOURCES = ("EC:", "RHEA:", "UniProtKB-SubCell:", "UniProtKB-KW:")
 # High-throughput experimental evidence: GO codes and their ECO equivalents
 # ("... used in manual assertion"; ids and labels checked in OLS).
 HIGH_THROUGHPUT_CODES = {
@@ -86,11 +100,9 @@ class GeneAnnotation:
     rheas: dict[str, set[str]] = field(default_factory=dict)
     ecs: dict[str, set[str]] = field(default_factory=dict)
     review: str | None = None
-
-    @property
-    def uniprot_ec(self) -> set[str]:
-        """Complete EC numbers from UniProt, for the EC-string comparison."""
-        return self.ecs.get("uniprot", set())
+    # Complete EC numbers from UniProt, for the EC-string comparison. They are
+    # read whether or not ``uniprot`` is one of the sources.
+    uniprot_ec: set[str] = field(default_factory=set)
 
 
 # ---------------------------------------------------------------------------
@@ -117,16 +129,21 @@ def uniprot_gene_ids(row: dict[str, str]) -> list[str]:
     >>> uniprot_gene_ids({"Gene Names (ordered locus)": "b4599 JW1527.1",
     ...                   "GeneID": "45138670;5061497;"})
     ['OLN:b4599', 'OLN:JW1527.1', 'NCBIGene:45138670', 'NCBIGene:5061497']
+    >>> uniprot_gene_ids({"Gene Names (ordered locus)": "YPR080W; YBR118W"})
+    ['OLN:YPR080W', 'OLN:YBR118W']
     >>> uniprot_gene_ids({"Gene Names (ORF)": "SPAC1F5.04c; SPAC1F5.05"})
     ['ORF:SPAC1F5.04c', 'ORF:SPAC1F5.05']
     >>> uniprot_gene_ids({"FlyBase": "FBgn0260987;"})
     ['FlyBase:FBgn0260987']
     """
     out = []
-    if "Gene Names (ordered locus)" in row:
-        out += [f"OLN:{k}" for k in row["Gene Names (ordered locus)"].split()]
-    if "Gene Names (ORF)" in row:
-        out += [f"ORF:{k}" for k in row["Gene Names (ORF)"].replace(";", " ").split()]
+    # an entry for several genes separates their names with "; "
+    for column, prefix in (
+        ("Gene Names (ordered locus)", "OLN"),
+        ("Gene Names (ORF)", "ORF"),
+    ):
+        names = row.get(column, "").replace(";", " ").split()
+        out += [f"{prefix}:{k}" for k in names]
     if "GeneID" in row:
         out += [f"NCBIGene:{g}" for g in row["GeneID"].split(";") if g]
     if "FlyBase" in row:
@@ -151,13 +168,7 @@ def read_uniprot(path: Path) -> list[UniProtEntry]:
 
 def flybase_uniprot(cache: Cache) -> dict[str, set[str]]:
     """UniProt accession -> FlyBase genes, from FlyBase's own accession table."""
-    path = cache.fetch(
-        "https://s3ftp.flybase.org/releases/current/precomputed_files/genes/"
-        "fbgn_NAseq_Uniprot_fb_2026_04.tsv.gz",
-        "fly",
-        "flybase_2026_04",
-        "fbgn_NAseq_Uniprot_fb_2026_04.tsv.gz",
-    )
+    path = fetch.fetch_flybase(cache, "fbgn_NAseq_Uniprot")
     out: dict[str, set[str]] = defaultdict(set)
     with gzip.open(path, "rt") as fh:
         for line in fh:
@@ -183,6 +194,33 @@ def uniprot_entries(cache: Cache, taxon: int) -> list[UniProtEntry]:
     return entries
 
 
+def derived_from_uniprot(reference: str, with_from: str) -> bool:
+    """Whether a GO annotation rests only on UniProt's own annotations.
+
+    A merged row (GO_REF:0000120) does when every source it names carries one
+    of the prefixes in :data:`UNIPROT_OWN_SOURCES`.
+
+    >>> derived_from_uniprot("GO_REF:0000003", "EC:4.2.3.1")
+    True
+    >>> derived_from_uniprot("GO_REF:0000120", "RHEA:24902|EC:3.1.4.52")
+    True
+    >>> derived_from_uniprot("GO_REF:0000120", "ARBA:ARBA00087628|RHEA:10840|EC:4.2.3.1")
+    False
+    >>> derived_from_uniprot("GO_REF:0000120", "UniProtKB-SubCell:SL-0086")
+    True
+    >>> derived_from_uniprot("GO_REF:0000120", "UniProtKB-SubCell:SL-0086|ensembl:ENSP00000354587")
+    False
+    >>> derived_from_uniprot("GO_REF:0000044", "UniProtKB-SubCell:SL-0086")
+    True
+    >>> derived_from_uniprot("PMID:6316258", "")
+    False
+    """
+    if reference == MERGED_GO_REF and with_from:
+        sources = re.split(r"[|,]", with_from)
+        return all(s.startswith(UNIPROT_OWN_SOURCES) for s in sources)
+    return reference in DERIVED_GO_REFS
+
+
 @dataclass
 class GoaRow:
     """One positive GOA annotation row."""
@@ -192,6 +230,12 @@ class GoaRow:
     term: str
     evidence: str
     reference: str
+    with_from: str = ""
+
+    @property
+    def derived(self) -> bool:
+        """Whether the row rests only on UniProt's own EC or Rhea annotations."""
+        return derived_from_uniprot(self.reference, self.with_from)
 
 
 def read_goa(path: Path) -> list[GoaRow]:
@@ -208,6 +252,7 @@ def read_goa(path: Path) -> list[GoaRow]:
                     term=row["GO TERM"],
                     evidence=row.get("GO EVIDENCE CODE") or row.get("ECO ID") or "",
                     reference=row["REFERENCE"],
+                    with_from=row.get("WITH/FROM") or "",
                 )
             )
     return out
@@ -220,7 +265,7 @@ def goa_terms(rows: Iterable[GoaRow]) -> dict[str, dict[str, set[str]]]:
     )
     for r in rows:
         out[r.accession]["go"].add(r.term)
-        if r.reference not in DERIVED_GO_REFS:
+        if not r.derived:
             out[r.accession]["go_independent"].add(r.term)
     return out
 
@@ -240,7 +285,8 @@ def annotations_from_tables(
         ann = GeneAnnotation()
         ann.accessions = sorted(e.accession for e in recs)
         ann.symbol = ";".join(sorted({e.symbol for e in recs if e.symbol}))
-        ann.ecs["uniprot"] = ec_full(x for e in recs for x in e.ec)
+        ann.uniprot_ec = ec_full(x for e in recs for x in e.ec)
+        ann.ecs["uniprot"] = ann.uniprot_ec
         ann.rheas["uniprot"] = {rhea.norm_rhea(x) for e in recs for x in e.rhea}
         for src in ("go", "go_independent"):
             terms = {t for a in ann.accessions for t in goa.get(a, {}).get(src, set())}
@@ -430,6 +476,11 @@ def join_records(
     }
 
 
+def activity_ecs(acts: Iterable[Activity]) -> set[str]:
+    """The complete EC numbers of some activities, without the ``EC:`` prefix."""
+    return ec_full(e.removeprefix("EC:") for a in acts for e in a.ec_numbers or [])
+
+
 def annotations_from_set(
     gfs: GeneFunctionSet,
     gene_keys: dict[str, list[str]],
@@ -459,15 +510,16 @@ def annotations_from_set(
         ann.symbol = ";".join(sorted({r.symbol for r in recs if r.symbol}))
         reviews = sorted(r.review for r in recs if r.review)
         ann.review = reviews[0] if reviews else None
+        ann.uniprot_ec = activity_ecs(
+            a for r in recs for a in view_activities(r, "uniprot")
+        )
         for v in views:
             if v == "aigr" and not any(reviewed(r) for r in recs):
                 # as with review files: only reviewed genes carry the source
                 continue
             acts = [a for r in recs for a in view_activities(r, v)]
             ann.rheas[v] = {rhea.norm_rhea(x) for a in acts for x in a.reactions or []}
-            ann.ecs[v] = ec_full(
-                e.removeprefix("EC:") for a in acts for e in a.ec_numbers or []
-            )
+            ann.ecs[v] = activity_ecs(acts)
         out[gene] = ann
     return out
 
@@ -496,7 +548,7 @@ def _goa_support(r: GoaRow) -> dict[str, Any]:
         "source": "GOA",
         "evidence_code": r.evidence,
         "reference": r.reference,
-        "derived_from_uniprot": r.reference in DERIVED_GO_REFS,
+        "derived_from_uniprot": r.derived,
     }
 
 

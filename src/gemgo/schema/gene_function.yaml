@@ -187,9 +187,13 @@ classes:
       derived_from_uniprot:
         range: boolean
         description: >-
-          True for GO annotations derived from UniProt's own EC or Rhea
-          annotations (GO_REF:0000003, GO_REF:0000116), so that a consumer can
-          exclude them as non-independent.
+          True for GO annotations derived from UniProt's own annotations, so
+          that a consumer can exclude them as non-independent: EC numbers
+          (GO_REF:0000003), Rhea reactions (GO_REF:0000116), keywords
+          (GO_REF:0000043), subcellular locations (GO_REF:0000044), and merged
+          electronic rows (GO_REF:0000120) whose with/from sources all start
+          with EC:, RHEA:, UniProtKB-SubCell: or UniProtKB-KW:. Ortholog
+          projections (UniProtKB:, ensembl:) stay independent.
       review_action:
         description: The review's action on this statement (ACCEPT, MODIFY, REMOVE, ...).
 

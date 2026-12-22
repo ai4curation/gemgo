@@ -2,15 +2,17 @@
 
 gemgo began as a port of the script
 `projects/METABOLIC_MODEL_ANALYSIS/reaction_alignment/gem_reaction_alignment.py`
-in ai-gene-review (branch `cmungall/gem-reaction-alignment`, PR #8081). The
-port is checked against that script's committed results.
+in ai-gene-review (branch `cmungall/gem-reaction-alignment`, PR #8081). gemgo
+first reproduced that script's committed results exactly. It has since fixed
+errors the script shares, so gemgo is now the reference implementation and
+the script is frozen at commit `0d9b680559c75a75143f16faf3d0fc7203f23f84`.
 
 ## Regression fixtures
 
-`tests/fixtures/aigr_summary.yaml` is the unedited `out/summary.yaml` of
-ai-gene-review commit `0d9b680559c75a75143f16faf3d0fc7203f23f84`, produced
-after the determinism fixes described below. A `.source.yaml` note beside it
-records where it came from.
+`tests/fixtures/summary.yaml` is gemgo's own `summary.yaml` for the four
+default models (iML1515, iMM904, Recon3D, iRP911) on the cached inputs. A
+`.source.yaml` note beside it records the gemgo commit, the ai-gene-review
+`genes/` commit it used for the `aigr` source, and the input files.
 
 `tests/test_regression.py` (marked `slow`, run with `just test-slow`) runs
 `gemgo align` on the four models and compares every model summary: the gene
@@ -22,13 +24,27 @@ reviewed-gene comparison. It runs twice:
 - with the same sources read from fallback `GeneFunctionSet` files built by
   `gemgo build-genefunctions`.
 
-Both must match exactly.
+Both must match exactly. A change that moves results must re-pin the fixture
+in the same pull request and say what moved.
 
-## Reproducing the ai-gene-review numbers
+### History of the fixture
+
+1. **Port check.** The first fixture was the unedited `out/summary.yaml` of
+   ai-gene-review commit `0d9b680559c75a75143f16faf3d0fc7203f23f84`, produced
+   after the determinism fixes below. gemgo matched it exactly on all four
+   models, from the raw tables and from fallback files.
+2. **gemgo's own results.** The fixture was then re-pinned to gemgo's output
+   after eight fixes that change results (issues #3, #4, #5, #9, #10, #11,
+   #21, #23): loader fixes for iRP911 and iMM904, a stricter formula rule,
+   currency-only reactions, EC agreement at `CHEMICAL_PARTIAL`, Hill-order
+   formulas, and merged GO annotations derived from UniProt. The same pull
+   request lists what moved, model by model.
+
+## Reproducing the results
 
 You need the shared download cache, and an ai-gene-review checkout whose
-`genes/` folder is at the fixture's commit (the reviews feed the `aigr`
-source):
+`genes/` folder is at the commit in `summary.source.yaml` (the reviews feed
+the `aigr` source):
 
 ```console
 $ export GEMGO_AIGR_GENES=/path/to/ai-gene-review/genes
@@ -50,11 +66,6 @@ $ gemgo align --model iML1515 --model iMM904 \
     --genefunctions gfs_83333.yaml --genefunctions gfs_559292.yaml \
     --reviews-dir $GEMGO_AIGR_GENES --out-dir out
 ```
-
-Each of these was run on the cached inputs. The two implementations now
-agree on all four models: the iML1515, iMM904, Recon3D and iRP911 summaries
-from gemgo are identical to `aigr_summary.yaml`, from the raw tables and from
-fallback files (Recon3D with the human set built by `--taxon 9606`).
 
 The whole four-model alignment takes about 20 CPU minutes, most of it Recon3D.
 
@@ -103,6 +114,10 @@ reviewed genes where GO disagrees but the review agrees 16 to 14.
 `just test` runs the unit tests, the doctests, ruff and mypy without the
 cache-heavy regression. It includes:
 
+- `gemgo align`, `gemgo compartments` and each model loader, run from end to
+  end on made-up reference data in the real file formats
+  (`tests/mini_cache.py`). `tests/test_alignment.py` has a gene for every match
+  level and every gene category;
 - a check that every GO id and label in `compartments.yaml` matches go-basic,
   when go-basic is cached;
 - a check that `docs/cli.md` is the reference typer generates for the current
