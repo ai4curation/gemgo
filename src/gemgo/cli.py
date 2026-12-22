@@ -57,6 +57,22 @@ def taxon_of(gfs: GeneFunctionSet) -> int:
     return int(gfs.taxon.id.split(":")[-1])
 
 
+def load_sets(paths: list[Path]) -> dict[int, GeneFunctionSet]:
+    """GeneFunctionSet files by NCBI taxon number, one file per organism."""
+    sets: dict[int, GeneFunctionSet] = {}
+    used: dict[int, Path] = {}
+    for path in paths:
+        gfs = load_gene_function_set(path)
+        taxon = taxon_of(gfs)
+        if taxon in sets:
+            raise typer.BadParameter(
+                f"two --genefunctions files for NCBITaxon:{taxon}: "
+                f"{used[taxon]} and {path}"
+            )
+        sets[taxon], used[taxon] = gfs, path
+    return sets
+
+
 def model_annotations(
     cfg: ModelConfig,
     data: ModelData,
@@ -118,7 +134,7 @@ def align(
         if v not in VIEWS:
             raise typer.BadParameter(f"unknown source view {v}")
     cache = Cache(cache_dir, refresh=refresh)
-    sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    sets = load_sets(genefunctions)
     if sets:
         check_organisms(models, sets)
     ref = Reference(cache)
@@ -212,7 +228,7 @@ def compartments(
     from gemgo.genefunction import join_records
 
     cache = Cache(cache_dir)
-    sets = {taxon_of(s): s for s in map(load_gene_function_set, genefunctions)}
+    sets = load_sets(genefunctions)
     check_organisms(models, sets)
     go = GoGraph.load(cache)
     config = load_config()

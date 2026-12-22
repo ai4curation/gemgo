@@ -44,6 +44,22 @@ def test_validate_genefunctions(tmp_path: Path) -> None:
     assert runner.invoke(app, ["validate-genefunctions", str(bad)]).exit_code != 0
 
 
+@pytest.mark.parametrize("command", ["align", "compartments"])
+def test_two_files_for_one_organism(
+    command: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The second file must not silently replace the first."""
+    for name in ("Reference", "GoGraph"):
+        monkeypatch.setattr(f"gemgo.cli.{name}", None)  # not reached
+    args = [command, "--model", "iML1515"]
+    for name in ("first.json", "second.json"):
+        path = tmp_path / name
+        write_document({"taxon": {"id": "NCBITaxon:83333"}, "genes": []}, path)
+        args += ["--genefunctions", str(path)]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 2 and "NCBITaxon:83333" in result.output
+
+
 def test_unknown_view_is_rejected() -> None:
     result = runner.invoke(app, ["align", "--source", "nonsense"])
     assert result.exit_code != 0
