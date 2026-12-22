@@ -88,10 +88,11 @@ def model_annotations(
         sources = list(views)
     else:
         ann = annotations_from_tables(data.gene_keys, cache, cfg.taxon, ref)
-        sources = list(TABLE_SOURCES)
+        sources = [v for v in views if v in TABLE_SOURCES]
     if reviews_dir is not None:
         add_reviews(ann, reviews_dir / cfg.genes_dir, ref)
-        sources.append("aigr")
+        if "aigr" not in sources:
+            sources.append("aigr")
     return ann, sources
 
 
@@ -119,7 +120,8 @@ def align(
     views: list[str] = typer.Option(
         TABLE_SOURCES,
         "--source",
-        help=f"Source views of the GeneFunctionSet: {', '.join(VIEWS)}.",
+        help=f"Sources to compare with: {', '.join(VIEWS)}. The last three need "
+        "--genefunctions; aigr can come from --reviews-dir instead.",
     ),
     reviews_dir: Path | None = typer.Option(
         None,
@@ -138,6 +140,10 @@ def align(
     for v in views:
         if v not in VIEWS:
             raise typer.BadParameter(f"unknown source view {v}")
+        if v == "aigr" and reviews_dir is not None:
+            continue
+        if v not in TABLE_SOURCES and not genefunctions:
+            raise typer.BadParameter(f"--source {v} needs --genefunctions")
     cache = Cache(cache_dir, refresh=refresh)
     sets = load_sets(genefunctions)
     if sets:

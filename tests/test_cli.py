@@ -65,6 +65,48 @@ def test_unknown_view_is_rejected() -> None:
     assert result.exit_code != 0
 
 
+@pytest.mark.parametrize("source", ["gocam", "aigr", "reconciled"])
+def test_sources_that_need_records(
+    source: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The UniProt and GOA tables cannot give these views."""
+    monkeypatch.setattr("gemgo.cli.Reference", None)  # not reached
+    args = ["align", "--source", source, "--cache-dir", str(tmp_path)]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 2 and "--genefunctions" in result.output
+
+
+@pytest.mark.parametrize(
+    "views,reviews,expected",
+    [
+        (["go"], False, ["go"]),
+        (["go", "uniprot"], True, ["go", "uniprot", "aigr"]),
+        (["aigr"], True, ["aigr"]),
+    ],
+)
+def test_tables_give_only_the_requested_sources(
+    views: list[str],
+    reviews: bool,
+    expected: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from gemgo.cli import model_annotations
+    from gemgo.models import MODELS, ModelData
+
+    monkeypatch.setattr("gemgo.cli.annotations_from_tables", lambda *args: {})
+    _, sources = model_annotations(
+        MODELS["iML1515"],
+        ModelData([], {}),
+        None,
+        None,
+        {},
+        views,
+        tmp_path if reviews else None,
+    )
+    assert sources == expected
+
+
 def test_cli_docs_are_current(tmp_path: Path) -> None:
     """docs/cli.md is the typer-generated reference for the current app."""
     import subprocess
