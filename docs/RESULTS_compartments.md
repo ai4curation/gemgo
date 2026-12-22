@@ -1,4 +1,4 @@
-# Compartment comparison: six models against UniProt/GOA fallback records
+# Compartment comparison: six models against gene function records
 
 Run on 2026-12-21 with `gemgo compartments` over fallback `GeneFunctionSet`
 files (`gemgo build-genefunctions`, one per organism) built from the cached
@@ -12,7 +12,12 @@ Locations come only from GOA cellular component rows (`located_in`,
 experimental variant keeps only rows with EXP, IDA, IPI, IMP, IGI, IEP or the
 high-throughput codes.
 
-## Gene categories
+The same comparison was run on the ai-gene-review exports
+(`~/.cache/gem-reaction-alignment/aigr-export/genefunctions/<taxon>.yaml`,
+ai-gene-review PR #9237), whose locations also include UniProt subcellular
+locations and review assessments; see the last section.
+
+## Gene categories (fallback records)
 
 | model | genes with records | variant | CONSISTENT | MODEL_LOCATION_UNSUPPORTED | ANNOTATED_LOCATION_ABSENT | NO_INFORMATIVE_LOCATION | both flags |
 |---|---|---|---|---|---|---|---|
@@ -85,3 +90,37 @@ MODEL_LOCATION_UNSUPPORTED.
   One join note: FBgn0051739 (AspRS-m) also picks up a UniProt entry whose
   primary symbol is `mdy`, through FlyBase's UniProt table; the case is
   listed as `AspRS-m;mdy`.
+
+## ai-gene-review exports
+
+Output: `out/aigr_export/compartments_summary.yaml`. Locations here add
+UniProt subcellular locations (UniProt's `ECO:0000269` counts as experimental)
+and review assessments to the GOA rows, and the exports are built from newer
+UniProt and GOA downloads than the fallback records.
+
+| model | genes with records | variant | CONSISTENT | MODEL_LOCATION_UNSUPPORTED | ANNOTATED_LOCATION_ABSENT | NO_INFORMATIVE_LOCATION | both flags |
+|---|---|---|---|---|---|---|---|
+| iML1515 | 1515/1516 | all evidence | 1258 | 4 | 18 | 235 | 4 |
+| iML1515 | 1515/1516 | experimental | 1004 | 3 | 6 | 502 | 3 |
+| iMM904 | 894/905 | all evidence | 354 | 62 | 439 | 39 | 59 |
+| iMM904 | 894/905 | experimental | 346 | 102 | 361 | 85 | 96 |
+| Recon3D | 1860/1884 | all evidence | 831 | 303 | 704 | 22 | 192 |
+| Recon3D | 1860/1884 | experimental | 648 | 450 | 375 | 387 | 323 |
+| iRP911 | 907/912 | all evidence | 444 | 11 | 3 | 449 | 7 |
+| iRP911 | 907/912 | experimental | 1 | 0 | 0 | 906 | 0 |
+| pomGEM | 723/724 | all evidence | 379 | 61 | 277 | 6 | 41 |
+| pomGEM | 723/724 | experimental | 320 | 98 | 193 | 112 | 71 |
+| iDrosophila1 | 2385/2388 | all evidence | 1055 | 714 | 215 | 401 | 344 |
+| iDrosophila1 | 2385/2388 | experimental | 339 | 318 | 42 | 1686 | 150 |
+
+All-evidence numbers are close to the fallback ones. The experimental
+variant changes most for iMM904 (MODEL_LOCATION_UNSUPPORTED 208 to 102), as
+UniProt's experimentally supported cytosol statements restore support for
+cytosolic model reactions.
+
+Known cases come out the same, with one change: GPD2's experimental locations
+now include cytosol as well as mitochondrion, so it is ANNOTATED_LOCATION_ABSENT
+in both variants. POS5 and arg3/arg4/arg5 are MODEL_LOCATION_UNSUPPORTED in
+both variants; all 14 mitochondrial aaRS in iDrosophila1 are
+MODEL_LOCATION_UNSUPPORTED (all evidence), and 2 of them are in the
+experimental variant (12 have no experimental informative location).
