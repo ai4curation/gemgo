@@ -237,6 +237,7 @@ def classify_gene(
                 "id": rxn.id,
                 "level": level,
                 "via_rhea": via,
+                "shares_ec": bool(rxn.ecs & ecs),
                 "complex_partner_match": explained_by,
                 "complex_partial_reactions": complex_sum,
             }
@@ -284,10 +285,9 @@ def classify_gene(
     ):
         category = "UNCOMPARABLE"
     elif not explained_any:
-        # no reaction in common; EC_ONLY when an EC number still agrees
-        category = (
-            "EC_ONLY" if any(x["level"] == "EC" for x in reactions) else "DISJOINT"
-        )
+        # No reaction in common; EC_ONLY when an EC number still agrees. The
+        # level alone does not tell, because CHEMICAL_PARTIAL comes before EC.
+        category = "EC_ONLY" if any(x["shares_ec"] for x in reactions) else "DISJOINT"
     elif not unexplained and not elsewhere_r:
         category = "AGREE" if not unmapped else "AGREE_WHERE_COMPARABLE"
     elif unexplained and elsewhere_r:

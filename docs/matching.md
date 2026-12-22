@@ -204,7 +204,7 @@ genes only, and `NOT_IN_MODEL` otherwise.
 | `MODEL_EXTRA` | some model reactions are unsupported |
 | `ANNOTATION_ON_OTHER_GENES` | an annotated reaction is in the model under other genes only (a candidate gene-rule error) |
 | `PARTIAL_OVERLAP` | both of the above |
-| `EC_ONLY` | no reaction in common, but an EC number agrees |
+| `EC_ONLY` | no reaction in common, but an EC number agrees (also when the reaction's level is `CHEMICAL_PARTIAL`, which comes before `EC` in the ladder) |
 | `DISJOINT` | nothing in common |
 | `UNCOMPARABLE` | nothing in common, and nothing can be compared |
 | `NO_ANNOTATED_REACTION` | the source names no Rhea reaction for the gene |
