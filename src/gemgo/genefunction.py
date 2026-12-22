@@ -346,7 +346,13 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
 
 
 def reviewed(gene: GeneFunction) -> bool:
-    """Whether an AI Gene Review contributed to the record."""
+    """Whether an AI Gene Review contributed to the record.
+
+    The record's ``reviewed`` flag decides when it is set; otherwise a
+    ``review`` path or any AIGR_REVIEW support counts.
+    """
+    if gene.reviewed is not None:
+        return gene.reviewed
     supports = [s for a in gene.activities or [] for s in a.support or []]
     supports += [s for loc in gene.locations or [] for s in loc.support or []]
     return bool(gene.review) or any(str(s.source) == "AIGR_REVIEW" for s in supports)
@@ -432,9 +438,14 @@ def annotations_from_set(
 # Fallback builder
 
 QUALIFIERS = {"enables": "ENABLES", "contributes_to": "CONTRIBUTES_TO"}
-# GOA cellular-component qualifiers that place the gene product in the
-# component. ``colocalizes_with`` does not, and is left out.
-LOCATION_QUALIFIERS = {"located_in", "part_of", "is_active_in"}
+# GOA cellular-component qualifiers as Location qualifiers. Consumers decide
+# whether to use COLOCALIZES_WITH (the compartment comparison does not).
+LOCATION_QUALIFIERS = {
+    "located_in": "LOCATED_IN",
+    "part_of": "PART_OF",
+    "is_active_in": "IS_ACTIVE_IN",
+    "colocalizes_with": "COLOCALIZES_WITH",
+}
 
 
 def _term(term: str, go: GoGraph | None) -> dict[str, str]:
@@ -463,7 +474,8 @@ def build_gene(
     One activity per UniProt Rhea reaction (with the entry's EC numbers that
     Rhea gives for it), one per remaining UniProt EC number, and one per GOA
     molecular function term and qualifier; GOA cellular component rows
-    become locations.
+    become locations, one per term and qualifier. EC numbers are written as
+    ``EC:`` CURIEs. The record is marked ``reviewed: false``.
     """
     acts: list[dict[str, Any]] = []
     uniprot_support = {
@@ -477,7 +489,7 @@ def build_gene(
         acts.append(
             {
                 "reactions": [f"RHEA:{rid}"],
-                **({"ec_numbers": ecs} if ecs else {}),
+                **({"ec_numbers": [f"EC:{e}" for e in ecs]} if ecs else {}),
                 "qualifier": "ENABLES",
                 "status": "UNREVIEWED",
                 "support": [uniprot_support],
@@ -486,7 +498,7 @@ def build_gene(
     for ec in sorted(entry.ec - placed):
         acts.append(
             {
-                "ec_numbers": [ec],
+                "ec_numbers": [f"EC:{ec}"],
                 "qualifier": "ENABLES",
                 "status": "UNREVIEWED",
                 "support": [uniprot_support],
@@ -508,11 +520,11 @@ def build_gene(
                 "support": [_goa_support(r) for r in rows],
             }
         )
-    locs: dict[str, list[GoaRow]] = defaultdict(list)
+    locs: dict[tuple[str, str], list[GoaRow]] = defaultdict(list)
     for r in cc:
         if r.qualifier in LOCATION_QUALIFIERS:
-            locs[r.term].append(r)
-    gene: dict[str, Any] = {"id": f"UniProtKB:{entry.accession}"}
+            locs[(r.term, LOCATION_QUALIFIERS[r.qualifier])].append(r)
+    gene: dict[str, Any] = {"id": f"UniProtKB:{entry.accession}", "reviewed": False}
     if entry.symbol:
         gene["symbol"] = entry.symbol
     if entry.gene_ids:
@@ -523,10 +535,11 @@ def build_gene(
         gene["locations"] = [
             {
                 "term": _term(t, go),
+                "qualifier": qualifier,
                 "status": "UNREVIEWED",
                 "support": [_goa_support(r) for r in rows],
             }
-            for t, rows in sorted(locs.items())
+            for (t, qualifier), rows in sorted(locs.items())
         ]
     return gene
 

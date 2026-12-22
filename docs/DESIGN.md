@@ -101,6 +101,9 @@ entry in the cached table: one activity per UniProt Rhea reaction (with the
 entry's EC numbers that rhea2ec gives for it), one per remaining UniProt EC
 number, and one per GOA molecular function term and qualifier (`enables`,
 `contributes_to`), with `reactions` from rhea2go. NOT rows are dropped. GOA
-cellular component rows with `located_in`, `part_of` or `is_active_in` become
-locations; `colocalizes_with` rows are left out. Every statement is
-`UNREVIEWED`, so the `reconciled` view of a fallback file is empty.
+cellular component rows become locations, one per term and qualifier, with
+`Location.qualifier` set from the GOA qualifier (`colocalizes_with` rows are
+kept as COLOCALIZES_WITH; the compartment comparison leaves them out). EC
+numbers are written as `EC:` CURIEs. Every record has `reviewed: false` and
+every statement is `UNREVIEWED`, so the `reconciled` view of a fallback file
+is empty.

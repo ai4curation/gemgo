@@ -52,15 +52,19 @@ def gene(rhea: RheaIndex) -> dict:
 def test_build_gene(gene: dict) -> None:
     acts = gene["activities"]
     assert acts[0]["reactions"] == ["RHEA:10840"]
-    assert acts[0]["ec_numbers"] == ["4.2.3.1"]
-    assert acts[1]["ec_numbers"] == ["1.1.1.-"]
+    assert acts[0]["ec_numbers"] == ["EC:4.2.3.1"]
+    assert acts[1]["ec_numbers"] == ["EC:1.1.1.-"]
     qualifiers = {(a["molecular_function"]["id"], a["qualifier"]) for a in acts[2:]}
     assert qualifiers == {
         ("GO:0000001", "ENABLES"),
         ("GO:0000001", "CONTRIBUTES_TO"),
         ("GO:0004795", "ENABLES"),
     }
-    assert [loc["term"]["id"] for loc in gene["locations"]] == ["GO:0005829"]
+    assert [(loc["term"]["id"], loc["qualifier"]) for loc in gene["locations"]] == [
+        ("GO:0005737", "COLOCALIZES_WITH"),
+        ("GO:0005829", "LOCATED_IN"),
+    ]
+    assert gene["reviewed"] is False
 
 
 @pytest.mark.parametrize("suffix", [".yaml", ".json"])
@@ -81,6 +85,38 @@ def test_round_trip_and_views(
     assert a.rheas["go_independent"] == {"20000"}
     assert a.rheas["reconciled"] == set()
     assert ann["x"].accessions == []
+
+
+def test_reviewed_flag_and_colocalization(
+    tmp_path: Path, gene: dict, rhea: RheaIndex
+) -> None:
+    from gemgo.compartments import annotated_locations
+    from gemgo.genefunction import reviewed
+
+    path = tmp_path / "gfs.json"
+    flagged = {**gene, "id": "UniProtKB:P1", "review": "genes/x.yaml"}
+    unflagged = {k: v for k, v in flagged.items() if k != "reviewed"}
+    write_document(
+        {"taxon": {"id": "NCBITaxon:83333"}, "genes": [gene, flagged, unflagged]},
+        path,
+    )
+    g0, g1, g2 = load_gene_function_set(path).genes
+    # the flag wins over the review path; without it the path counts
+    assert (reviewed(g0), reviewed(g1), reviewed(g2)) == (False, False, True)
+    # colocalizes_with is kept in the record but not used as a location
+    assert annotated_locations([g0], "all_evidence") == {"GO:0005829"}
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("reactions", ["RHEA-COMP:9537"]), ("ec_numbers", ["4.2.3.1"])],
+)
+def test_malformed_ids_are_rejected(tmp_path: Path, field: str, value: list) -> None:
+    path = tmp_path / "bad.yaml"
+    gene = {"id": "UniProtKB:X", "activities": [{field: value}]}
+    write_document({"taxon": {"id": "NCBITaxon:1"}, "genes": [gene]}, path)
+    with pytest.raises(ValueError):
+        load_gene_function_set(path)
 
 
 def test_invalid_record_is_rejected(tmp_path: Path) -> None:

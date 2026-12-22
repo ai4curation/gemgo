@@ -129,12 +129,17 @@ def experimental(supports: list[Support] | None) -> bool:
 def annotated_locations(records: list[GeneFunction], variant: str) -> set[str]:
     """Location terms of the records, restricted to experimental evidence if asked.
 
+    COLOCALIZES_WITH locations are left out: they do not place the gene
+    product in the component.
+
     Activities' ``occurs_in`` count under the experimental variant when the
     activity has an experimental support.
     """
     out: set[str] = set()
     for r in records:
         for loc in r.locations or []:
+            if str(loc.qualifier) == "COLOCALIZES_WITH":
+                continue
             if variant == "all_evidence" or experimental(loc.support):
                 out.add(loc.term.id)
         for act in r.activities or []:

@@ -25,7 +25,7 @@ genes:
     gene_ids: ["OLN:b0004"]
     activities:
       - reactions: ["RHEA:10840"]
-        ec_numbers: ["4.2.3.1"]
+        ec_numbers: ["EC:4.2.3.1"]
         molecular_function: {id: "GO:0004795", label: threonine synthase activity}
         qualifier: ENABLES
         status: ASSERTED
