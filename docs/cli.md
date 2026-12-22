@@ -40,7 +40,7 @@ $ gemgo align [OPTIONS]
 * `--out-dir <path>`: Output directory.  [default: out]
 * `--genefunctions <list[Path]>`: GeneFunctionSet files (YAML or JSON), one per organism. Without them, UniProt and GOA are read from the cached tables.
 * `--source <list[str]>`: Source views of the GeneFunctionSet: uniprot, go, go_independent, gocam, aigr, reconciled.  [default: uniprot, go, go_independent]
-* `--reviews-dir <path>`: An ai-gene-review genes/ folder; adds the aigr source from its reviews.
+* `--reviews-dir <dir>`: An ai-gene-review genes/ folder; adds the aigr source from its reviews.
 * `--refresh / --no-refresh`: Re-download every source instead of reusing cached copies.  [default: no-refresh]
 * `--help`: Show this message and exit.
 
