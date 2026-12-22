@@ -233,7 +233,7 @@ class Support(ConfiguredBaseModel):
     evidence_code: Optional[str] = Field(default=None, description="""GO evidence code (IDA, IEA, ...) or ECO CURIE, as the source gives it. Consumers that select experimental evidence must accept both forms.""")
     reference: Optional[str] = Field(default=None, description="""Reference CURIE (PMID, GO_REF, DOI).""")
     record: Optional[str] = Field(default=None, description="""The source record: a GO-CAM activity id, a GOA row key, a UniProt comment, a review row.""")
-    derived_from_uniprot: Optional[bool] = Field(default=None, description="""True for GO annotations derived from UniProt's own EC or Rhea annotations (GO_REF:0000003, GO_REF:0000116), so that a consumer can exclude them as non-independent.""")
+    derived_from_uniprot: Optional[bool] = Field(default=None, description="""True for GO annotations derived from UniProt's own annotations: EC numbers (GO_REF:0000003), Rhea reactions (GO_REF:0000116), keywords (GO_REF:0000043) and subcellular locations (GO_REF:0000044), so that a consumer can exclude them as non-independent.""")
     review_action: Optional[str] = Field(default=None, description="""The review's action on this statement (ACCEPT, MODIFY, REMOVE, ...).""")
 
 

@@ -40,8 +40,14 @@ from gemgo.datamodel.gene_function import Activity, GeneFunction, GeneFunctionSe
 from gemgo.fetch import Cache
 from gemgo.go import GoGraph
 
-# GO_REF ids for GO annotations derived from UniProt's own EC/Rhea annotations.
-DERIVED_GO_REFS = {"GO_REF:0000003", "GO_REF:0000116"}
+# GO_REF ids for GO annotations derived from UniProt's own annotations
+# (EC, keywords, subcellular locations, Rhea).
+DERIVED_GO_REFS = {
+    "GO_REF:0000003",
+    "GO_REF:0000043",
+    "GO_REF:0000044",
+    "GO_REF:0000116",
+}
 # High-throughput experimental evidence: GO codes and their ECO equivalents
 # ("... used in manual assertion"; ids and labels checked in OLS).
 HIGH_THROUGHPUT_CODES = {
