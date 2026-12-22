@@ -17,7 +17,7 @@ gene function records.
 | model | organism (taxon) | format and source | join key |
 |---|---|---|---|
 | iML1515 | *Escherichia coli* K-12 MG1655 (83333) | BiGG JSON | `OLN:<b-number>` |
-| iMM904 | *Saccharomyces cerevisiae* S288C (559292) | BiGG JSON | `OLN:<systematic name>` |
+| iMM904 | *Saccharomyces cerevisiae* S288C (559292) | BiGG JSON | `OLN:<systematic name>`, BiGG's `_A` ending written `-A` (`YBR058C_A` → YBR058C-A) |
 | Recon3D | *Homo sapiens* (9606) | BiGG JSON | `NCBIGene:<Entrez id>`, transcript suffix dropped (`2539_AT1` → 2539) |
 | iRP911 | *Methylorubrum extorquens* AM1 (272630) | Additional files 2 and 3 of Peyraud et al. 2011 (xlsx) | `OLN:MexAM1_META<n>p<nnnn>` from `META<n>_<nnnn>` |
 | pomGEM | *Schizosaccharomyces pombe* 972h- (284812) | SBML (fbc) in Zenodo record 6513463, checked by MD5 | `ORF:<PomBase systematic id>` from labels such as `SPAC10F6_03c` |
@@ -30,9 +30,9 @@ From `gemgo align` on the cached inputs:
 | model | gene-associated reactions | with every compound mapped | genes | genes joined to UniProt |
 |---|---|---|---|---|
 | iML1515 | 2,266 | 2,266 | 1,516 | 1,515 |
-| iMM904 | 1,043 | 1,043 | 905 | 894 |
+| iMM904 | 1,043 | 1,043 | 905 | 904 |
 | Recon3D | 5,938 | 5,938 | 1,884 | 1,860 |
-| iRP911 | 1,072 | 1,049 | 912 | 907 |
+| iRP911 | 936 | 916 | 910 | 907 |
 | pomGEM | 2,107 | 2,090 | 724 | 723 |
 | iDrosophila1 | 5,787 | 5,757 | 2,388 | 2,387 |
 

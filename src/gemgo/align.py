@@ -237,6 +237,7 @@ def classify_gene(
                 "id": rxn.id,
                 "level": level,
                 "via_rhea": via,
+                "shares_ec": bool(rxn.ecs & ecs),
                 "complex_partner_match": explained_by,
                 "complex_partial_reactions": complex_sum,
             }
@@ -284,10 +285,9 @@ def classify_gene(
     ):
         category = "UNCOMPARABLE"
     elif not explained_any:
-        # no reaction in common; EC_ONLY when an EC number still agrees
-        category = (
-            "EC_ONLY" if any(x["level"] == "EC" for x in reactions) else "DISJOINT"
-        )
+        # No reaction in common; EC_ONLY when an EC number still agrees. The
+        # level alone does not tell, because CHEMICAL_PARTIAL comes before EC.
+        category = "EC_ONLY" if any(x["shares_ec"] for x in reactions) else "DISJOINT"
     elif not unexplained and not elsewhere_r:
         category = "AGREE" if not unmapped else "AGREE_WHERE_COMPARABLE"
     elif unexplained and elsewhere_r:
@@ -309,8 +309,12 @@ class _ModelIndex(dict):
         self.by_class: dict[str, list[ModelReaction]] = defaultdict(list)
         self.by_mnxr: dict[str, list[ModelReaction]] = defaultdict(list)
         self.by_rhea: dict[str, list[ModelReaction]] = defaultdict(list)
+        # reactions of currency compounds only, which have no key above
+        self.by_currency: dict[Any, list[ModelReaction]] = defaultdict(list)
         for rxn in rxns:
-            if rxn.signature.complete:
+            if rxn.signature.complete and self.currency_only(rxn.signature):
+                self.by_currency[rxn.signature.key()].append(rxn)
+            elif rxn.signature.complete:
                 for k in self.own_keys(rxn.signature):
                     self.by_compound[k].append(rxn)
                 for k in self.class_keys(rxn.signature):
@@ -321,6 +325,10 @@ class _ModelIndex(dict):
                 self.by_rhea[r].append(rxn)
                 for rel in ref.rhea_related.get(r, ()):
                     self.by_rhea[rel].append(rxn)
+
+    def currency_only(self, sig: Signature) -> bool:
+        """Whether every compound is a currency compound (ATP hydrolysis)."""
+        return bool(sig.compounds()) and sig.compounds() <= self.ref.currency
 
     def own_keys(self, sig: Signature) -> set[str]:
         """Index keys of a signature: its compounds, their formulas and ChEBI forms."""
@@ -354,6 +362,8 @@ class _ModelIndex(dict):
             candidates += [
                 x for k in self.class_keys(sig) for x in self.by_compound.get(k, [])
             ]
+            if self.currency_only(sig):
+                candidates += self.by_currency.get(sig.key(), [])
             for rxn in candidates:
                 if id(rxn) not in seen and ref.chem_match(rxn.signature, sig):
                     hits.append(rxn)

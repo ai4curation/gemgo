@@ -46,19 +46,37 @@ def parse_gpr(rule: str) -> ast.expr | None:
     ['2539_AT1', 'b0001', 'b0002']
     >>> parse_gpr("") is None
     True
+
+    Two genes with no operator between them are an error, not one gene.
+
+    >>> parse_gpr("[ AU-0645 ( b0001 and b0002 )")
+    Traceback (most recent call last):
+    ValueError: not a gene rule: [ AU-0645 ( b0001 and b0002 )
     """
     rule = rule.strip()
     if not rule:
         return None
     tokens = re.findall(r"\(|\)|[^\s()]+", rule)
     out = []
+    genes = 0
     for tok in tokens:
         low = tok.lower()
         if tok in "()" or low in ("and", "or"):
             out.append(low if low in ("and", "or") else tok)
         else:
             out.append(repr(tok))
-    return ast.parse(" ".join(out), mode="eval").body
+            genes += 1
+    tree = ast.parse(" ".join(out), mode="eval").body
+    # Python reads 'a' 'b' as one string and 'a' ('b') as a call.
+    nodes = Counter(type(n) for n in ast.walk(tree))
+    if nodes[ast.Constant] != genes or nodes.keys() - {
+        ast.Constant,
+        ast.BoolOp,
+        ast.And,
+        ast.Or,
+    }:
+        raise ValueError(f"not a gene rule: {rule}")
+    return tree
 
 
 def gpr_genes(node: ast.AST | None) -> set[str]:
@@ -188,6 +206,15 @@ def recon3d_gene(gene: str) -> str:
     return gene.split("_")[0]
 
 
+def yeast_locus(gene: str) -> str:
+    """UniProt ordered locus name of an iMM904 gene. BiGG writes ``-A`` as ``_A``.
+
+    >>> yeast_locus("YBR058C_A"), yeast_locus("YAL038W")
+    ('YBR058C-A', 'YAL038W')
+    """
+    return gene.replace("_", "-")
+
+
 def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
     """Load a BiGG JSON model (iML1515, iMM904, Recon3D).
 
@@ -249,6 +276,8 @@ def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
     genes = {g for r in out for g in r.genes}
     if model_id == "Recon3D":
         keys = gene_keys(genes, lambda g: f"NCBIGene:{recon3d_gene(g)}")
+    elif model_id == "iMM904":
+        keys = gene_keys(genes, lambda g: f"OLN:{yeast_locus(g)}")
     else:
         keys = gene_keys(genes, lambda g: f"OLN:{g}")
     return ModelData(out, keys)
@@ -266,13 +295,20 @@ IRP911_ESM = (
 def irp911_gpr(text: str) -> str:
     """Convert iRP911's ``[ P-0080 ( META1_4535 and META1_4538 ) ] or ...`` to a rule.
 
+    A reaction without a gene has ``-`` instead, which gives an empty rule.
+
+    >>> irp911_gpr("-")
+    ''
     >>> irp911_gpr("[ P-0080 ( META1_4535 and META1_4538 ) ] or [ P-0802 ( META1-1740 ) ]")
     '( META1_4535 and META1_4538 ) or ( META1_1740 )'
+    >>> irp911_gpr("[ AU-0645 ( META1_1654 and META1_3923 ) ]")
+    '( META1_1654 and META1_3923 )'
     """
-    rule = re.sub(r"\[\s*P-\d+\s*", "", text or "")
+    rule = re.sub(r"\[\s*[A-Z]+-\d+\s*", "", text or "")
     rule = rule.replace("]", "")
     rule = re.sub(r"META(\d)-(\d+)", r"META\1_\2", rule)
-    return re.sub(r"\s+", " ", rule).strip()
+    rule = re.sub(r"\s+", " ", rule).strip()
+    return "" if rule == "-" else rule
 
 
 def parse_irp911_equation(
@@ -683,6 +719,7 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
         if own:
             ref.last_resolution = "model_mnx"
             mnxm = own
+            ref.model_compounds.add(mnxm)
             if formula and mnxm not in ref.formula:
                 ref.formula[mnxm] = formula
         else:
