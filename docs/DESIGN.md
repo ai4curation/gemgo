@@ -84,10 +84,10 @@ takes every `GeneFunction` whose `gene_ids` contains one of them:
 | iRP911 | `OLN:MexAM1_META<n>p<nnnn>` from `META<n>_<nnnn>` |
 | Recon3D | `NCBIGene:<entrez id>` (transcript suffix dropped) |
 | pomGEM | `ORF:<PomBase systematic id>` (UniProt ORF name) |
+| iDrosophila1 | `FlyBase:<current FBgn>` (secondary FBgns resolved with FlyBase) |
 
 Records may carry other prefixes too (`ENSEMBL:`, `SGD:`, `PomBase:`,
 `symbol:`); the models above do not join on them.
-| iDrosophila1 | `FlyBase:<current FBgn>` (secondary FBgns resolved with FlyBase) |
 
 A view's reactions are the union of the selected activities' Rhea reactions
 (normalised to master ids); its EC numbers the union of their complete EC
