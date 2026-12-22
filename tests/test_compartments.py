@@ -57,7 +57,48 @@ def rxn(rid: str, *comps: str) -> ModelReaction:
     ],
 )
 def test_compare_gene(rxns: list, terms: set, category: str) -> None:
-    assert compare_gene(rxns, terms, MC)["category"] == category
+    evidence = {t: ["IDA"] for t in terms}
+    assert compare_gene(rxns, evidence, MC)["category"] == category
+
+
+@pytest.mark.parametrize(
+    "terms,cause",
+    [
+        # the model has a mitochondrion, but not for this gene
+        ({"mito": ["IDA", "HDA"]}, "low_throughput"),
+        ({"mito": ["HDA", "IEA"]}, "high_throughput_only"),
+        ({"mito": ["IEA"]}, "non_experimental"),
+        # the model has no nucleus-related compartment... except n
+        ({"nucleus": ["IDA"]}, "low_throughput"),
+    ],
+)
+def test_absent_cause(terms: dict, cause: str) -> None:
+    res = compare_gene([rxn("A", "c")], {"cytosol": ["IDA"], **terms}, MC)
+    assert res["category"] == "ANNOTATED_LOCATION_ABSENT"
+    assert set(res["absent_locations"].values()) == {cause}
+
+
+def test_absent_compartment_not_in_model() -> None:
+    no_nucleus = ModelCompartments(
+        {k: v for k, v in MC.terms.items() if k != "n"},
+        MC.boundaries,
+        MC.uninformative,
+        MC.anchors,
+        GO,
+    )
+    res = compare_gene(
+        [rxn("A", "c")], {"cytosol": ["IDA"], "nucleus": ["IDA"]}, no_nucleus
+    )
+    assert res["absent_locations"] == {"nucleus": "compartment_not_in_model"}
+
+
+@pytest.mark.parametrize(
+    "comps,kind",
+    [(("c",), "default_only"), (("m",), "specific"), (("c", "m"), "specific")],
+)
+def test_unsupported_kind(comps: tuple, kind: str) -> None:
+    res = compare_gene([rxn("A", *comps)], {"nucleus": ["IDA"]}, MC)
+    assert res["unsupported_kind"] == kind
 
 
 GO_BASIC = (

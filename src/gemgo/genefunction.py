@@ -42,8 +42,23 @@ from gemgo.go import GoGraph
 
 # GO_REF ids for GO annotations derived from UniProt's own EC/Rhea annotations.
 DERIVED_GO_REFS = {"GO_REF:0000003", "GO_REF:0000116"}
-# GO experimental evidence codes, including the high-throughput ones, and the
-# ECO code UniProt uses for experimentally supported statements.
+# High-throughput experimental evidence: GO codes and their ECO equivalents
+# ("... used in manual assertion"; ids and labels checked in OLS).
+HIGH_THROUGHPUT_CODES = {
+    "HTP",
+    "HDA",
+    "HMP",
+    "HGI",
+    "HEP",
+    "ECO:0006056",  # high throughput evidence (HTP)
+    "ECO:0007005",  # high throughput direct assay evidence (HDA)
+    "ECO:0007001",  # high throughput mutant phenotypic evidence (HMP)
+    "ECO:0007003",  # high throughput genetic interaction phenotypic evidence (HGI)
+    "ECO:0007007",  # high throughput expression pattern evidence (HEP)
+}
+# Experimental evidence: GO experimental codes, the high-throughput ones, and
+# their ECO equivalents. UniProt cites ECO:0000269 for experimentally
+# supported statements.
 EXPERIMENTAL_CODES = {
     "EXP",
     "IDA",
@@ -51,14 +66,13 @@ EXPERIMENTAL_CODES = {
     "IMP",
     "IGI",
     "IEP",
-    "HTP",
-    "HDA",
-    "HMP",
-    "HGI",
-    "HEP",
-    # experimental evidence used in manual assertion (UniProt curated statements)
-    "ECO:0000269",
-}
+    "ECO:0000269",  # experimental evidence (EXP)
+    "ECO:0000314",  # direct assay evidence (IDA)
+    "ECO:0000353",  # physical interaction evidence (IPI)
+    "ECO:0000315",  # mutant phenotype evidence (IMP)
+    "ECO:0000316",  # genetic interaction evidence (IGI)
+    "ECO:0000270",  # expression pattern evidence (IEP)
+} | HIGH_THROUGHPUT_CODES
 YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 YAML_DUMPER = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
 

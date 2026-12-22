@@ -104,7 +104,7 @@ def test_reviewed_flag_and_colocalization(
     # the flag wins over the review path; without it the path counts
     assert (reviewed(g0), reviewed(g1), reviewed(g2)) == (False, False, True)
     # colocalizes_with is kept in the record but not used as a location
-    assert annotated_locations([g0], "all_evidence") == {"GO:0005829"}
+    assert set(annotated_locations([g0], "all_evidence")) == {"GO:0005829"}
 
 
 @pytest.mark.parametrize(

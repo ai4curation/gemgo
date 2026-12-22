@@ -41,7 +41,7 @@ from typing import Any
 import yaml
 
 from gemgo.datamodel.gene_function import GeneFunction, Support
-from gemgo.genefunction import EXPERIMENTAL_CODES
+from gemgo.genefunction import EXPERIMENTAL_CODES, HIGH_THROUGHPUT_CODES
 from gemgo.go import GoGraph
 from gemgo.models import ModelData, ModelReaction
 
@@ -125,36 +125,92 @@ class ModelCompartments:
 
 
 def experimental(supports: list[Support] | None) -> bool:
-    """Whether any support has an experimental evidence code (GO code or ECO:0000269)."""
+    """Whether any support has an experimental evidence code (GO code or ECO)."""
     return any(s.evidence_code in EXPERIMENTAL_CODES for s in supports or [])
 
 
-def annotated_locations(records: list[GeneFunction], variant: str) -> set[str]:
-    """Location terms of the records, restricted to experimental evidence if asked.
+def evidence_kind(codes: list[str]) -> str:
+    """The strongest kind of evidence among a location's evidence codes.
 
-    COLOCALIZES_WITH locations are left out: they do not place the gene
-    product in the component.
+    ``low_throughput`` if any code is experimental but not high-throughput;
+    ``high_throughput_only`` if the only experimental codes are
+    high-throughput; ``non_experimental`` otherwise.
 
-    Activities' ``occurs_in`` count under the experimental variant when the
-    activity has an experimental support.
+    >>> evidence_kind(["HDA", "IEA"]), evidence_kind(["IDA", "HDA"]), evidence_kind(["IEA"])
+    ('high_throughput_only', 'low_throughput', 'non_experimental')
+    >>> evidence_kind(["ECO:0007005"]), evidence_kind(["ECO:0000314"])
+    ('high_throughput_only', 'low_throughput')
     """
-    out: set[str] = set()
+    exp = [c for c in codes if c in EXPERIMENTAL_CODES]
+    if any(c not in HIGH_THROUGHPUT_CODES for c in exp):
+        return "low_throughput"
+    return "high_throughput_only" if exp else "non_experimental"
+
+
+def annotated_locations(
+    records: list[GeneFunction], variant: str
+) -> dict[str, list[str]]:
+    """Location terms of the records with their evidence codes.
+
+    Under the ``experimental`` variant only locations with an experimental
+    support count, and only their experimental codes are kept.
+    COLOCALIZES_WITH locations are left out: they do not place the gene
+    product in the component. Activities' ``occurs_in`` terms count with the
+    activity's supports.
+    """
+    out: dict[str, list[str]] = {}
+
+    def add(term: str, supports: list[Support] | None) -> None:
+        codes = [s.evidence_code or "" for s in supports or []]
+        if variant == "experimental":
+            codes = [c for c in codes if c in EXPERIMENTAL_CODES]
+            if not codes:
+                return
+        out.setdefault(term, []).extend(codes)
+
     for r in records:
         for loc in r.locations or []:
-            if str(loc.qualifier) == "COLOCALIZES_WITH":
-                continue
-            if variant == "all_evidence" or experimental(loc.support):
-                out.add(loc.term.id)
+            if str(loc.qualifier) != "COLOCALIZES_WITH":
+                add(loc.term.id, loc.support)
         for act in r.activities or []:
-            if variant == "all_evidence" or experimental(act.support):
-                out |= {t.id for t in act.occurs_in or []}
+            for t in act.occurs_in or []:
+                add(t.id, act.support)
     return out
 
 
+# The default compartment: a model puts a reaction there unless it knows better.
+DEFAULT_CODE = "c"
+ABSENT_CAUSES = [
+    "low_throughput",
+    "non_experimental",
+    "high_throughput_only",
+    "compartment_not_in_model",
+]
+
+
+def absent_cause(term: str, codes: list[str], mc: ModelCompartments) -> str:
+    """Why an annotated location has no model reaction.
+
+    ``compartment_not_in_model`` when the model has no compartment (or
+    boundary) consistent with the term at all. Otherwise the model has the
+    compartment but not for this gene, and the cause is the location's
+    evidence kind (:func:`evidence_kind`): only a ``low_throughput`` location
+    is a strong candidate omission.
+    """
+    in_model = any(mc.consistent_with_code(term, code) for code in mc.terms) or any(
+        mc.related(term, m) for m in mc.boundaries.values()
+    )
+    return evidence_kind(codes) if in_model else "compartment_not_in_model"
+
+
 def compare_gene(
-    rxns: list[ModelReaction], terms: set[str], mc: ModelCompartments
+    rxns: list[ModelReaction], terms: dict[str, list[str]], mc: ModelCompartments
 ) -> dict[str, Any]:
-    """The compartment category of one gene, with what drives it."""
+    """The compartment category of one gene, with what drives it.
+
+    ``terms`` maps each annotated location to its evidence codes, as
+    :func:`annotated_locations` gives them.
+    """
     informative = sorted(t for t in terms if mc.informative(t))
     if not informative:
         return {"category": "NO_INFORMATIVE_LOCATION"}
@@ -174,28 +230,59 @@ def compare_gene(
         category = "ANNOTATED_LOCATION_ABSENT"
     else:
         category = "CONSISTENT"
-    out: dict[str, Any] = {"category": category, "annotated": informative}
+    out: dict[str, Any] = {
+        "category": category,
+        "annotated": informative,
+        "evidence": {t: sorted(set(terms[t])) for t in informative},
+    }
     if unsupported:
-        out["unsupported_compartments"] = sorted(
-            {c for r in unsupported for c in r.compartments}
-        )
+        codes = sorted({c for r in unsupported for c in r.compartments})
+        out["unsupported_compartments"] = codes
         out["unsupported_reactions"] = sorted(r.id for r in unsupported)
+        out["unsupported_kind"] = (
+            "default_only" if set(codes) <= {DEFAULT_CODE} else "specific"
+        )
     if absent:
-        out["absent_locations"] = absent
+        out["absent_locations"] = {t: absent_cause(t, terms[t], mc) for t in absent}
     return out
+
+
+def gene_absent_cause(res: dict[str, Any]) -> str | None:
+    """The gene-level cause: the strongest cause among its absent locations."""
+    causes = set((res.get("absent_locations") or {}).values())
+    return next((c for c in ABSENT_CAUSES if c in causes), None)
+
+
+def strength(res: dict[str, Any]) -> tuple[int, int]:
+    """How strongly a gene's informative locations are supported:
+    (low-throughput experimental codes, all codes)."""
+    codes = [c for cs in res.get("evidence", {}).values() for c in cs]
+    lt = [c for c in codes if c in EXPERIMENTAL_CODES - HIGH_THROUGHPUT_CODES]
+    return len(lt), len(codes)
 
 
 def compare_model(
     data: ModelData,
     joined: dict[str, list[GeneFunction]],
     mc: ModelCompartments,
+    n_examples: int = 10,
 ) -> dict[str, Any]:
-    """Per-gene compartment comparison and category counts for one model."""
+    """Per-gene compartment comparison and summary counts for one model.
+
+    The summary gives, per variant: category counts; coverage (model genes
+    with an informative location); ANNOTATED_LOCATION_ABSENT genes split by
+    cause; MODEL_LOCATION_UNSUPPORTED genes split into default-only (``c``)
+    and specific compartments; and the ``n_examples`` specific ones with the
+    strongest location evidence.
+    """
     by_gene = data.by_gene()
+    rxn_by_id = {r.id: r for r in data.reactions}
     genes_out: dict[str, Any] = {}
     counts: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
     both_flags: Counter[str] = Counter()
-    absent_terms: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
+    absent_genes: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
+    absent_terms: dict[str, Counter[tuple[str, str]]] = {v: Counter() for v in VARIANTS}
+    unsupported_kind: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
     unsupported_codes: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
     for g in sorted(by_gene):
         recs = joined.get(g, [])
@@ -212,25 +299,69 @@ def compare_model(
             counts[v][res["category"]] += 1
             if "absent_locations" in res and "unsupported_reactions" in res:
                 both_flags[v] += 1
-            absent_terms[v].update(res.get("absent_locations", []))
-            unsupported_codes[v].update(res.get("unsupported_compartments", []))
+            if res["category"] == "ANNOTATED_LOCATION_ABSENT":
+                absent_genes[v][gene_absent_cause(res) or ""] += 1
+                for t, cause in res["absent_locations"].items():
+                    absent_terms[v][(t, cause)] += 1
+            if "unsupported_kind" in res:
+                unsupported_kind[v][res["unsupported_kind"]] += 1
+                unsupported_codes[v].update(res["unsupported_compartments"])
         genes_out[g] = row
-    summary = {
+
+    def label(t: str) -> str:
+        return f"{t} {mc.go.label(t)}"
+
+    def example(g: str, v: str) -> dict[str, Any]:
+        res = genes_out[g][v]
+        return {
+            "gene": g,
+            "symbol": genes_out[g]["symbol"],
+            "model_compartments": genes_out[g]["model_compartments"],
+            "unsupported_reactions": [
+                f"{r} [{','.join(sorted(rxn_by_id[r].compartments))}] {rxn_by_id[r].name}"
+                for r in res["unsupported_reactions"]
+            ],
+            "annotated": {label(t): codes for t, codes in res["evidence"].items()},
+        }
+
+    summary: dict[str, Any] = {
         "genes": len(by_gene),
         "genes_with_records": len(genes_out),
-        **{
-            v: {
-                "categories": {c: counts[v][c] for c in CATEGORIES},
-                "unsupported_and_absent": both_flags[v],
-                "genes_by_unsupported_compartment": dict(
-                    unsupported_codes[v].most_common()
-                ),
-                "genes_by_absent_location": {
-                    f"{t} {mc.go.label(t)}": n
-                    for t, n in absent_terms[v].most_common(10)
-                },
-            }
-            for v in VARIANTS
-        },
     }
+    for v in VARIANTS:
+        informative = len(genes_out) - counts[v]["NO_INFORMATIVE_LOCATION"]
+        specific = [
+            g
+            for g, row in genes_out.items()
+            if row[v].get("unsupported_kind") == "specific"
+        ]
+        specific.sort(key=lambda g: (strength(genes_out[g][v]), g), reverse=True)
+        summary[v] = {
+            "categories": {c: counts[v][c] for c in CATEGORIES},
+            "coverage": {
+                "genes_with_informative_location": informative,
+                "share_of_model_genes": round(informative / len(by_gene), 3),
+            },
+            "unsupported_and_absent": both_flags[v],
+            "annotated_location_absent_by_cause": {
+                c: absent_genes[v][c] for c in ABSENT_CAUSES
+            },
+            "absent_locations_by_cause": {
+                c: {
+                    label(t): n
+                    for (t, cause), n in absent_terms[v].most_common()
+                    if cause == c
+                }
+                for c in ABSENT_CAUSES
+            },
+            "model_location_unsupported_by_kind": {
+                k: unsupported_kind[v][k] for k in ("default_only", "specific")
+            },
+            "genes_by_unsupported_compartment": dict(
+                unsupported_codes[v].most_common()
+            ),
+            "strongest_specific_unsupported": [
+                example(g, v) for g in specific[:n_examples]
+            ],
+        }
     return {"summary": summary, "genes": genes_out}
