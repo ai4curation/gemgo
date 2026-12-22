@@ -85,6 +85,8 @@ class GeneAnnotation:
 
 @dataclass
 class UniProtEntry:
+    """One row of a UniProt table: accession, primary symbol, gene ids, EC numbers and Rhea ids."""
+
     accession: str
     symbol: str
     gene_ids: list[str]
@@ -119,6 +121,7 @@ def uniprot_gene_ids(row: dict[str, str]) -> list[str]:
 
 
 def read_uniprot(path: Path) -> list[UniProtEntry]:
+    """Read a UniProt TSV table into entries."""
     with path.open() as fh:
         return [
             UniProtEntry(
@@ -168,6 +171,8 @@ def uniprot_entries(cache: Cache, taxon: int) -> list[UniProtEntry]:
 
 @dataclass
 class GoaRow:
+    """One positive GOA annotation row."""
+
     accession: str
     qualifier: str
     term: str

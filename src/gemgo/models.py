@@ -99,6 +99,8 @@ def complex_partners(node: ast.AST | None, gene: str) -> set[str]:
 
 @dataclass
 class ModelReaction:
+    """One gene-associated model reaction in the common form gemgo compares."""
+
     id: str
     name: str
     genes: set[str]
@@ -121,6 +123,7 @@ class ModelData:
     extra: dict[str, Any] = field(default_factory=dict)
 
     def by_gene(self) -> dict[str, list[ModelReaction]]:
+        """Gene -> the model reactions whose rule names it."""
         out: dict[str, list[ModelReaction]] = defaultdict(list)
         for rxn in self.reactions:
             for g in rxn.genes:
@@ -186,6 +189,11 @@ def recon3d_gene(gene: str) -> str:
 
 
 def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
+    """Load a BiGG JSON model (iML1515, iMM904, Recon3D).
+
+    Recon3D transcript ids (``2539_AT1``) are collapsed to genes, and its genes
+    join through ``NCBIGene:``; the others join through ``OLN:``.
+    """
     path = cache.fetch(f"{fetch.BIGG_BASE}/{model_id}.json", f"{model_id}.json")
     data = json.loads(path.read_text())
     mets = {}
@@ -305,6 +313,9 @@ def irp911_locus(gene: str) -> str:
 
 
 def load_irp911(cache: Cache, ref: Reference) -> ModelData:
+    """Load iRP911 from Additional files 2 (reactions) and 3 (compounds) of
+    Peyraud et al. 2011. Genes join through their UniProt ordered locus name.
+    """
     import openpyxl
 
     rxn_path = cache.fetch(IRP911_ESM.format(n=2), "irp911_xlsx", "S2.xlsx")
@@ -450,6 +461,12 @@ def gpr_string(node: ET.Element, labels: dict[str, str]) -> str:
 
 
 def load_pomgem(cache: Cache, ref: Reference) -> ModelData:
+    """Load pomGEM (SBML with fbc) from the Zenodo supplement.
+
+    Gene labels become PomBase systematic ids and join through ``ORF:``.
+    Reactions take a MetaNetX id from the model, its KEGG reaction or its BiGG
+    id, in that order; the route is reported as ``reaction_mnxr_route``.
+    """
     model_id = "pomGEM"
     root = ET.parse(fetch_pomgem(cache)).getroot()
     model = root.find("s:model", SBML_NS)
@@ -577,6 +594,7 @@ FLYBASE_BASE = "https://s3ftp.flybase.org/releases/current/precomputed_files"
 
 
 def flybase_folder() -> str:
+    """The cache folder of the pinned FlyBase release."""
     return f"flybase_{FLYBASE_RELEASE.removeprefix('fb_')}"
 
 

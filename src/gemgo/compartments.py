@@ -83,6 +83,7 @@ class ModelCompartments:
     def for_model(
         cls, model_id: str, go: GoGraph, config: dict[str, Any] | None = None
     ) -> ModelCompartments:
+        """The compartment map of one model from ``compartments.yaml``."""
         config = config or load_config()
         m = config["models"][model_id]
         dom = config["domains"][m["domain"]]
@@ -103,6 +104,7 @@ class ModelCompartments:
         return self.go.within(a, b) or self.go.within(b, a)
 
     def consistent_with_code(self, term: str, code: str) -> bool:
+        """Whether an annotated term agrees with one compartment code: within or containing its term, or a membrane within one of its boundaries."""
         if any(self.related(term, t) for t in self.terms.get(code, [])):
             return True
         return any(
@@ -123,6 +125,7 @@ class ModelCompartments:
 
 
 def experimental(supports: list[Support] | None) -> bool:
+    """Whether any support has an experimental evidence code (GO code or ECO:0000269)."""
     return any(s.evidence_code in EXPERIMENTAL_CODES for s in supports or [])
 
 

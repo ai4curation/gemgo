@@ -323,6 +323,7 @@ class _ModelIndex(dict):
                     self.by_rhea[rel].append(rxn)
 
     def own_keys(self, sig: Signature) -> set[str]:
+        """Index keys of a signature: its compounds, their formulas and ChEBI forms."""
         keys: set[str] = set()
         for c in sig.compounds() - self.ref.currency:
             keys.add(c)
@@ -332,6 +333,7 @@ class _ModelIndex(dict):
         return keys
 
     def class_keys(self, sig: Signature) -> set[str]:
+        """Index keys of a signature: every ChEBI class above its compounds."""
         keys: set[str] = set()
         for c in sig.compounds() - self.ref.currency:
             keys |= self.ref.ancestors(c)

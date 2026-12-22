@@ -32,3 +32,15 @@ def test_validate_genefunctions(tmp_path: Path) -> None:
 def test_unknown_view_is_rejected() -> None:
     result = runner.invoke(app, ["align", "--source", "nonsense"])
     assert result.exit_code != 0
+
+
+def test_cli_docs_are_current(tmp_path: Path) -> None:
+    """docs/cli.md is the typer-generated reference for the current app."""
+    import subprocess
+    import sys
+
+    out = tmp_path / "cli.md"
+    cmd = [sys.executable, "-m", "typer", "gemgo.cli", "utils", "docs"]
+    subprocess.run([*cmd, "--name", "gemgo", "--output", str(out)], check=True)
+    docs = Path(__file__).parents[1] / "docs" / "cli.md"
+    assert docs.read_text() == out.read_text(), "run `just gen-cli-docs`"

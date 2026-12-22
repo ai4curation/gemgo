@@ -181,10 +181,12 @@ class Signature:
     complete: bool
 
     def key(self) -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
+        """An order-independent key: the two sides sorted, then the transported compounds."""
         a, b = sorted([self.left, self.right], key=lambda s: sorted(s))
         return (a, b, self.transported)
 
     def compounds(self) -> frozenset[str]:
+        """Every compound of the reaction."""
         return self.left | self.right | self.transported
 
 
@@ -657,6 +659,7 @@ class Reference(RheaIndex):
         return bool(self.rhea_mnxr.get(rid)) or (sig is not None and sig.complete)
 
     def rhea_signature(self, rid: str) -> Signature | None:
+        """The compartment-free signature of a Rhea reaction (master id), or None if MetaNetX has no equation for it."""
         if rid in self._rhea_sig:
             return self._rhea_sig[rid]
         eq = self.rhea_eq.get(rid)

@@ -1,0 +1,117 @@
+# `gemgo`
+
+Compare genome-scale metabolic models with curated gene function.
+
+Commands: ``align``, ``compartments``, ``build-genefunctions``,
+``validate-genefunctions`` and ``fetch``.
+
+**Usage**:
+
+```console
+$ gemgo [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+**Commands**:
+
+* `align`: Align model reactions with annotated...
+* `build-genefunctions`: Write a minimal GeneFunctionSet from the...
+* `validate-genefunctions`: Validate GeneFunctionSet files against the...
+* `fetch`: Download the reference data, models and...
+* `compartments`: Compare model reaction compartments with...
+
+## `gemgo align`
+
+Align model reactions with annotated reactions, gene by gene.
+
+**Usage**:
+
+```console
+$ gemgo align [OPTIONS]
+```
+
+**Options**:
+
+* `--model <list[str]>`: Models to align.  [default: iML1515, iMM904, Recon3D, iRP911]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--out-dir <path>`: Output directory.  [default: out]
+* `--genefunctions <list[Path]>`: GeneFunctionSet files (YAML or JSON), one per organism. Without them, UniProt and GOA are read from the cached tables.
+* `--source <list[str]>`: Source views of the GeneFunctionSet: uniprot, go, go_independent, gocam, aigr, reconciled.  [default: uniprot, go, go_independent]
+* `--reviews-dir <path>`: An ai-gene-review genes/ folder; adds the aigr source from its reviews.
+* `--refresh / --no-refresh`: Re-download every source instead of reusing cached copies.  [default: no-refresh]
+* `--help`: Show this message and exit.
+
+## `gemgo build-genefunctions`
+
+Write a minimal GeneFunctionSet from the cached UniProt and GOA tables.
+
+**Usage**:
+
+```console
+$ gemgo build-genefunctions [OPTIONS]
+```
+
+**Options**:
+
+* `--taxon <int>`: NCBI taxon id, e.g. 83333.  [required]
+* `-o, --output <path>`: YAML or JSON file.  [required]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--labels / --no-labels`: Add GO term labels from go-basic.  [default: labels]
+* `--help`: Show this message and exit.
+
+## `gemgo validate-genefunctions`
+
+Validate GeneFunctionSet files against the schema.
+
+**Usage**:
+
+```console
+$ gemgo validate-genefunctions [OPTIONS] {paths}...
+```
+
+**Arguments**:
+
+* `paths... <list[Path]>`: GeneFunctionSet files (YAML or JSON).  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+## `gemgo fetch`
+
+Download the reference data, models and annotation tables into the cache.
+
+**Usage**:
+
+```console
+$ gemgo fetch [OPTIONS]
+```
+
+**Options**:
+
+* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--refresh / --no-refresh`: Re-download cached files.  [default: no-refresh]
+* `--help`: Show this message and exit.
+
+## `gemgo compartments`
+
+Compare model reaction compartments with annotated cellular components.
+
+**Usage**:
+
+```console
+$ gemgo compartments [OPTIONS]
+```
+
+**Options**:
+
+* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1]
+* `--genefunctions <list[Path]>`: GeneFunctionSet files, one per organism.  [required]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--out-dir <path>`: Output directory.  [default: out]
+* `--cases <path>`: YAML mapping each model to a list of gene symbol regexes; matching genes are listed under cases in the summary.
+* `--help`: Show this message and exit.

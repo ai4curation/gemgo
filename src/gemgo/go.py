@@ -70,9 +70,11 @@ class GoGraph:
 
     @classmethod
     def load(cls, cache: Cache) -> GoGraph:
+        """Read go-basic from the download cache, fetching it once."""
         return cls.from_obo(fetch.fetch_go_basic(cache))
 
     def label(self, term: str) -> str | None:
+        """The term's GO name, or None if GO does not have it."""
         return self.names.get(term)
 
     def ancestors(self, term: str) -> frozenset[str]:

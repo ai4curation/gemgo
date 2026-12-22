@@ -1,4 +1,8 @@
-"""Command line: ``gemgo align``, ``gemgo compartments``, ``gemgo build-genefunctions``, ``gemgo fetch``."""
+"""Compare genome-scale metabolic models with curated gene function.
+
+Commands: ``align``, ``compartments``, ``build-genefunctions``,
+``validate-genefunctions`` and ``fetch``.
+"""
 
 from __future__ import annotations
 
@@ -35,11 +39,14 @@ TABLE_SOURCES = ["uniprot", "go", "go_independent"]
 
 
 class NoAliasDumper(yaml.SafeDumper):
+    """A YAML dumper that writes repeated objects in full instead of as anchors."""
+
     def ignore_aliases(self, data: Any) -> bool:
         return True
 
 
 def dump_yaml(data: Any, path: Path) -> None:
+    """Write ``data`` as YAML to ``path``, creating its folder."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as fh:
         yaml.dump(data, fh, Dumper=NoAliasDumper, sort_keys=False, width=100)
@@ -147,7 +154,11 @@ def build_genefunctions(
 
 
 @app.command("validate-genefunctions")
-def validate_genefunctions(paths: list[Path]) -> None:
+def validate_genefunctions(
+    paths: list[Path] = typer.Argument(
+        ..., help="GeneFunctionSet files (YAML or JSON)."
+    ),
+) -> None:
     """Validate GeneFunctionSet files against the schema."""
     for p in paths:
         gfs = load_gene_function_set(p)
@@ -184,7 +195,8 @@ def compartments(
     cache_dir: Path = CACHE_OPT,
     out_dir: Path = typer.Option(Path("out"), help="Output directory."),
     cases: Path | None = typer.Option(
-        None, help="YAML of genes to report by name: {model: [symbol regex, ...]}."
+        None,
+        help="YAML mapping each model to a list of gene symbol regexes; matching genes are listed under cases in the summary.",
     ),
 ) -> None:
     """Compare model reaction compartments with annotated cellular components."""

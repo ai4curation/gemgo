@@ -193,10 +193,12 @@ def fetch_rhea(cache: Cache, table: str) -> Path:
 
 
 def fetch_chebi(cache: Cache) -> Path:
+    """The ChEBI core ontology (OBO, gzipped)."""
     return cache.fetch(CHEBI_URL, "chebi_core.obo.gz")
 
 
 def fetch_chebi_names(cache: Cache) -> Path:
+    """ChEBI names and synonyms (TSV, gzipped), for name-based compound lookup."""
     return cache.fetch(CHEBI_NAMES_URL, "chebi_names.tsv.gz")
 
 
@@ -254,6 +256,7 @@ UNIPROT = {
 
 
 def fetch_uniprot(cache: Cache, taxon: int) -> Path:
+    """One organism's UniProt table, with the fields listed in :data:`UNIPROT`."""
     q = UNIPROT[taxon]
     return cache.fetch(q.url(), q.filename)
 
