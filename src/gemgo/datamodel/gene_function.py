@@ -30,7 +30,7 @@ from pydantic import (
 
 
 metamodel_version = "1.12.0"
-version = "0.1.0"
+version = "0.2.0"
 
 
 class ConfiguredBaseModel(BaseModel):
@@ -74,6 +74,13 @@ class ActivityQualifierEnum(str, Enum):
     """
     Part of a complex that has the activity.
     """
+
+
+class LocationQualifierEnum(str, Enum):
+    LOCATED_IN = "LOCATED_IN"
+    PART_OF = "PART_OF"
+    IS_ACTIVE_IN = "IS_ACTIVE_IN"
+    COLOCALIZES_WITH = "COLOCALIZES_WITH"
 
 
 class ParticipantRoleEnum(str, Enum):
@@ -142,10 +149,24 @@ class GeneFunction(ConfiguredBaseModel):
     """
     id: str = Field(default=..., description="""UniProtKB accession CURIE of the canonical gene product.""")
     symbol: Optional[str] = Field(default=None)
-    gene_ids: Optional[list[str]] = Field(default=None, description="""Other identifiers that metabolic models use for this gene, as CURIEs (ordered locus names, systematic names, NCBIGene, FlyBase, Ensembl).""")
+    gene_ids: Optional[list[str]] = Field(default=None, description="""Identifiers that metabolic models use for this gene, as CURIEs: OLN (UniProt ordered locus name, such as b0004 or YGR240C), ORF (UniProt ORF name, such as PomBase systematic ids and fly CG numbers), NCBIGene, FlyBase, ENSEMBL (gene id, version stripped), SGD, PomBase, symbol (the gene symbol).""")
     review: Optional[str] = Field(default=None, description="""Path or URL of the gene review this record draws on, if any.""")
+    reviewed: Optional[bool] = Field(default=None, description="""True when a gene review contributed to the record, so that statuses other than UNREVIEWED are meaningful.""")
     activities: Optional[list[Activity]] = Field(default=None)
     locations: Optional[list[Location]] = Field(default=None)
+
+    @field_validator('gene_ids')
+    def pattern_gene_ids(cls, v):
+        pattern=re.compile(r"^(OLN|ORF|NCBIGene|FlyBase|ENSEMBL|SGD|PomBase|symbol):.+$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid gene_ids format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid gene_ids format: {v}"
+            raise ValueError(err_msg)
+        return v
 
 
 class Activity(ConfiguredBaseModel):
@@ -153,13 +174,39 @@ class Activity(ConfiguredBaseModel):
     One catalytic or transport activity of the gene product. An activity is identified by its Rhea reactions when it has any, and otherwise by its GO molecular function term.
     """
     molecular_function: Optional[Term] = Field(default=None, description="""GO molecular function term.""")
-    reactions: Optional[list[str]] = Field(default=None, description="""Rhea reaction CURIEs, as master (undirected) identifiers.""")
-    ec_numbers: Optional[list[str]] = Field(default=None)
+    reactions: Optional[list[str]] = Field(default=None, description="""Rhea reaction CURIEs, as master (undirected) identifiers. Rhea compound identifiers (RHEA-COMP) are not reactions and never belong here.""")
+    ec_numbers: Optional[list[str]] = Field(default=None, description="""EC numbers as CURIEs, such as EC:4.2.3.1 or EC:4.1.1.-.""")
     qualifier: Optional[ActivityQualifierEnum] = Field(default=None, description="""Whether the gene product carries out the activity itself or only as part of a complex.""")
     participants: Optional[list[Participant]] = Field(default=None, description="""Chemical participants stated by the source (GO-CAM has_input and has_output). Participants of a Rhea reaction are not repeated here.""")
     occurs_in: Optional[list[Term]] = Field(default=None, description="""GO cellular component terms where this activity occurs.""")
     status: Optional[CurationStatusEnum] = Field(default=None, description="""The reconciled judgement of the activity.""")
     support: Optional[list[Support]] = Field(default=None)
+
+    @field_validator('reactions')
+    def pattern_reactions(cls, v):
+        pattern=re.compile(r"^RHEA:[0-9]+$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid reactions format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid reactions format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('ec_numbers')
+    def pattern_ec_numbers(cls, v):
+        pattern=re.compile(r"^EC:[0-9]+\.([0-9]+|-)\.([0-9]+|-)\.(n?[0-9]+|-)$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid ec_numbers format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid ec_numbers format: {v}"
+            raise ValueError(err_msg)
+        return v
 
 
 class Participant(ConfiguredBaseModel):
@@ -173,6 +220,7 @@ class Location(ConfiguredBaseModel):
     A cellular component where the gene product is found.
     """
     term: Term = Field(default=...)
+    qualifier: Optional[LocationQualifierEnum] = Field(default=None, description="""The relation of the annotation. Consumers that compare locations usually leave out COLOCALIZES_WITH.""")
     status: Optional[CurationStatusEnum] = Field(default=None)
     support: Optional[list[Support]] = Field(default=None)
 
@@ -182,7 +230,7 @@ class Support(ConfiguredBaseModel):
     One source statement behind an activity or location.
     """
     source: SourceEnum = Field(default=...)
-    evidence_code: Optional[str] = Field(default=None, description="""GO evidence code or ECO CURIE.""")
+    evidence_code: Optional[str] = Field(default=None, description="""GO evidence code (IDA, IEA, ...) or ECO CURIE, as the source gives it. Consumers that select experimental evidence must accept both forms.""")
     reference: Optional[str] = Field(default=None, description="""Reference CURIE (PMID, GO_REF, DOI).""")
     record: Optional[str] = Field(default=None, description="""The source record: a GO-CAM activity id, a GOA row key, a UniProt comment, a review row.""")
     derived_from_uniprot: Optional[bool] = Field(default=None, description="""True for GO annotations derived from UniProt's own EC or Rhea annotations (GO_REF:0000003, GO_REF:0000116), so that a consumer can exclude them as non-independent.""")
