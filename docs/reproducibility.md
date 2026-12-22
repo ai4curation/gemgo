@@ -103,6 +103,10 @@ reviewed genes where GO disagrees but the review agrees 16 to 14.
 `just test` runs the unit tests, the doctests, ruff and mypy without the
 cache-heavy regression. It includes:
 
+- `gemgo align`, `gemgo compartments` and each model loader, run from end to
+  end on made-up reference data in the real file formats
+  (`tests/mini_cache.py`). `tests/test_alignment.py` has a gene for every match
+  level and every gene category;
 - a check that every GO id and label in `compartments.yaml` matches go-basic,
   when go-basic is cached;
 - a check that `docs/cli.md` is the reference typer generates for the current
