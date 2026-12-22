@@ -2,9 +2,10 @@
 
 Every file gemgo reads from the network goes through a :class:`Cache`. A file
 is downloaded once, under a temporary name that is renamed only when the
-download completes, and a ``.source.yaml`` sidecar records its URL, retrieval
-time, size, SHA-256 and the server's release headers. Existing cached files are
-reused as they are; ``refresh`` re-downloads them.
+download completes with the size the server declared, and a ``.source.yaml``
+sidecar records its URL, retrieval time, size, SHA-256 and the server's release
+headers. Existing cached files are reused as they are; ``refresh`` re-downloads
+them.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import hashlib
 import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -49,6 +50,20 @@ def sidecar(dest: Path) -> Path:
     return dest.with_name(dest.name + ".source.yaml")
 
 
+def split_lines(chunks: Iterable[bytes]) -> Iterator[bytes]:
+    """The lines of a file read in chunks, with their line ends.
+
+    >>> list(split_lines([b"a\\nb", b"c\\nd"]))
+    [b'a\\n', b'bc\\n', b'd']
+    """
+    rest = b""
+    for chunk in chunks:
+        *lines, rest = (rest + chunk).split(b"\n")
+        yield from (line + b"\n" for line in lines)
+    if rest:
+        yield rest
+
+
 @dataclass
 class Cache:
     """A download cache directory and the files used from it in this run."""
@@ -78,7 +93,8 @@ class Cache:
         """Download ``url`` to ``dest`` unless a cached copy exists.
 
         ``keep_line`` optionally filters and rewrites text lines (used to slim
-        the MetaNetX tables).
+        the MetaNetX tables). A download that ends early raises an error and
+        leaves the cache as it was.
         """
         self.fetched[dest] = url
         if dest.exists() and dest.stat().st_size > 0 and not self.refresh:
@@ -90,19 +106,30 @@ class Cache:
         )
         part = dest.with_name(dest.name + ".part")
         digest = hashlib.sha256()
+        received = 0
         with urllib.request.urlopen(req) as resp, part.open("wb") as out:
             meta = {h: resp.headers[h] for h in RECORDED_HEADERS if resp.headers.get(h)}
-            if keep_line is None:
+            declared = resp.headers.get("Content-Length")
+
+            def chunks() -> Iterator[bytes]:
+                nonlocal received
                 while chunk := resp.read(1 << 20):
-                    digest.update(chunk)
-                    out.write(chunk)
-            else:
-                for raw in resp:
-                    line = keep_line(raw.decode("utf-8"))
-                    if line is not None:
-                        data = line.encode("utf-8")
-                        digest.update(data)
-                        out.write(data)
+                    received += len(chunk)
+                    yield chunk
+
+            data: Iterable[bytes] = chunks()
+            if keep_line is not None:
+                kept = (keep_line(raw.decode("utf-8")) for raw in split_lines(data))
+                data = (line.encode("utf-8") for line in kept if line is not None)
+            for block in data:
+                digest.update(block)
+                out.write(block)
+        # read() raises when a chunked response is cut off, but not when one
+        # with a declared length is.
+        if declared is not None and received != int(declared):
+            raise OSError(
+                f"incomplete download of {url}: {received} of {declared} bytes"
+            )
         part.replace(dest)
         record = {
             "url": url,
