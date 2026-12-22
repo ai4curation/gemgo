@@ -8,7 +8,8 @@ with GO from go-basic `releases/2026-07-26`. Output: `out/compartments_summary.y
 listed with `--cases src/gemgo/data/compartment_cases.yaml`.
 
 Locations come only from GOA cellular component rows (`located_in`,
-`part_of`, `is_active_in`); fallback records have no `occurs_in`. The
+`part_of`, `is_active_in`; `colocalizes_with` rows are not used); fallback
+records have no `occurs_in`. The
 experimental variant keeps only rows with EXP, IDA, IPI, IMP, IGI, IEP or the
 high-throughput codes.
 
