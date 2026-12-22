@@ -1,0 +1,371 @@
+model: Recon3D
+organism: Homo sapiens
+gene_associated_reactions: 5938
+reactions_with_all_compounds_mapped: 5938
+reactions_with_rhea_xref: 779
+reactions_with_mnxr: 5938
+compound_mapping:
+  xref: 5154
+  name: 217
+  xref_without_structure: 0
+  xref_without_structure_with_formula: 464
+  model_only: 0
+  model_only_with_formula: 0
+genes: 1884
+genes_mapped_to_uniprot: 1860
+genes_with_review: 980
+sources:
+  uniprot:
+    genes_assessed: 1860
+    gene_categories:
+      AGREE: 437
+      ANNOTATION_ON_OTHER_GENES: 88
+      DISJOINT: 426
+      EC_ONLY: 49
+      MODEL_EXTRA: 341
+      NO_ANNOTATED_REACTION: 285
+      PARTIAL_OVERLAP: 162
+      UNCOMPARABLE: 72
+    gene_reaction_pair_levels:
+      RHEA: 1063
+      MNXR: 853
+      CHEMICAL: 281
+      CHEMICAL_CLASS: 1232
+      CHEMICAL_LOOSE: 258
+      CHEMICAL_PARTIAL: 784
+      EC: 356
+      NONE: 7515
+    unmatched_pairs_explained_by_complex_partner: 23
+    unmatched_pairs_explained_as_complex_partial_reactions: 178
+    annotated_reaction_coverage:
+      IN_MODEL_OTHER_GENES: 1006
+      NOT_IN_MODEL: 4433
+      ON_GENE: 2342
+    ec_category_by_reaction_category:
+      CLASS_CHANGE:
+        DISJOINT: 5
+        MODEL_EXTRA: 1
+        NO_ANNOTATED_REACTION: 1
+        PARTIAL_OVERLAP: 1
+        UNCOMPARABLE: 6
+      EXACT:
+        AGREE: 327
+        ANNOTATION_ON_OTHER_GENES: 42
+        DISJOINT: 10
+        EC_ONLY: 47
+        MODEL_EXTRA: 202
+        NO_ANNOTATED_REACTION: 4
+        PARTIAL_OVERLAP: 64
+      GEM_MISSING_EC:
+        AGREE: 38
+        ANNOTATION_ON_OTHER_GENES: 15
+        DISJOINT: 272
+        MODEL_EXTRA: 69
+        NO_ANNOTATED_REACTION: 27
+        PARTIAL_OVERLAP: 41
+        UNCOMPARABLE: 49
+      NO_EC_EITHER:
+        AGREE: 66
+        ANNOTATION_ON_OTHER_GENES: 27
+        DISJOINT: 72
+        MODEL_EXTRA: 60
+        NO_ANNOTATED_REACTION: 205
+        PARTIAL_OVERLAP: 44
+        UNCOMPARABLE: 16
+      SAME_CLASS_EC_DIFF:
+        AGREE: 5
+        ANNOTATION_ON_OTHER_GENES: 2
+        DISJOINT: 54
+        EC_ONLY: 2
+        MODEL_EXTRA: 6
+        NO_ANNOTATED_REACTION: 6
+        PARTIAL_OVERLAP: 7
+      UNIPROT_MISSING_EC:
+        AGREE: 1
+        ANNOTATION_ON_OTHER_GENES: 2
+        DISJOINT: 13
+        MODEL_EXTRA: 3
+        NO_ANNOTATED_REACTION: 42
+        PARTIAL_OVERLAP: 5
+        UNCOMPARABLE: 1
+  go:
+    genes_assessed: 1860
+    gene_categories:
+      AGREE: 398
+      ANNOTATION_ON_OTHER_GENES: 108
+      DISJOINT: 442
+      EC_ONLY: 48
+      MODEL_EXTRA: 287
+      NO_ANNOTATED_REACTION: 344
+      PARTIAL_OVERLAP: 178
+      UNCOMPARABLE: 55
+    gene_reaction_pair_levels:
+      RHEA: 994
+      MNXR: 774
+      CHEMICAL: 229
+      CHEMICAL_CLASS: 1280
+      CHEMICAL_LOOSE: 290
+      CHEMICAL_PARTIAL: 387
+      EC: 336
+      NONE: 6827
+    unmatched_pairs_explained_by_complex_partner: 38
+    unmatched_pairs_explained_as_complex_partial_reactions: 157
+    annotated_reaction_coverage:
+      IN_MODEL_OTHER_GENES: 3103
+      NOT_IN_MODEL: 10541
+      ON_GENE: 2821
+    ec_category_by_reaction_category:
+      CLASS_CHANGE:
+        AGREE: 1
+        DISJOINT: 9
+        EC_ONLY: 1
+        PARTIAL_OVERLAP: 3
+      EXACT:
+        AGREE: 282
+        ANNOTATION_ON_OTHER_GENES: 74
+        DISJOINT: 19
+        EC_ONLY: 42
+        MODEL_EXTRA: 166
+        NO_ANNOTATED_REACTION: 12
+        PARTIAL_OVERLAP: 101
+      GEM_MISSING_EC:
+        AGREE: 31
+        ANNOTATION_ON_OTHER_GENES: 22
+        DISJOINT: 279
+        MODEL_EXTRA: 65
+        NO_ANNOTATED_REACTION: 55
+        PARTIAL_OVERLAP: 41
+        UNCOMPARABLE: 18
+      NO_EC_EITHER:
+        AGREE: 65
+        ANNOTATION_ON_OTHER_GENES: 4
+        DISJOINT: 89
+        MODEL_EXTRA: 39
+        NO_ANNOTATED_REACTION: 247
+        PARTIAL_OVERLAP: 11
+        UNCOMPARABLE: 35
+      SAME_CLASS_EC_DIFF:
+        AGREE: 6
+        ANNOTATION_ON_OTHER_GENES: 6
+        DISJOINT: 39
+        EC_ONLY: 2
+        MODEL_EXTRA: 5
+        NO_ANNOTATED_REACTION: 8
+        PARTIAL_OVERLAP: 16
+      UNIPROT_MISSING_EC:
+        AGREE: 13
+        ANNOTATION_ON_OTHER_GENES: 2
+        DISJOINT: 7
+        EC_ONLY: 3
+        MODEL_EXTRA: 12
+        NO_ANNOTATED_REACTION: 22
+        PARTIAL_OVERLAP: 6
+        UNCOMPARABLE: 2
+  go_independent:
+    genes_assessed: 1860
+    gene_categories:
+      AGREE: 397
+      ANNOTATION_ON_OTHER_GENES: 99
+      DISJOINT: 446
+      EC_ONLY: 49
+      MODEL_EXTRA: 295
+      NO_ANNOTATED_REACTION: 347
+      PARTIAL_OVERLAP: 172
+      UNCOMPARABLE: 55
+    gene_reaction_pair_levels:
+      RHEA: 980
+      MNXR: 673
+      CHEMICAL: 217
+      CHEMICAL_CLASS: 1306
+      CHEMICAL_LOOSE: 255
+      CHEMICAL_PARTIAL: 348
+      EC: 361
+      NONE: 6968
+    unmatched_pairs_explained_by_complex_partner: 47
+    unmatched_pairs_explained_as_complex_partial_reactions: 146
+    annotated_reaction_coverage:
+      IN_MODEL_OTHER_GENES: 2517
+      NOT_IN_MODEL: 8331
+      ON_GENE: 2502
+    ec_category_by_reaction_category:
+      CLASS_CHANGE:
+        AGREE: 1
+        DISJOINT: 9
+        EC_ONLY: 1
+        PARTIAL_OVERLAP: 3
+      EXACT:
+        AGREE: 281
+        ANNOTATION_ON_OTHER_GENES: 70
+        DISJOINT: 19
+        EC_ONLY: 43
+        MODEL_EXTRA: 172
+        NO_ANNOTATED_REACTION: 14
+        PARTIAL_OVERLAP: 97
+      GEM_MISSING_EC:
+        AGREE: 32
+        ANNOTATION_ON_OTHER_GENES: 17
+        DISJOINT: 282
+        MODEL_EXTRA: 67
+        NO_ANNOTATED_REACTION: 55
+        PARTIAL_OVERLAP: 40
+        UNCOMPARABLE: 18
+      NO_EC_EITHER:
+        AGREE: 64
+        ANNOTATION_ON_OTHER_GENES: 4
+        DISJOINT: 91
+        MODEL_EXTRA: 38
+        NO_ANNOTATED_REACTION: 247
+        PARTIAL_OVERLAP: 11
+        UNCOMPARABLE: 35
+      SAME_CLASS_EC_DIFF:
+        AGREE: 6
+        ANNOTATION_ON_OTHER_GENES: 6
+        DISJOINT: 38
+        EC_ONLY: 2
+        MODEL_EXTRA: 5
+        NO_ANNOTATED_REACTION: 9
+        PARTIAL_OVERLAP: 16
+      UNIPROT_MISSING_EC:
+        AGREE: 13
+        ANNOTATION_ON_OTHER_GENES: 2
+        DISJOINT: 7
+        EC_ONLY: 3
+        MODEL_EXTRA: 13
+        NO_ANNOTATED_REACTION: 22
+        PARTIAL_OVERLAP: 5
+        UNCOMPARABLE: 2
+  aigr:
+    genes_assessed: 980
+    gene_categories:
+      AGREE: 278
+      ANNOTATION_ON_OTHER_GENES: 24
+      DISJOINT: 194
+      EC_ONLY: 24
+      MODEL_EXTRA: 191
+      NO_ANNOTATED_REACTION: 174
+      PARTIAL_OVERLAP: 59
+      UNCOMPARABLE: 36
+    gene_reaction_pair_levels:
+      RHEA: 590
+      MNXR: 326
+      CHEMICAL: 105
+      CHEMICAL_CLASS: 304
+      CHEMICAL_LOOSE: 101
+      CHEMICAL_PARTIAL: 250
+      EC: 218
+      NONE: 4148
+    unmatched_pairs_explained_by_complex_partner: 53
+    unmatched_pairs_explained_as_complex_partial_reactions: 134
+    annotated_reaction_coverage:
+      IN_MODEL_OTHER_GENES: 677
+      NOT_IN_MODEL: 2880
+      ON_GENE: 1203
+    ec_category_by_reaction_category:
+      CLASS_CHANGE:
+        DISJOINT: 6
+        MODEL_EXTRA: 1
+        PARTIAL_OVERLAP: 1
+      EXACT:
+        AGREE: 208
+        ANNOTATION_ON_OTHER_GENES: 22
+        DISJOINT: 7
+        EC_ONLY: 24
+        MODEL_EXTRA: 131
+        NO_ANNOTATED_REACTION: 10
+        PARTIAL_OVERLAP: 34
+      GEM_MISSING_EC:
+        AGREE: 16
+        DISJOINT: 117
+        MODEL_EXTRA: 28
+        NO_ANNOTATED_REACTION: 25
+        PARTIAL_OVERLAP: 17
+        UNCOMPARABLE: 7
+      NO_EC_EITHER:
+        AGREE: 43
+        DISJOINT: 40
+        MODEL_EXTRA: 24
+        NO_ANNOTATED_REACTION: 122
+        PARTIAL_OVERLAP: 4
+        UNCOMPARABLE: 29
+      SAME_CLASS_EC_DIFF:
+        AGREE: 3
+        ANNOTATION_ON_OTHER_GENES: 2
+        DISJOINT: 23
+        MODEL_EXTRA: 3
+        NO_ANNOTATED_REACTION: 2
+        PARTIAL_OVERLAP: 2
+      UNIPROT_MISSING_EC:
+        AGREE: 8
+        DISJOINT: 1
+        MODEL_EXTRA: 4
+        NO_ANNOTATED_REACTION: 15
+        PARTIAL_OVERLAP: 1
+reviewed_genes:
+  genes: 980
+  categories_by_source:
+    uniprot:
+      AGREE: 275
+      ANNOTATION_ON_OTHER_GENES: 36
+      DISJOINT: 173
+      EC_ONLY: 26
+      MODEL_EXTRA: 206
+      NO_ANNOTATED_REACTION: 132
+      PARTIAL_OVERLAP: 92
+      UNCOMPARABLE: 40
+    go:
+      AGREE: 272
+      ANNOTATION_ON_OTHER_GENES: 38
+      DISJOINT: 199
+      EC_ONLY: 22
+      MODEL_EXTRA: 182
+      NO_ANNOTATED_REACTION: 159
+      PARTIAL_OVERLAP: 78
+      UNCOMPARABLE: 30
+    go_independent:
+      AGREE: 269
+      ANNOTATION_ON_OTHER_GENES: 37
+      DISJOINT: 201
+      EC_ONLY: 23
+      MODEL_EXTRA: 185
+      NO_ANNOTATED_REACTION: 161
+      PARTIAL_OVERLAP: 74
+      UNCOMPARABLE: 30
+    aigr:
+      AGREE: 278
+      ANNOTATION_ON_OTHER_GENES: 24
+      DISJOINT: 194
+      EC_ONLY: 24
+      MODEL_EXTRA: 191
+      NO_ANNOTATED_REACTION: 174
+      PARTIAL_OVERLAP: 59
+      UNCOMPARABLE: 36
+  go_to_review:
+    agree_both: 264
+    disagree_both: 694
+    go_agrees_review_disagrees: 8
+    go_disagrees_review_agrees: 14
+  go_to_review_genes:
+    go_agrees_review_disagrees:
+    - AZIN2
+    - SLC5A11
+    - DPYSL2
+    - ME2
+    - HAO1
+    - CA8
+    - GMPS
+    - PIGQ
+    go_disagrees_review_agrees:
+    - ENPP6
+    - AGXT
+    - PHGDH
+    - GCH1
+    - SLC9A4
+    - MMUT
+    - RDH11
+    - SDHA
+    - SDHB
+    - SDHC
+    - SDHD
+    - SLC9A5
+    - DHRS3
+    - H6PD

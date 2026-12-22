@@ -1,0 +1,15 @@
+# Provenance of gemgo_recon3d_summary.yaml: the Recon3D model summary from
+# `gemgo align --reviews-dir <ai-gene-review genes/>` on the cached inputs of
+# aigr_summary.yaml, with deterministic compound-name resolution
+# (gemgo.chem.Reference.resolve_compound takes the lowest ChEBI id).
+#
+# Why Recon3D is pinned separately: the original script resolves 84 Recon3D
+# metabolite names (gangliosides, globosides and other glycolipids, for
+# example GM1 -> CHEBI:18216 or CHEBI:61048) to the first of several MetaNetX
+# compounds in set iteration order, which depends on PYTHONHASHSEED. Running
+# the original gem_reaction_alignment.py on Recon3D with PYTHONHASHSEED=1 and
+# =2 gave two summaries that differ from each other and from aigr_summary.yaml
+# (uniprot AGREE 437, 436 and 435). iML1515, iMM904 and iRP911 do not depend
+# on the choice and match aigr_summary.yaml exactly.
+generated_by: gemgo align (commit de6fb03 resolution rule)
+date: 2026-12-21

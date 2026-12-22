@@ -23,6 +23,7 @@ from __future__ import annotations
 import csv
 import gzip
 import json
+import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -41,7 +42,8 @@ from gemgo.go import GoGraph
 
 # GO_REF ids for GO annotations derived from UniProt's own EC/Rhea annotations.
 DERIVED_GO_REFS = {"GO_REF:0000003", "GO_REF:0000116"}
-# GO experimental evidence codes, including the high-throughput ones.
+# GO experimental evidence codes, including the high-throughput ones, and the
+# ECO code UniProt uses for experimentally supported statements.
 EXPERIMENTAL_CODES = {
     "EXP",
     "IDA",
@@ -54,6 +56,8 @@ EXPERIMENTAL_CODES = {
     "HMP",
     "HGI",
     "HEP",
+    # experimental evidence used in manual assertion (UniProt curated statements)
+    "ECO:0000269",
 }
 YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 YAML_DUMPER = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
@@ -354,6 +358,20 @@ def view_activities(gene: GeneFunction, view: str) -> list[Activity]:
     return [a for a in gene.activities or [] if keep(a)]
 
 
+def unknown_reactions(gfs: GeneFunctionSet, rhea: RheaIndex) -> set[str]:
+    """Activity reaction ids that are not in Rhea's reaction tables.
+
+    A Rhea compound id (``RHEA-COMP:9537``) written as ``RHEA:9537`` shows up here.
+    """
+    ids = {
+        x
+        for g in gfs.genes or []
+        for a in g.activities or []
+        for x in a.reactions or []
+    }
+    return {x for x in ids if x.replace("RHEA:", "").strip() not in rhea.master}
+
+
 def join_records(
     gfs: GeneFunctionSet, gene_keys: dict[str, list[str]]
 ) -> dict[str, list[GeneFunction]]:
@@ -383,6 +401,13 @@ def annotations_from_set(
     """
     joined = join_records(gfs, gene_keys)
     views = list(views)
+    unknown = unknown_reactions(gfs, rhea)
+    if unknown:
+        print(
+            f"warning: {len(unknown)} reaction ids are not Rhea reactions "
+            f"(e.g. {', '.join(sorted(unknown)[:5])})",
+            file=sys.stderr,
+        )
     out = {}
     for gene, recs in joined.items():
         ann = GeneAnnotation()

@@ -72,7 +72,13 @@ def eflux_capacity(
     (0.7, 0.5)
     >>> eflux_capacity(parse_gpr("a and d"), levels, missing=0.0)
     0.0
+    >>> eflux_capacity(parse_gpr("a"), levels, or_reduce="maximum")
+    Traceback (most recent call last):
+    ...
+    ValueError: or_reduce must be 'sum' or 'max', not 'maximum'
     """
+    if or_reduce not in ("sum", "max"):
+        raise ValueError(f"or_reduce must be 'sum' or 'max', not {or_reduce!r}")
     if node is None:
         return missing
     if isinstance(node, ast.Expression):

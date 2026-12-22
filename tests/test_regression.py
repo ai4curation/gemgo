@@ -1,10 +1,17 @@
-"""The port reproduces the ai-gene-review four-model alignment exactly.
+"""The port reproduces the ai-gene-review four-model alignment.
 
 ``fixtures/aigr_summary.yaml`` is the committed ``out/summary.yaml`` of the
 original script (see ``aigr_summary.source.yaml``). These tests run
-``gemgo align`` on the same cached inputs and compare every model summary:
+``gemgo align`` on the same cached inputs and compare the model summaries:
 gene categories per source, level counts, the EC crosstab and the reviewed-gene
 comparison.
+
+iML1515, iMM904 and iRP911 must match the fixture exactly. Recon3D cannot: the
+original script resolved 84 Recon3D metabolite names (gangliosides and other
+glycolipids) to one of several MetaNetX compounds in set iteration order,
+which depends on ``PYTHONHASHSEED``, so its Recon3D numbers vary from run to
+run. gemgo takes the lowest ChEBI id instead (``Reference.resolve_compound``)
+and its Recon3D summary is pinned in ``fixtures/gemgo_recon3d_summary.yaml``.
 
 They need the shared download cache (``GEMGO_CACHE``, default
 ``~/.cache/gem-reaction-alignment``) and an ai-gene-review ``genes/`` folder at
@@ -23,7 +30,7 @@ from typer.testing import CliRunner
 from gemgo.cli import app
 from gemgo.models import DEFAULT_MODELS, MODELS
 
-FIXTURE = Path(__file__).parent / "fixtures" / "aigr_summary.yaml"
+FIXTURES = Path(__file__).parent / "fixtures"
 CACHE = Path(
     os.environ.get("GEMGO_CACHE", "~/.cache/gem-reaction-alignment")
 ).expanduser()
@@ -32,30 +39,36 @@ GENES = os.environ.get("GEMGO_AIGR_GENES")
 pytestmark = [
     pytest.mark.slow,
     pytest.mark.skipif(not CACHE.exists(), reason="download cache missing"),
-    pytest.mark.skipif(not GENES, reason="GEMGO_AIGR_GENES not set"),
 ]
-TABLE_SOURCES = ["uniprot", "go", "go_independent"]
+needs_genes = pytest.mark.skipif(not GENES, reason="GEMGO_AIGR_GENES not set")
+SOURCES = ["uniprot", "go", "go_independent", "aigr"]
 
 
 def expected() -> dict[str, dict]:
-    return {m["model"]: m for m in yaml.safe_load(FIXTURE.read_text())["models"]}
+    """The aigr fixture for every model but Recon3D, which gemgo pins itself."""
+    models = yaml.safe_load((FIXTURES / "aigr_summary.yaml").read_text())["models"]
+    out = {m["model"]: m for m in models}
+    out["Recon3D"] = yaml.safe_load(
+        (FIXTURES / "gemgo_recon3d_summary.yaml").read_text()
+    )
+    return out
 
 
 def run_align(out: Path, *extra: str) -> dict[str, dict]:
-    args = ["align", "--cache-dir", str(CACHE), "--out-dir", str(out)]
-    args += ["--reviews-dir", str(GENES), *extra]
+    args = ["align", "--cache-dir", str(CACHE), "--out-dir", str(out), *extra]
     result = CliRunner().invoke(app, args)
     assert result.exit_code == 0, result.output
     summary = yaml.safe_load((out / "summary.yaml").read_text())
     return {m["model"]: m for m in summary["models"]}
 
 
-def assert_models_equal(got: dict, want: dict, sources: list[str]) -> None:
-    for model in DEFAULT_MODELS:
+def assert_matches(got: dict, want: dict, models: list[str]) -> None:
+    for model in models:
         g, w = got[model], want[model]
-        for src in sources:
+        for src in SOURCES:
             assert g["sources"][src] == w["sources"][src], (model, src)
         assert g["reviewed_genes"] == w["reviewed_genes"], model
+        assert g == w, model
 
 
 @pytest.fixture(scope="module")
@@ -71,23 +84,18 @@ def genefunction_files(tmp_path_factory: pytest.TempPathFactory) -> list[Path]:
     return paths
 
 
+@needs_genes
 def test_tables_reproduce_summary(tmp_path: Path) -> None:
     """Phase 1: UniProt and GOA read from the raw tables."""
-    got = run_align(tmp_path)
-    want = expected()
-    assert_models_equal(got, want, [*TABLE_SOURCES, "aigr"])
-    # Everything else in the model summaries matches too.
-    for model in DEFAULT_MODELS:
-        assert got[model] == want[model], model
+    got = run_align(tmp_path, "--reviews-dir", str(GENES))
+    assert_matches(got, expected(), DEFAULT_MODELS)
 
 
+@needs_genes
 def test_genefunction_sets_reproduce_summary(
     tmp_path: Path, genefunction_files: list[Path]
 ) -> None:
     """Phase 2: the same sources read from fallback-built GeneFunctionSet files."""
     extra = [x for p in genefunction_files for x in ("--genefunctions", str(p))]
-    got = run_align(tmp_path, *extra)
-    want = expected()
-    assert_models_equal(got, want, [*TABLE_SOURCES, "aigr"])
-    for model in DEFAULT_MODELS:
-        assert got[model] == want[model], model
+    got = run_align(tmp_path, *extra, "--reviews-dir", str(GENES))
+    assert_matches(got, expected(), DEFAULT_MODELS)
