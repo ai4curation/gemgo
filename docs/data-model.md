@@ -144,9 +144,10 @@ threonine synthase row cites an experiment. The `uniprot` view's EC numbers
 
 - `ASSERTED`: supported and kept as a core function or location.
 - `NON_CORE`: supported but peripheral.
-- `OVER_ANNOTATED`: real in some sense, but judged an over-annotation.
-- `REMOVED`: judged wrong by a review; kept for transparency. The
-  compartment comparison leaves these out.
+- `OVER_ANNOTATED`: real in some sense, but judged an over-annotation, or
+  replaced by a better term.
+- `REMOVED`: judged wrong by a review; kept for transparency. The `aigr` view
+  and the compartment comparison leave out both this and `OVER_ANNOTATED`.
 - `UNREVIEWED`: no review has judged it. Everything in a fallback file is
   `UNREVIEWED`, so its `reconciled` view is empty.
 

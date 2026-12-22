@@ -41,8 +41,8 @@ Two mapping choices are worth knowing:
 
 For each gene, the annotated locations are its `locations` (GOA, and in
 ai-gene-review exports also UniProt and reviews) and the `occurs_in` of its
-activities (GO-CAM). Statements that a review marked `REMOVED` are left out.
-GO is read through `is_a` and `part_of`.
+activities (GO-CAM). Statements that a review rejects (status `REMOVED` or
+`OVER_ANNOTATED`) are left out. GO is read through `is_a` and `part_of`.
 
 An annotated term is **consistent** with a model compartment code when:
 

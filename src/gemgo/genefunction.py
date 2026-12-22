@@ -405,14 +405,14 @@ def review_keeps(act: Activity) -> bool:
 
     This is :func:`review_terms` for a record: an activity with a rejected
     status is out, and so is one whose review action is not a kept one. A
-    review support without an action is a core function. MODIFY marks both a
+    core function has the action CORE_FUNCTION, or none. MODIFY marks both a
     replaced term and its replacement, which only the status tells apart.
     """
     if str(act.status) in REJECTED_STATUSES:
         return False
+    kept = {*KEPT_ACTIONS, "MODIFY", "CORE_FUNCTION", None}
     return any(
-        str(s.source) == "AIGR_REVIEW"
-        and (s.review_action is None or s.review_action in {*KEPT_ACTIONS, "MODIFY"})
+        str(s.source) == "AIGR_REVIEW" and s.review_action in kept
         for s in act.support or []
     )
 

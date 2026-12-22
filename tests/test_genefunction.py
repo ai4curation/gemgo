@@ -114,6 +114,7 @@ def aigr_view(tmp_path: Path, rhea: RheaIndex, status: str, action: str | None) 
         ("ACCEPT", "ASSERTED"),
         ("KEEP_AS_NON_CORE", "NON_CORE"),
         ("NEW", "ASSERTED"),
+        ("MARK_AS_OVER_ANNOTATED", "OVER_ANNOTATED"),
         ("REMOVE", "REMOVED"),
         ("REMOVE", "UNREVIEWED"),
         ("PENDING", "UNREVIEWED"),
@@ -131,10 +132,11 @@ def test_aigr_view_agrees_with_review_files(
 @pytest.mark.parametrize(
     "action,status,kept",
     [
-        (None, "ASSERTED", True),  # a core function
-        (None, "OVER_ANNOTATED", False),
+        ("CORE_FUNCTION", "ASSERTED", True),
+        ("CORE_FUNCTION", "OVER_ANNOTATED", False),
+        (None, "ASSERTED", True),  # a core function without the action
         ("MODIFY", "ASSERTED", True),  # the replacement
-        ("MODIFY", "REMOVED", False),  # the term it replaces
+        ("MODIFY", "OVER_ANNOTATED", False),  # the term it replaces
     ],
 )
 def test_aigr_view_reads_the_status(

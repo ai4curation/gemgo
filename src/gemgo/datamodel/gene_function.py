@@ -234,7 +234,7 @@ class Support(ConfiguredBaseModel):
     reference: Optional[str] = Field(default=None, description="""Reference CURIE (PMID, GO_REF, DOI).""")
     record: Optional[str] = Field(default=None, description="""The source record: a GO-CAM activity id, a GOA row key, a UniProt comment, a review row.""")
     derived_from_uniprot: Optional[bool] = Field(default=None, description="""True for GO annotations derived from UniProt's own annotations, so that a consumer can exclude them as non-independent: EC numbers (GO_REF:0000003), Rhea reactions (GO_REF:0000116), keywords (GO_REF:0000043), subcellular locations (GO_REF:0000044), and merged electronic rows (GO_REF:0000120) whose with/from sources all start with EC:, RHEA:, UniProtKB-SubCell: or UniProtKB-KW:. Ortholog projections (UniProtKB:, ensembl:) stay independent.""")
-    review_action: Optional[str] = Field(default=None, description="""The review's action on this statement (ACCEPT, MODIFY, REMOVE, ...).""")
+    review_action: Optional[str] = Field(default=None, description="""The review's action on this statement (ACCEPT, MODIFY, REMOVE, ...), or CORE_FUNCTION for a function that the review lists as core. MODIFY marks both a replaced term and its replacement; the status tells them apart (OVER_ANNOTATED or REMOVED, against ASSERTED).""")
 
 
 class Term(ConfiguredBaseModel):

@@ -109,20 +109,21 @@ def test_unsupported_kind(comps: tuple, kind: str) -> None:
 
 
 @pytest.mark.parametrize("variant", VARIANTS)
-def test_removed_statements_are_not_locations(variant: str) -> None:
-    """A location or activity that a review judged wrong places the gene nowhere."""
+@pytest.mark.parametrize("status", ["REMOVED", "OVER_ANNOTATED"])
+def test_rejected_statements_are_not_locations(variant: str, status: str) -> None:
+    """A location or activity that a review rejects places the gene nowhere."""
     support = [{"source": "GOA", "evidence_code": "IDA"}]
     record = GeneFunction.model_validate(
         {
             "id": "UniProtKB:X",
             "locations": [
                 {"term": {"id": "cytosol"}, "status": "ASSERTED", "support": support},
-                {"term": {"id": "nucleus"}, "status": "REMOVED", "support": support},
+                {"term": {"id": "nucleus"}, "status": status, "support": support},
             ],
             "activities": [
                 {
                     "occurs_in": [{"id": "matrix"}],
-                    "status": "REMOVED",
+                    "status": status,
                     "support": support,
                 }
             ],
