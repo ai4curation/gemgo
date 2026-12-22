@@ -151,13 +151,7 @@ def read_uniprot(path: Path) -> list[UniProtEntry]:
 
 def flybase_uniprot(cache: Cache) -> dict[str, set[str]]:
     """UniProt accession -> FlyBase genes, from FlyBase's own accession table."""
-    path = cache.fetch(
-        "https://s3ftp.flybase.org/releases/current/precomputed_files/genes/"
-        "fbgn_NAseq_Uniprot_fb_2026_04.tsv.gz",
-        "fly",
-        "flybase_2026_04",
-        "fbgn_NAseq_Uniprot_fb_2026_04.tsv.gz",
-    )
+    path = fetch.fetch_flybase(cache, "fbgn_NAseq_Uniprot")
     out: dict[str, set[str]] = defaultdict(set)
     with gzip.open(path, "rt") as fh:
         for line in fh:
