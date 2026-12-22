@@ -21,6 +21,7 @@ from gemgo.fetch import Cache
 from gemgo.genefunction import (
     DERIVED_GO_REFS,
     MERGED_GO_REF,
+    UNIPROT_OWN_SOURCES,
     VIEWS,
     GeneAnnotation,
     add_reviews,
@@ -178,7 +179,10 @@ def align(
         or "UniProt and GOA tables in the cache",
         "derived_go_refs_excluded_in_go_independent": [
             *sorted(DERIVED_GO_REFS),
-            f"{MERGED_GO_REF} (rows whose sources are all EC numbers or Rhea reactions)",
+            (
+                f"{MERGED_GO_REF} (rows whose with/from sources all start with "
+                f"{', '.join(UNIPROT_OWN_SOURCES)})"
+            ),
         ],
         "files": cache.provenance(),
     }

@@ -113,10 +113,10 @@ Then, for each source, the gene categories and match levels:
       genes_assessed: 1515
       gene_categories:
         AGREE: 650
-        ANNOTATION_ON_OTHER_GENES: 29
-        DISJOINT: 115
-        EC_ONLY: 48
-        MODEL_EXTRA: 134
+        ANNOTATION_ON_OTHER_GENES: 24
+        DISJOINT: 110
+        EC_ONLY: 54
+        MODEL_EXTRA: 138
         NO_ANNOTATED_REACTION: 456
         PARTIAL_OVERLAP: 8
         UNCOMPARABLE: 75
@@ -125,28 +125,28 @@ Then, for each source, the gene categories and match levels:
         MNXR: 87
         CHEMICAL: 59
         CHEMICAL_CLASS: 58
-        CHEMICAL_LOOSE: 66
-        CHEMICAL_PARTIAL: 44
-        EC: 259
-        NONE: 787
+        CHEMICAL_LOOSE: 55
+        CHEMICAL_PARTIAL: 45
+        EC: 263
+        NONE: 793
       unmatched_pairs_explained_by_complex_partner: 8
       unmatched_pairs_explained_as_complex_partial_reactions: 12
       annotated_reaction_coverage:
-        IN_MODEL_OTHER_GENES: 80
-        NOT_IN_MODEL: 533
-        ON_GENE: 1062
+        IN_MODEL_OTHER_GENES: 75
+        NOT_IN_MODEL: 546
+        ON_GENE: 1054
       ec_category_by_reaction_category:
       ...
     go:
       genes_assessed: 1515
       gene_categories:
-        AGREE: 541
-        ANNOTATION_ON_OTHER_GENES: 104
-        DISJOINT: 191
-        EC_ONLY: 42
-        MODEL_EXTRA: 122
+        AGREE: 538
+        ANNOTATION_ON_OTHER_GENES: 105
+        DISJOINT: 186
+        EC_ONLY: 47
+        MODEL_EXTRA: 123
         NO_ANNOTATED_REACTION: 442
-        PARTIAL_OVERLAP: 29
+        PARTIAL_OVERLAP: 30
         UNCOMPARABLE: 44
       ...
 ```
@@ -157,8 +157,8 @@ model. 456 genes have no UniProt Rhea reaction at all, so they cannot be
 judged. `gene_reaction_pair_levels` counts model reactions (one per gene and
 reaction) by the level at which they matched; `annotated_reaction_coverage`
 counts the annotated reactions by where the model has them. These UniProt
-numbers are the same as in the ai-gene-review analysis this code was ported
-from (see [Reproducibility](reproducibility.md)).
+numbers are pinned in gemgo's regression fixture (see
+[Reproducibility](reproducibility.md)).
 
 `ec_category_by_reaction_category` crosses these categories with the older
 EC-string comparison (model EC numbers against UniProt EC numbers), which
