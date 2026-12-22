@@ -1,8 +1,13 @@
 # Provenance of aigr_summary.yaml (do not edit that file).
 repository: ai-gene-review
 branch: cmungall/gem-reaction-alignment
-commit: 75a58182e1e2dad20ce5b3433bd5d3756e5ac45a
+commit: 0d9b680559c75a75143f16faf3d0fc7203f23f84
 path: projects/METABOLIC_MODEL_ANALYSIS/reaction_alignment/out/summary.yaml
-last_changed_in: 6a467ed4f3bd98ecae86e73d2836cc60679ae377
+last_changed_in: 0d9b680559c75a75143f16faf3d0fc7203f23f84
 script: projects/METABOLIC_MODEL_ANALYSIS/reaction_alignment/gem_reaction_alignment.py
-reviews: genes/ at the same commit (unchanged since last_changed_in)
+notes: >-
+  Produced after the determinism fix (sorted ChEBI-name resolution and sorted
+  Rhea cross-references in match_reaction), so the output no longer depends
+  on PYTHONHASHSEED. Replaces the summary of commit
+  75a58182e1e2dad20ce5b3433bd5d3756e5ac45a, whose Recon3D numbers were one
+  draw of a hash-seed-dependent choice.

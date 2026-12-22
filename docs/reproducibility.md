@@ -7,13 +7,10 @@ port is checked against that script's committed results.
 
 ## Regression fixtures
 
-| fixture | source |
-|---|---|
-| `tests/fixtures/aigr_summary.yaml` | `out/summary.yaml` of ai-gene-review commit `75a58182e1e2dad20ce5b3433bd5d3756e5ac45a` (last changed in `6a467ed4f3bd98ecae86e73d2836cc60679ae377`), unedited |
-| `tests/fixtures/gemgo_recon3d_summary.yaml` | gemgo's own Recon3D summary on the same inputs (see below) |
-
-Each fixture has a `.source.yaml` note beside it recording where it came
-from.
+`tests/fixtures/aigr_summary.yaml` is the unedited `out/summary.yaml` of
+ai-gene-review commit `0d9b680559c75a75143f16faf3d0fc7203f23f84`, produced
+after the determinism fixes described below. A `.source.yaml` note beside it
+records where it came from.
 
 `tests/test_regression.py` (marked `slow`, run with `just test-slow`) runs
 `gemgo align` on the four models and compares every model summary: the gene
@@ -54,10 +51,10 @@ $ gemgo align --model iML1515 --model iMM904 \
     --reviews-dir $GEMGO_AIGR_GENES --out-dir out
 ```
 
-Each of these was run on the cached inputs. The model summaries for
-iML1515, iMM904 and iRP911 are identical to `aigr_summary.yaml` in both
-routes. With the human set built from `--taxon 9606`, Recon3D is identical
-to `gemgo_recon3d_summary.yaml` in both routes.
+Each of these was run on the cached inputs. The two implementations now
+agree on all four models: the iML1515, iMM904, Recon3D and iRP911 summaries
+from gemgo are identical to `aigr_summary.yaml`, from the raw tables and from
+fallback files (Recon3D with the human set built by `--taxon 9606`).
 
 The whole four-model alignment takes about 20 CPU minutes, most of it Recon3D.
 
@@ -82,22 +79,24 @@ CHEBI:61048
 ```
 
 The choice touches 84 Recon3D compounds (gangliosides, globosides and other
-glycolipids) and 5 iML1515 compounds, and none in iMM904. Running the original
-script on Recon3D with `PYTHONHASHSEED=1` and `=2` gave two summaries that
-differ from each other and from the committed one: 437, 436 and 435 genes
-agree with UniProt. gemgo instead takes the compound of the lowest ChEBI id in
-string order (`Reference.resolve_compound`). With that rule, iML1515's output
-is byte for byte the committed `iML1515_genes.yaml`. Recon3D's summary is the
-seed-independent result pinned in `gemgo_recon3d_summary.yaml`.
+glycolipids), 5 iML1515 compounds and none in iMM904. Before the fix, running
+the original script on Recon3D with `PYTHONHASHSEED=1` and `=2` gave two
+summaries that differed from each other and from the then committed one (437,
+436 and 435 genes agreeing with UniProt). Both implementations now take the
+compound of the lowest ChEBI id in string order
+(`Reference.resolve_compound`), and Recon3D's UniProt agreement is 437.
+iML1515's output did not change.
 
 **Rhea cross-references.** `match_reaction` returned the first of a model
 reaction's Rhea cross-references that matched, again in set order. The level
 is RHEA whichever one wins, but the `via_rhea` reported in the per-gene output
 could change. gemgo now iterates them in sorted order.
 
-The same two fixes are being applied to the ai-gene-review script. Once its
-results are regenerated, Recon3D should match the aigr fixture again, and the
-separate Recon3D fixture can go.
+Both fixes were made in gemgo and in the ai-gene-review script (commit
+`0d9b680`), whose output is now byte-identical across `PYTHONHASHSEED`
+values and model order. The re-pinned fixture changes only Recon3D:
+UniProt agreement 435 to 437, GO 396 to 398, independent GO 395 to 397, and
+reviewed genes where GO disagrees but the review agrees 16 to 14.
 
 ## Fast tests
 

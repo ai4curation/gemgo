@@ -6,12 +6,8 @@ original script (see ``aigr_summary.source.yaml``). These tests run
 gene categories per source, level counts, the EC crosstab and the reviewed-gene
 comparison.
 
-iML1515, iMM904 and iRP911 must match the fixture exactly. Recon3D cannot: the
-original script resolved 84 Recon3D metabolite names (gangliosides and other
-glycolipids) to one of several MetaNetX compounds in set iteration order,
-which depends on ``PYTHONHASHSEED``, so its Recon3D numbers vary from run to
-run. gemgo takes the lowest ChEBI id instead (``Reference.resolve_compound``)
-and its Recon3D summary is pinned in ``fixtures/gemgo_recon3d_summary.yaml``.
+All four models must match the fixture exactly. The fixture comes from the
+original script after its determinism fix (``aigr_summary.source.yaml``).
 
 They need the shared download cache (``GEMGO_CACHE``, default
 ``~/.cache/gem-reaction-alignment``) and an ai-gene-review ``genes/`` folder at
@@ -45,13 +41,9 @@ SOURCES = ["uniprot", "go", "go_independent", "aigr"]
 
 
 def expected() -> dict[str, dict]:
-    """The aigr fixture for every model but Recon3D, which gemgo pins itself."""
+    """Model summaries of the ai-gene-review fixture, by model."""
     models = yaml.safe_load((FIXTURES / "aigr_summary.yaml").read_text())["models"]
-    out = {m["model"]: m for m in models}
-    out["Recon3D"] = yaml.safe_load(
-        (FIXTURES / "gemgo_recon3d_summary.yaml").read_text()
-    )
-    return out
+    return {m["model"]: m for m in models}
 
 
 def run_align(out: Path, *extra: str) -> dict[str, dict]:
