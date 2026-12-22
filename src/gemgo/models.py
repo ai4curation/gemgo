@@ -266,13 +266,18 @@ IRP911_ESM = (
 def irp911_gpr(text: str) -> str:
     """Convert iRP911's ``[ P-0080 ( META1_4535 and META1_4538 ) ] or ...`` to a rule.
 
+    A reaction without a gene has ``-`` instead, which gives an empty rule.
+
+    >>> irp911_gpr("-")
+    ''
     >>> irp911_gpr("[ P-0080 ( META1_4535 and META1_4538 ) ] or [ P-0802 ( META1-1740 ) ]")
     '( META1_4535 and META1_4538 ) or ( META1_1740 )'
     """
     rule = re.sub(r"\[\s*P-\d+\s*", "", text or "")
     rule = rule.replace("]", "")
     rule = re.sub(r"META(\d)-(\d+)", r"META\1_\2", rule)
-    return re.sub(r"\s+", " ", rule).strip()
+    rule = re.sub(r"\s+", " ", rule).strip()
+    return "" if rule == "-" else rule
 
 
 def parse_irp911_equation(
