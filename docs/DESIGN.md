@@ -80,7 +80,8 @@ takes every `GeneFunction` whose `gene_ids` contains one of them:
 
 | model | key |
 |---|---|
-| iML1515, iMM904 | `OLN:<gene id>` (UniProt ordered locus name) |
+| iML1515 | `OLN:<gene id>` (UniProt ordered locus name) |
+| iMM904 | `OLN:<gene id>`, with `_A` written `-A` |
 | iRP911 | `OLN:MexAM1_META<n>p<nnnn>` from `META<n>_<nnnn>` |
 | Recon3D | `NCBIGene:<entrez id>` (transcript suffix dropped) |
 | pomGEM | `ORF:<PomBase systematic id>` (UniProt ORF name) |
