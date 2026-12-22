@@ -90,7 +90,7 @@ def match_reaction(
     """Best match level of a model reaction against annotated Rhea reactions."""
     if not rheas and not ecs:
         return "NONE", None
-    for r in rxn.rheas:
+    for r in sorted(rxn.rheas):
         if r in rheas:
             return "RHEA", r
         hit = ref.rhea_related.get(r, set()) & rheas
@@ -317,7 +317,7 @@ class _ModelIndex(dict):
                     self.by_class[k].append(rxn)
             if rxn.mnxr:
                 self.by_mnxr[rxn.mnxr].append(rxn)
-            for r in rxn.rheas:
+            for r in sorted(rxn.rheas):
                 self.by_rhea[r].append(rxn)
                 for rel in ref.rhea_related.get(r, ()):
                     self.by_rhea[rel].append(rxn)
