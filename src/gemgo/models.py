@@ -46,19 +46,37 @@ def parse_gpr(rule: str) -> ast.expr | None:
     ['2539_AT1', 'b0001', 'b0002']
     >>> parse_gpr("") is None
     True
+
+    Two genes with no operator between them are an error, not one gene.
+
+    >>> parse_gpr("[ AU-0645 ( b0001 and b0002 )")
+    Traceback (most recent call last):
+    ValueError: not a gene rule: [ AU-0645 ( b0001 and b0002 )
     """
     rule = rule.strip()
     if not rule:
         return None
     tokens = re.findall(r"\(|\)|[^\s()]+", rule)
     out = []
+    genes = 0
     for tok in tokens:
         low = tok.lower()
         if tok in "()" or low in ("and", "or"):
             out.append(low if low in ("and", "or") else tok)
         else:
             out.append(repr(tok))
-    return ast.parse(" ".join(out), mode="eval").body
+            genes += 1
+    tree = ast.parse(" ".join(out), mode="eval").body
+    # Python reads 'a' 'b' as one string and 'a' ('b') as a call.
+    nodes = Counter(type(n) for n in ast.walk(tree))
+    if nodes[ast.Constant] != genes or nodes.keys() - {
+        ast.Constant,
+        ast.BoolOp,
+        ast.And,
+        ast.Or,
+    }:
+        raise ValueError(f"not a gene rule: {rule}")
+    return tree
 
 
 def gpr_genes(node: ast.AST | None) -> set[str]:
@@ -272,8 +290,10 @@ def irp911_gpr(text: str) -> str:
     ''
     >>> irp911_gpr("[ P-0080 ( META1_4535 and META1_4538 ) ] or [ P-0802 ( META1-1740 ) ]")
     '( META1_4535 and META1_4538 ) or ( META1_1740 )'
+    >>> irp911_gpr("[ AU-0645 ( META1_1654 and META1_3923 ) ]")
+    '( META1_1654 and META1_3923 )'
     """
-    rule = re.sub(r"\[\s*P-\d+\s*", "", text or "")
+    rule = re.sub(r"\[\s*[A-Z]+-\d+\s*", "", text or "")
     rule = rule.replace("]", "")
     rule = re.sub(r"META(\d)-(\d+)", r"META\1_\2", rule)
     rule = re.sub(r"\s+", " ", rule).strip()
