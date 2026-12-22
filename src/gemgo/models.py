@@ -206,6 +206,15 @@ def recon3d_gene(gene: str) -> str:
     return gene.split("_")[0]
 
 
+def yeast_locus(gene: str) -> str:
+    """UniProt ordered locus name of an iMM904 gene. BiGG writes ``-A`` as ``_A``.
+
+    >>> yeast_locus("YBR058C_A"), yeast_locus("YAL038W")
+    ('YBR058C-A', 'YAL038W')
+    """
+    return gene.replace("_", "-")
+
+
 def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
     """Load a BiGG JSON model (iML1515, iMM904, Recon3D).
 
@@ -267,6 +276,8 @@ def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
     genes = {g for r in out for g in r.genes}
     if model_id == "Recon3D":
         keys = gene_keys(genes, lambda g: f"NCBIGene:{recon3d_gene(g)}")
+    elif model_id == "iMM904":
+        keys = gene_keys(genes, lambda g: f"OLN:{yeast_locus(g)}")
     else:
         keys = gene_keys(genes, lambda g: f"OLN:{g}")
     return ModelData(out, keys)
