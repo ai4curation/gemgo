@@ -38,6 +38,16 @@ CACHE_OPT = typer.Option(fetch.DEFAULT_CACHE, help="Download cache.")
 TABLE_SOURCES = ["uniprot", "go", "go_independent"]
 
 
+def known_models(models: list[str]) -> list[str]:
+    """Reject a ``--model`` value that gemgo does not support."""
+    for m in models:
+        if m not in MODELS:
+            raise typer.BadParameter(
+                f"unknown model {m} (supported: {', '.join(MODELS)})"
+            )
+    return models
+
+
 class NoAliasDumper(yaml.SafeDumper):
     """A YAML dumper that writes repeated objects in full instead of as anchors."""
 
@@ -86,7 +96,7 @@ def model_annotations(
 @app.command()
 def align(
     models: list[str] = typer.Option(
-        DEFAULT_MODELS, "--model", help="Models to align."
+        DEFAULT_MODELS, "--model", help="Models to align.", callback=known_models
     ),
     cache_dir: Path = CACHE_OPT,
     out_dir: Path = typer.Option(Path("out"), help="Output directory."),
@@ -149,6 +159,8 @@ def build_genefunctions(
     cache = Cache(cache_dir)
     go = GoGraph.load(cache) if labels else None
     doc = build_gene_function_set(cache, taxon, RheaIndex(cache), go)
+    if not doc["genes"]:
+        raise typer.BadParameter(f"UniProt has no entries for taxon {taxon}")
     write_document(doc, output)
     print(f"wrote {len(doc['genes'])} genes to {output}", file=sys.stderr)
 
@@ -167,7 +179,9 @@ def validate_genefunctions(
 
 @app.command("fetch")
 def fetch_inputs(
-    models: list[str] = typer.Option(list(MODELS), "--model", help="Models."),
+    models: list[str] = typer.Option(
+        list(MODELS), "--model", help="Models.", callback=known_models
+    ),
     cache_dir: Path = CACHE_OPT,
     refresh: bool = typer.Option(False, help="Re-download cached files."),
 ) -> None:
@@ -188,7 +202,9 @@ def fetch_inputs(
 
 @app.command()
 def compartments(
-    models: list[str] = typer.Option(list(MODELS), "--model", help="Models."),
+    models: list[str] = typer.Option(
+        list(MODELS), "--model", help="Models.", callback=known_models
+    ),
     genefunctions: list[Path] = typer.Option(
         ..., "--genefunctions", help="GeneFunctionSet files, one per organism."
     ),

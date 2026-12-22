@@ -83,8 +83,8 @@ From `src/gemgo/data/compartments.yaml` (see [Compartments](compartments.md)):
 3. **Map its compartments**: add the model's codes and boundaries to
    `data/compartments.yaml`, and check every GO id and label against go-basic
    (the test does this).
-4. **Make sure the organism's annotations join**. For the fallback builder,
-   add the taxon's UniProt query to `gemgo.fetch.UNIPROT`, with the UniProt
-   fields that carry the model's gene ids (ordered locus names, ORF names,
-   GeneID, FlyBase). Records from ai-gene-review must carry the same
-   prefixes in `gene_ids`.
+4. **Make sure the organism's annotations join**. The fallback builder reads
+   ordered locus names, ORF names and GeneIDs from UniProt. If the model uses
+   other gene ids (such as FlyBase), or needs only reviewed entries, add a
+   query for the taxon to `gemgo.fetch.UNIPROT`. Records from ai-gene-review
+   must carry the same prefixes in `gene_ids`.

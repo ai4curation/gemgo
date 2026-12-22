@@ -236,6 +236,8 @@ class UniProtQuery:
 
 
 _STANDARD = "accession,gene_oln,gene_primary,xref_geneid,ec,rhea"
+# For an organism that is not listed in UNIPROT.
+_DEFAULT = "accession,gene_oln,gene_orf,gene_primary,xref_geneid,ec,rhea"
 
 # The UniProt tables in the shared cache. Field lists differ by organism
 # because each was first fetched for one model's gene identifiers.
@@ -256,8 +258,12 @@ UNIPROT = {
 
 
 def fetch_uniprot(cache: Cache, taxon: int) -> Path:
-    """One organism's UniProt table, with the fields listed in :data:`UNIPROT`."""
-    q = UNIPROT[taxon]
+    """One organism's UniProt table.
+
+    The fields are those listed in :data:`UNIPROT`. Any other organism gets
+    ordered locus names, ORF names and NCBI gene ids.
+    """
+    q = UNIPROT.get(taxon) or UniProtQuery(taxon, _DEFAULT, f"uniprot_{taxon}.tsv")
     return cache.fetch(q.url(), q.filename)
 
 
