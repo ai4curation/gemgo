@@ -39,6 +39,7 @@ by filtering supports:
 | `go` | supports from `GOA` |
 | `go_independent` | `GOA` supports with `derived_from_uniprot: false` |
 | `gocam` | supports from `GOCAM` |
+| `aigr` | supports from `AIGR_REVIEW` (the review's kept terms and core functions) |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
 
 ## Modules
@@ -83,6 +84,9 @@ takes every `GeneFunction` whose `gene_ids` contains one of them:
 | iRP911 | `OLN:MexAM1_META<n>p<nnnn>` from `META<n>_<nnnn>` |
 | Recon3D | `NCBIGene:<entrez id>` (transcript suffix dropped) |
 | pomGEM | `ORF:<PomBase systematic id>` (UniProt ORF name) |
+
+Records may carry other prefixes too (`ENSEMBL:`, `SGD:`, `PomBase:`,
+`symbol:`); the models above do not join on them.
 | iDrosophila1 | `FlyBase:<current FBgn>` (secondary FBgns resolved with FlyBase) |
 
 A view's reactions are the union of the selected activities' Rhea reactions

@@ -511,6 +511,12 @@ class Reference(RheaIndex):
         entries; then an exact ChEBI name; then keeps the model's own id. The
         model's formula fills in a missing formula. ``last_resolution`` records
         which route was used.
+
+        When a name matches several ChEBI ids in different MetaNetX compounds
+        (GM1 as CHEBI:18216 and CHEBI:61048), the compound of the lowest ChEBI
+        id in string order is taken. The original script took the first in set
+        iteration order, which depends on ``PYTHONHASHSEED``, so its choice
+        varied from run to run.
         """
         hits = [self.chem[x] for x in xrefs if x in self.chem]
         mnxm = next((h for h in hits if self.informative(h)), None)
@@ -520,7 +526,7 @@ class Reference(RheaIndex):
             if chebis:
                 named = [
                     self.chem[f"chebi:{c.split(':')[1]}"]
-                    for c in chebis
+                    for c in sorted(chebis)
                     if f"chebi:{c.split(':')[1]}" in self.chem
                 ]
                 mnxm = named[0] if named else (hits[0] if hits else fallback_id)

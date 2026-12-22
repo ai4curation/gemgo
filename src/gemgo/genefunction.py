@@ -336,8 +336,16 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
         str(s.source) == "GOA" and not s.derived_from_uniprot for s in a.support or []
     ),
     "gocam": lambda a: "GOCAM" in _sources(a),
+    "aigr": lambda a: "AIGR_REVIEW" in _sources(a),
     "reconciled": lambda a: str(a.status) in ("ASSERTED", "NON_CORE"),
 }
+
+
+def reviewed(gene: GeneFunction) -> bool:
+    """Whether an AI Gene Review contributed to the record."""
+    supports = [s for a in gene.activities or [] for s in a.support or []]
+    supports += [s for loc in gene.locations or [] for s in loc.support or []]
+    return bool(gene.review) or any(str(s.source) == "AIGR_REVIEW" for s in supports)
 
 
 def view_activities(gene: GeneFunction, view: str) -> list[Activity]:
@@ -383,6 +391,9 @@ def annotations_from_set(
         reviews = sorted(r.review for r in recs if r.review)
         ann.review = reviews[0] if reviews else None
         for v in views:
+            if v == "aigr" and not any(reviewed(r) for r in recs):
+                # as with review files: only reviewed genes carry the source
+                continue
             acts = [a for r in recs for a in view_activities(r, v)]
             ann.rheas[v] = {rhea.norm_rhea(x) for a in acts for x in a.reactions or []}
             ann.ecs[v] = ec_full(

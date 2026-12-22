@@ -22,7 +22,7 @@ taxon: {id: "NCBITaxon:83333", label: Escherichia coli K-12}
 genes:
   - id: "UniProtKB:P00934"
     symbol: thrC
-    gene_ids: ["ORF:b0004"]
+    gene_ids: ["OLN:b0004"]
     activities:
       - reactions: ["RHEA:10840"]
         ec_numbers: ["4.2.3.1"]
