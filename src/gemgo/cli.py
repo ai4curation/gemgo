@@ -103,6 +103,8 @@ def align(
     ),
     reviews_dir: Path | None = typer.Option(
         None,
+        exists=True,
+        file_okay=False,
         help="An ai-gene-review genes/ folder; adds the aigr source from its reviews.",
     ),
     refresh: bool = typer.Option(
@@ -110,6 +112,11 @@ def align(
     ),
 ) -> None:
     """Align model reactions with annotated reactions, gene by gene."""
+    if reviews_dir is not None:
+        for m in models:
+            folder = reviews_dir / MODELS[m].genes_dir
+            if not folder.is_dir():
+                raise typer.BadParameter(f"no review folder {folder} for {m}")
     for v in views:
         if v not in VIEWS:
             raise typer.BadParameter(f"unknown source view {v}")
