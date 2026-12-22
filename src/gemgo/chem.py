@@ -458,6 +458,8 @@ class Reference(RheaIndex):
         self.mnx_chebi: MutableMapping[str, set[str]] = ChainMap({}, self._base_chebi)
         self._eq.clear()
         self._up.clear()
+        self.model_compounds: set[str] = set()
+        self._in_model: dict[str, list[str]] = {}
         self.mapping: Counter[str] = Counter()
         self.last_resolution = ""
 
@@ -540,6 +542,7 @@ class Reference(RheaIndex):
             self.formula[mnxm] = formula
             if self.last_resolution in ("xref_without_structure", "model_only"):
                 self.last_resolution += "_with_formula"
+        self.model_compounds.add(mnxm)
         return mnxm
 
     def add_chebi(self, mnxm: str, chebis: Iterable[str]) -> None:
@@ -578,6 +581,16 @@ class Reference(RheaIndex):
             self._up[m] = frozenset(seen)
         return self._up[m]
 
+    def form(self, a: str, b: str) -> str | None:
+        """SAME or ISOMER if two compounds are forms of one another, else None."""
+        if a == b:
+            return "SAME"
+        if b in self.isom_related.get(a, ()) or (
+            self.equivalents(a) & self.equivalents(b)
+        ):
+            return "ISOMER"
+        return None
+
     def relation(self, a: str, b: str) -> str | None:
         """How two MetaNetX compounds relate.
 
@@ -588,12 +601,8 @@ class Reference(RheaIndex):
         representations), UNRESOLVED (neither has a formula or ChEBI link:
         generic proteins and polymers), or None.
         """
-        if a == b:
-            return "SAME"
-        if b in self.isom_related.get(a, ()) or (
-            self.equivalents(a) & self.equivalents(b)
-        ):
-            return "ISOMER"
+        if form := self.form(a, b):
+            return form
         if (self.equivalents(b) & self.ancestors(a)) or (
             self.equivalents(a) & self.ancestors(b)
         ):
@@ -610,22 +619,43 @@ class Reference(RheaIndex):
             return "UNRESOLVED"
         return None
 
+    def told_apart(self, x: str, y: str) -> bool:
+        """Whether the current model has Rhea's compound ``y`` besides its own ``x``.
+
+        A model with both glucose 6-phosphate and mannose 6-phosphate does not
+        mean one by the other, although their formulas agree. ``x`` needs a
+        ChEBI id: without one it may be ``y`` itself, under an entry that
+        MetaNetX could not identify.
+        """
+        if not self.mnx_chebi.get(x):
+            return False
+        if y not in self._in_model:
+            self._in_model[y] = [z for z in self.model_compounds if self.form(z, y)]
+        return any(not self.form(z, x) for z in self._in_model[y])
+
     def chem_match(self, a: Signature, b: Signature) -> str | None:
-        """Compare two reactions compound by compound, in either direction.
+        """Compare a model reaction ``a`` with a Rhea reaction ``b``, compound by
+        compound and in either direction.
 
         CHEMICAL if every compound pairs as SAME or ISOMER; CHEMICAL_CLASS if
         some pair only through a ChEBI class; CHEMICAL_LOOSE if some pair only by
         formula or as unresolved generics, provided at least one non-currency
-        compound pairs as SAME, ISOMER or CLASS. None otherwise.
+        compound pairs as SAME, ISOMER or CLASS. None otherwise. Compounds do
+        not pair by formula if the model tells them apart (:meth:`told_apart`).
         """
         if not (a.complete and b.complete):
             return None
+
+        def relation(x: str, y: str) -> str | None:
+            rel = self.relation(x, y)
+            return None if rel == "FORMULA" and self.told_apart(x, y) else rel
+
         best = None
         for bl, br in ((b.left, b.right), (b.right, b.left)):
             parts = [
-                pair_sides(a.left, bl, self.relation),
-                pair_sides(a.right, br, self.relation),
-                pair_sides(a.transported, b.transported, self.relation),
+                pair_sides(a.left, bl, relation),
+                pair_sides(a.right, br, relation),
+                pair_sides(a.transported, b.transported, relation),
             ]
             if any(p is None for p in parts):
                 continue
