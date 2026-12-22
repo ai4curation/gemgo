@@ -114,9 +114,9 @@ UniProt and GOA downloads than the fallback records.
 | iDrosophila1 | 2385/2388 | experimental | 339 | 318 | 42 | 1686 | 150 |
 
 All-evidence numbers are close to the fallback ones. The experimental
-variant changes most for iMM904 (MODEL_LOCATION_UNSUPPORTED 208 to 102), as
-UniProt's experimentally supported cytosol statements restore support for
-cytosolic model reactions.
+variant changes most for iMM904 (MODEL_LOCATION_UNSUPPORTED 208 to 102): the
+exports carry more experimentally supported locations (UniProt `ECO:0000269`
+statements among them); which source restores each gene was not broken down.
 
 Known cases come out the same, with one change: GPD2's experimental locations
 now include cytosol as well as mitochondrion, so it is ANNOTATED_LOCATION_ABSENT
