@@ -80,6 +80,10 @@ def test_round_trip_and_views(
     assert a.accessions == ["P00934"]
     assert a.rheas["uniprot"] == {"10840"}
     assert a.uniprot_ec == {"4.2.3.1"}
+    # UniProt's EC numbers are read whichever views are selected
+    go_only = annotations_from_set(gfs, {"b0004": ["OLN:b0004"]}, ["go"], rhea)
+    assert go_only["b0004"].uniprot_ec == {"4.2.3.1"}
+    assert set(go_only["b0004"].rheas) == {"go"}
     assert a.rheas["go"] == {"10840", "20000"}
     # GO:0004795 rests only on GO_REF:0000003 (EC2GO), derived from UniProt.
     assert a.rheas["go_independent"] == {"20000"}
