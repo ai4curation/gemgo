@@ -695,6 +695,7 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
         if own:
             ref.last_resolution = "model_mnx"
             mnxm = own
+            ref.model_compounds.add(mnxm)
             if formula and mnxm not in ref.formula:
                 ref.formula[mnxm] = formula
         else:

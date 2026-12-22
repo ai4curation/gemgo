@@ -104,6 +104,13 @@ compound pairs as SAME, ISOMER or CLASS, or the two sides of the model
 reaction differ in formula (so that an isomerase A = B cannot match any
 C = D).
 
+FORMULA is meant for two forms of one compound. It is therefore not used when
+the model has Rhea's compound as well, as another compound. iML1515 has
+glucose 6-phosphate and mannose 6-phosphate, so its phosphoglucose isomerase
+does not match mannose 6-phosphate isomerase, although the two reactions share
+fructose 6-phosphate and all three formulas are the same. This needs a ChEBI
+id for the model's own compound.
+
 ## One-to-one side pairing
 
 The two sides of a reaction must pair compound for compound
