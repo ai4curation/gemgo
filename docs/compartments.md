@@ -77,12 +77,30 @@ as MODEL_LOCATION_UNSUPPORTED; the summary counts these genes separately as
 
 ## The experimental variant
 
-Every result is given twice. `all_evidence` uses every location;
-`experimental` keeps only locations with an experimental support (GO codes
+Every result is given twice. `all_evidence` uses every location.
+`experimental` keeps only locations with an experimental support: GO codes
 EXP, IDA, IPI, IMP, IGI, IEP and the high-throughput HTP, HDA, HMP, HGI, HEP,
-and UniProt's ECO:0000269). An activity's `occurs_in` counts under the
-experimental variant when the activity has an experimental support.
-COLOCALIZES_WITH locations are never used.
+plus their ECO equivalents (`gemgo.genefunction.EXPERIMENTAL_CODES` and
+`HIGH_THROUGHPUT_CODES`). An activity's `occurs_in` counts with the
+activity's supports. COLOCALIZES_WITH locations are never used.
+
+## What the summary breaks down
+
+For each variant the summary also gives:
+
+- **coverage**: model genes with at least one informative location, and
+  their share of all model genes;
+- **ANNOTATED_LOCATION_ABSENT by cause**: whether the model lacks the
+  compartment altogether (`compartment_not_in_model`), or has it but not for
+  this gene. In the second case the location's evidence decides the cause:
+  `low_throughput`, `non_experimental` or `high_throughput_only`. Only
+  `low_throughput` is a strong candidate omission;
+- **MODEL_LOCATION_UNSUPPORTED by kind**: `default_only`, when the gene's
+  only unsupported reactions are in the cytosolic code `c`, or `specific`,
+  when one is in another compartment;
+- **the strongest specific cases**: the ten specific-kind genes with the
+  most low-throughput experimental location evidence, with their unsupported
+  reactions and annotated locations.
 
 ## Caveats
 
@@ -106,8 +124,8 @@ COLOCALIZES_WITH locations are never used.
 
 ## Results for six models
 
-From fallback records (`gemgo build-genefunctions`) for the six models, all
-evidence:
+From fallback records (`gemgo build-genefunctions`, run of 2026-12-21) for
+the six models, all evidence:
 
 | model | CONSISTENT | MODEL_LOCATION_UNSUPPORTED | ANNOTATED_LOCATION_ABSENT | NO_INFORMATIVE_LOCATION |
 |---|---|---|---|---|
