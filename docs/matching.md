@@ -111,6 +111,13 @@ does not match mannose 6-phosphate isomerase, although the two reactions share
 fructose 6-phosphate and all three formulas are the same. This needs a ChEBI
 id for the model's own compound.
 
+Some models carry two forms of one compound that MetaNetX does not link:
+pomGEM has both the open-chain (keto) and the furanose form of fructose
+6-phosphate. Those forms are listed in `data/same_compound.yaml` and are not
+told apart, so pomGEM's glucose-6-phosphate isomerase, transaldolase and
+transketolase keep their Rhea match. Add a group there only with evidence
+that the ids are one compound.
+
 ## One-to-one side pairing
 
 The two sides of a reaction must pair compound for compound

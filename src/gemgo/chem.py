@@ -18,8 +18,12 @@ import re
 from collections import ChainMap, Counter, defaultdict
 from collections.abc import Callable, Iterable, MutableMapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib import resources
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from gemgo import fetch
 from gemgo.fetch import Cache
@@ -148,6 +152,24 @@ def neutral_formula(formula: str, charge: str) -> str | None:
     return "".join(
         f"{el}{counts[el] if counts[el] != 1 else ''}" for el in order if counts[el] > 0
     )
+
+
+@lru_cache(maxsize=1)
+def same_compound() -> dict[str, frozenset[str]]:
+    """Curated forms of one compound that MetaNetX does not link, by compound.
+
+    From ``data/same_compound.yaml``.
+
+    >>> "MNXM1107898" in same_compound()["MNXM89629"]
+    True
+    """
+    text = resources.files("gemgo").joinpath("data/same_compound.yaml").read_text()
+    out: dict[str, frozenset[str]] = {}
+    for group in yaml.safe_load(text)["groups"]:
+        members = frozenset(group["compounds"])
+        for m in members:
+            out[m] = members
+    return out
 
 
 def closure_both_ways(parents: dict[str, set[str]]) -> dict[str, set[str]]:
@@ -637,13 +659,15 @@ class Reference(RheaIndex):
         A model with both glucose 6-phosphate and mannose 6-phosphate does not
         mean one by the other, although their formulas agree. ``x`` needs a
         ChEBI id: without one it may be ``y`` itself, under an entry that
-        MetaNetX could not identify.
+        MetaNetX could not identify. Curated forms of one compound
+        (:func:`same_compound`) are not told apart.
         """
         if not self.mnx_chebi.get(x):
             return False
         if y not in self._in_model:
             self._in_model[y] = [z for z in self.model_compounds if self.form(z, y)]
-        return any(not self.form(z, x) for z in self._in_model[y])
+        same = same_compound().get(x, frozenset())
+        return any(not self.form(z, x) and z not in same for z in self._in_model[y])
 
     def chem_match(self, a: Signature, b: Signature) -> str | None:
         """Compare a model reaction ``a`` with a Rhea reaction ``b``, compound by

@@ -40,3 +40,27 @@ def test_isomerases_that_share_a_compound(
         ref.resolve_compound([f"bigg.metabolite:{m}"], "", None, m)
     match = ref.chem_match(isomerase("G6P", "F6P"), isomerase("M6P", "F6P"))
     assert match == expected
+
+
+def test_curated_forms_of_one_compound_are_not_told_apart(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """pomGEM carries both keto and furanose fructose 6-phosphate; its PGI
+    (G6P = keto F6P) still matches Rhea's G6P = beta-D-fructofuranose 6-P."""
+    names = ["G6P", "F6Pketo", "F6Pring"]
+    monkeypatch.setattr(
+        "gemgo.chem.same_compound",
+        lambda: {"F6Pketo": frozenset(names[1:]), "F6Pring": frozenset(names[1:])},
+    )
+    ref = Reference.__new__(Reference)
+    ref._base_chem = {f"bigg.metabolite:{m}": m for m in names}
+    ref._base_formula = dict.fromkeys(names, "C6H13O9P")
+    ref._base_chebi = {m: {f"CHEBI:{i}"} for i, m in enumerate(names)}
+    ref.chebi_parents = ref.chebi_lateral = ref.isom_related = {}
+    ref._eq, ref._up = {}, {}
+    ref.currency = set()
+    ref.start_model()
+    for m in names:
+        ref.resolve_compound([f"bigg.metabolite:{m}"], "", None, m)
+    match = ref.chem_match(isomerase("G6P", "F6Pketo"), isomerase("G6P", "F6Pring"))
+    assert match == "CHEMICAL_LOOSE"

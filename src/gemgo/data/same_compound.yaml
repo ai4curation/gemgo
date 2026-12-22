@@ -1,0 +1,15 @@
+# Forms of one compound that MetaNetX 4.5 does not link (no chem_isom entry,
+# no shared ChEBI id, no ChEBI is_a path between them). They are used only by
+# Reference.told_apart: a model that carries both forms of a compound is not
+# telling two compounds apart, so a FORMULA pairing between them still counts.
+# Each group lists MetaNetX ids with the evidence that they are one compound.
+groups:
+  - compounds: [MNXM89629, MNXM1107898]
+    name: D-fructose 6-phosphate
+    forms: >-
+      MNXM89629 is the open-chain form (CHEBI:57579 keto-D-fructose
+      6-phosphate); MNXM1107898 is the ring form (CHEBI:57634
+      6-O-phosphonato-beta-D-fructofuranose). Models derived from Yeast8
+      (pomGEM) carry both, and without this group their glucose-6-phosphate
+      isomerase, transaldolase and transketolase reactions lose their Rhea
+      match.
