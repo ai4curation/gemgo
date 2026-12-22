@@ -41,7 +41,7 @@ What goes into the cache:
 | ChEBI | `chebi_core.obo.gz`, `chebi_names.tsv.gz` |
 | GO | `go-basic.obo` |
 | models | `iML1515.json`, `iMM904.json`, `Recon3D.json` (BiGG), `irp911_xlsx/S2.xlsx` and `S3.xlsx` (Peyraud et al. 2011 supplements), `pomgem_zenodo_6513463/` (pomGEM SBML from Zenodo, checked by MD5), `fly/idrosophila1_72bcc45/` (iDrosophila1 at a pinned commit) |
-| annotations | `uniprot_<taxon>*.tsv` from the UniProt REST stream; `goa_<taxon>_mf.tsv` and `goa_<taxon>_cc.tsv` from QuickGO |
+| annotations | `uniprot_<taxon>*.tsv` from the UniProt REST stream; `goa_<taxon>_mf_with.tsv` and `goa_<taxon>_cc.tsv` from QuickGO |
 | FlyBase | `fly/flybase_2026_04/` (gene ids and FlyBase's UniProt table) |
 
 The whole cache for the six models is about 1 GB on disk.
@@ -55,7 +55,7 @@ chebi_core.obo.gz	https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_core.
 chebi_names.tsv.gz	https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/names.tsv.gz
 go-basic.obo	https://purl.obolibrary.org/obo/go/go-basic.obo
 goa_83333_cc.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=cellular_component&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CgoEvidence%2Creference%2CassignedBy&downloadLimit=2000000
-goa_83333_mf.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=molecular_function&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CevidenceCode%2Creference&downloadLimit=2000000
+goa_83333_mf_with.tsv	https://www.ebi.ac.uk/QuickGO/services/annotation/downloadSearch?taxonId=83333&taxonUsage=exact&aspect=molecular_function&geneProductType=protein&selectedFields=geneProductId%2Csymbol%2Cqualifier%2CgoId%2CevidenceCode%2Creference%2CwithFrom&downloadLimit=2000000
 iML1515.json	http://bigg.ucsd.edu/static/models/iML1515.json
 mnx45_chem_isom.tsv	https://www.metanetx.org/ftp/4.5/chem_isom.tsv
 mnx45_chem_prop_slim.tsv	https://www.metanetx.org/ftp/4.5/chem_prop.tsv

@@ -261,12 +261,15 @@ def fetch_uniprot(cache: Cache, taxon: int) -> Path:
     return cache.fetch(q.url(), q.filename)
 
 
-MF_FIELDS = "geneProductId,symbol,qualifier,goId,evidenceCode,reference"
+# The with/from column tells which merged electronic annotations rest on
+# UniProt's own EC and Rhea data. Tables cached before gemgo read it
+# (``goa_<taxon>_mf.tsv``) lack it, hence the names below.
+MF_FIELDS = "geneProductId,symbol,qualifier,goId,evidenceCode,reference,withFrom"
 EVIDENCE_FIELDS = "geneProductId,symbol,qualifier,goId,goEvidence,reference,assignedBy"
 
-# Molecular-function GOA tables in the shared cache, where they differ from
-# ``goa_<taxon>_mf.tsv`` with MF_FIELDS.
-GOA_MF = {7227: ("goa_7227_molecular_function_evidence.tsv", EVIDENCE_FIELDS)}
+# Molecular-function GOA tables that differ from ``goa_<taxon>_mf_with.tsv``
+# with MF_FIELDS.
+GOA_MF = {7227: ("goa_7227_mf_evidence_with.tsv", f"{EVIDENCE_FIELDS},withFrom")}
 
 
 def quickgo_url(taxon: int, aspect: str, fields: str) -> str:
@@ -291,12 +294,13 @@ def quickgo_url(taxon: int, aspect: str, fields: str) -> str:
 def fetch_goa(cache: Cache, taxon: int, aspect: str = "molecular_function") -> Path:
     """GOA annotations of one aspect from QuickGO.
 
-    Molecular function uses the tables already in the cache; cellular component
-    is fetched with the GO evidence code column, so that locations can be
-    restricted to experimental evidence.
+    Molecular function is fetched with the with/from column, so that rows
+    derived from UniProt can be told apart; cellular component with the GO
+    evidence code column, so that locations can be restricted to experimental
+    evidence.
     """
     if aspect == "molecular_function":
-        name, fields = GOA_MF.get(taxon, (f"goa_{taxon}_mf.tsv", MF_FIELDS))
+        name, fields = GOA_MF.get(taxon, (f"goa_{taxon}_mf_with.tsv", MF_FIELDS))
     elif aspect == "cellular_component":
         name, fields = f"goa_{taxon}_cc.tsv", EVIDENCE_FIELDS
     else:
