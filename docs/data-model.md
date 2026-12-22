@@ -143,7 +143,8 @@ EC-string comparison that `gemgo align` reports as `ec_category`.
 - `ASSERTED`: supported and kept as a core function or location.
 - `NON_CORE`: supported but peripheral.
 - `OVER_ANNOTATED`: real in some sense, but judged an over-annotation.
-- `REMOVED`: judged wrong by a review; kept for transparency.
+- `REMOVED`: judged wrong by a review; kept for transparency. The
+  compartment comparison leaves these out.
 - `UNREVIEWED`: no review has judged it. Everything in a fallback file is
   `UNREVIEWED`, so its `reconciled` view is empty.
 
