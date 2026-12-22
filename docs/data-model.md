@@ -115,7 +115,7 @@ complete EC numbers.
 | `go` | supports from `GOA` |
 | `go_independent` | `GOA` supports with `derived_from_uniprot: false` (drops GO_REF:0000003 EC2GO and GO_REF:0000116 Rhea2GO rows) |
 | `gocam` | supports from `GOCAM` |
-| `aigr` | supports from `AIGR_REVIEW`; only genes a review contributed to |
+| `aigr` | supports from `AIGR_REVIEW`, without the statements the review rejects (status `REMOVED` or `OVER_ANNOTATED`, or a `review_action` such as `REMOVE`); only genes a review contributed to |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
 
 For thrC the `uniprot`, `go` and `go_independent` views all give

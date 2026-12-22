@@ -13,6 +13,7 @@ from gemgo.genefunction import (
     annotations_from_set,
     build_gene,
     load_gene_function_set,
+    review_terms,
     write_document,
 )
 
@@ -85,6 +86,54 @@ def test_round_trip_and_views(
     assert a.rheas["go_independent"] == {"20000"}
     assert a.rheas["reconciled"] == set()
     assert ann["x"].accessions == []
+
+
+def aigr_view(tmp_path: Path, rhea: RheaIndex, status: str, action: str | None) -> set:
+    """The ``aigr`` reactions of a gene with one reviewed activity."""
+    support = {"source": "AIGR_REVIEW", **({"review_action": action} if action else {})}
+    activity = {"reactions": ["RHEA:10840"], "status": status, "support": [support]}
+    gene = {"id": "UniProtKB:X", "gene_ids": ["OLN:x"], "activities": [activity]}
+    path = tmp_path / "gfs.json"
+    write_document({"taxon": {"id": "NCBITaxon:1"}, "genes": [gene]}, path)
+    gfs = load_gene_function_set(path)
+    return annotations_from_set(gfs, {"x": ["OLN:x"]}, ["aigr"], rhea)["x"].rheas[
+        "aigr"
+    ]
+
+
+@pytest.mark.parametrize(
+    "action,status",
+    [
+        ("ACCEPT", "ASSERTED"),
+        ("KEEP_AS_NON_CORE", "NON_CORE"),
+        ("NEW", "ASSERTED"),
+        ("REMOVE", "REMOVED"),
+        ("REMOVE", "UNREVIEWED"),
+        ("PENDING", "UNREVIEWED"),
+    ],
+)
+def test_aigr_view_agrees_with_review_files(
+    tmp_path: Path, rhea: RheaIndex, action: str, status: str
+) -> None:
+    """A record and a review file with the same judgement give the same reactions."""
+    row = {"term": {"id": "GO:0004795"}, "review": {"action": action}}
+    from_file = rhea.go_reactions(review_terms({"existing_annotations": [row]}))
+    assert aigr_view(tmp_path, rhea, status, action) == from_file
+
+
+@pytest.mark.parametrize(
+    "action,status,kept",
+    [
+        (None, "ASSERTED", True),  # a core function
+        (None, "OVER_ANNOTATED", False),
+        ("MODIFY", "ASSERTED", True),  # the replacement
+        ("MODIFY", "REMOVED", False),  # the term it replaces
+    ],
+)
+def test_aigr_view_reads_the_status(
+    tmp_path: Path, rhea: RheaIndex, action: str | None, status: str, kept: bool
+) -> None:
+    assert bool(aigr_view(tmp_path, rhea, status, action)) == kept
 
 
 def test_reviewed_flag_and_colocalization(

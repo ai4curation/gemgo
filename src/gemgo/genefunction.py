@@ -252,7 +252,9 @@ def annotations_from_tables(
 # ---------------------------------------------------------------------------
 # AI Gene Review assessments
 
-KEPT_ACTIONS = {"ACCEPT", "KEEP_AS_NON_CORE", "TOO_GENERAL"}
+# Review actions that keep a term, and statuses that reject a statement.
+KEPT_ACTIONS = {"ACCEPT", "KEEP_AS_NON_CORE", "TOO_GENERAL", "NEW"}
+REJECTED_STATUSES = {"REMOVED", "OVER_ANNOTATED"}
 
 
 def review_terms(doc: dict[str, Any]) -> set[str]:
@@ -280,7 +282,7 @@ def review_terms(doc: dict[str, Any]) -> set[str]:
         rev = row.get("review") or {}
         action = rev.get("action")
         tid = (row.get("term") or {}).get("id")
-        if action in KEPT_ACTIONS or action == "NEW":
+        if action in KEPT_ACTIONS:
             if tid:
                 terms.add(tid)
         elif action == "MODIFY":
@@ -352,6 +354,23 @@ def _sources(act: Activity) -> set[str]:
     return {str(s.source) for s in act.support or []}
 
 
+def review_keeps(act: Activity) -> bool:
+    """Whether a review asserts the activity.
+
+    This is :func:`review_terms` for a record: an activity with a rejected
+    status is out, and so is one whose review action is not a kept one. A
+    review support without an action is a core function. MODIFY marks both a
+    replaced term and its replacement, which only the status tells apart.
+    """
+    if str(act.status) in REJECTED_STATUSES:
+        return False
+    return any(
+        str(s.source) == "AIGR_REVIEW"
+        and (s.review_action is None or s.review_action in {*KEPT_ACTIONS, "MODIFY"})
+        for s in act.support or []
+    )
+
+
 VIEWS: dict[str, Callable[[Activity], bool]] = {
     "uniprot": lambda a: "UNIPROT_CATALYTIC_ACTIVITY" in _sources(a),
     "go": lambda a: "GOA" in _sources(a),
@@ -359,7 +378,7 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
         str(s.source) == "GOA" and not s.derived_from_uniprot for s in a.support or []
     ),
     "gocam": lambda a: "GOCAM" in _sources(a),
-    "aigr": lambda a: "AIGR_REVIEW" in _sources(a),
+    "aigr": review_keeps,
     "reconciled": lambda a: str(a.status) in ("ASSERTED", "NON_CORE"),
 }
 
