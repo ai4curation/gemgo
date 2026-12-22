@@ -180,10 +180,19 @@ YPL188W:
     annotated:
     - GO:0005739
     - GO:0005759
+    evidence:
+      GO:0005739:
+      - HDA
+      GO:0005759:
+      - EXP
+      - IBA
+      - IDA
+      - IEA
     unsupported_compartments:
     - c
     unsupported_reactions:
     - NADK
+    unsupported_kind: default_only
   experimental:
     category: MODEL_LOCATION_UNSUPPORTED
     ...
