@@ -275,13 +275,34 @@ models:
         MODEL_LOCATION_UNSUPPORTED: 4
         ANNOTATED_LOCATION_ABSENT: 17
         NO_INFORMATIVE_LOCATION: 238
+      coverage:
+        genes_with_informative_location: 1277
+        share_of_model_genes: 0.842
       unsupported_and_absent: 4
+      annotated_location_absent_by_cause:
+        low_throughput: 5
+        non_experimental: 12
+        high_throughput_only: 0
+        compartment_not_in_model: 0
+      absent_locations_by_cause:
+        low_throughput:
+          GO:0030288 outer membrane-bounded periplasmic space: 1
+          ...
+        non_experimental:
+          GO:0009276 Gram-negative-bacterium-type cell wall: 6
+          GO:0030288 outer membrane-bounded periplasmic space: 3
+          ...
+        high_throughput_only: {}
+        compartment_not_in_model: {}
+      model_location_unsupported_by_kind:
+        default_only: 2
+        specific: 2
       genes_by_unsupported_compartment:
         p: 2
         c: 2
-      genes_by_absent_location:
-        GO:0009276 Gram-negative-bacterium-type cell wall: 7
-        GO:0030288 outer membrane-bounded periplasmic space: 5
+      strongest_specific_unsupported:
+      - gene: b3336
+        symbol: bfr
         ...
     experimental:
       categories:
@@ -304,10 +325,16 @@ b0004:
     category: CONSISTENT
     annotated:
     - GO:0005829
+    evidence:
+      GO:0005829:
+      - IDA
   experimental:
     category: CONSISTENT
     annotated:
     - GO:0005829
+    evidence:
+      GO:0005829:
+      - IDA
 ```
 
 Only four genes disagree. One is galM, whose model reaction GALM2pp is in the
@@ -322,14 +349,24 @@ b0756:
     category: MODEL_LOCATION_UNSUPPORTED
     annotated:
     - GO:0005737
+    evidence:
+      GO:0005737:
+      - IBA
+      - IDA
+      - IEA
     unsupported_compartments:
     - p
     unsupported_reactions:
     - GALM2pp
+    unsupported_kind: specific
     absent_locations:
-    - GO:0005737
+      GO:0005737: low_throughput
   ...
 ```
 
-The [compartments page](compartments.md) explains the categories and the
-results for all six models.
+`evidence` lists the codes behind each annotated location. galM is annotated
+to the cytoplasm with IDA, a low-throughput experimental code, so the cause
+under `absent_locations` is `low_throughput`, the strongest of the four.
+
+The [compartments page](compartments.md) explains the categories, the causes
+and kinds, and the results for all six models.
