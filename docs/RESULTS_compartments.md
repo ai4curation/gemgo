@@ -50,8 +50,8 @@ MODEL_LOCATION_UNSUPPORTED.
   experimental organelle annotation remains. Absence of
   experimental cytosol evidence is not evidence against cytosol; read this
   variant for its organelle disagreements.
-- **iRP911 has no experimental cellular component annotation** at all, so
-  every gene is NO_INFORMATIVE_LOCATION in that variant.
+- **No iRP911 gene has an experimental informative location**, so every
+  gene is NO_INFORMATIVE_LOCATION in that variant.
 - In the bacteria the cytosolic code maps to cytoplasm, so soluble enzyme
   complexes (acetolactate synthase complex, oxoglutarate dehydrogenase
   complex) count as cytoplasmic. A first run that mapped `c` to cytosol had

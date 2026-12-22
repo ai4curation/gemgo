@@ -65,7 +65,11 @@ def gpr_genes(node: ast.AST | None) -> set[str]:
     """Every gene named in a parsed rule."""
     if node is None:
         return set()
-    return {n.value for n in ast.walk(node) if isinstance(n, ast.Constant)}
+    return {
+        n.value
+        for n in ast.walk(node)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str)
+    }
 
 
 def complex_partners(node: ast.AST | None, gene: str) -> set[str]:

@@ -1,7 +1,7 @@
 default:
     @just --list
 
-test: pytest doctest lint
+test: pytest doctest lint mypy
 
 pytest:
     uv run pytest tests
@@ -28,3 +28,6 @@ validate-schema:
 # Regenerate the pydantic data model from the LinkML schema.
 gen-python:
     uv run gen-pydantic --extra-fields forbid --meta None src/gemgo/schema/gene_function.yaml > src/gemgo/datamodel/gene_function.py
+
+mypy:
+    uv run mypy src/gemgo --ignore-missing-imports

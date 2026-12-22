@@ -16,7 +16,7 @@ import csv
 import gzip
 import re
 from collections import ChainMap, Counter, defaultdict
-from collections.abc import Callable, Iterable, MutableMapping
+from collections.abc import Callable, Iterable, MutableMapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -189,8 +189,8 @@ class Signature:
 
 
 def make_signature(
-    left: list[tuple[str | None, str]],
-    right: list[tuple[str | None, str]],
+    left: Sequence[tuple[str | None, str]],
+    right: Sequence[tuple[str | None, str]],
     ignored: set[str],
 ) -> Signature:
     """Build a compartment-free signature from mapped (compound, compartment) pairs.
@@ -201,7 +201,7 @@ def make_signature(
     >>> sorted(s.transported), sorted(s.left), sorted(s.right)
     (['A'], ['ATP'], ['ADP'])
     """
-    complete = all(c is not None for c, _ in left + right)
+    complete = all(c is not None for c, _ in [*left, *right])
     lc = {c: comp for c, comp in left if c and c not in ignored}
     rc = {c: comp for c, comp in right if c and c not in ignored}
     transported = frozenset(c for c in lc if c in rc and lc[c] != rc[c])
