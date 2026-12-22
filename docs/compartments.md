@@ -112,11 +112,12 @@ For each variant the summary also gives:
   there; a gene annotated only to cytoplasm and membrane is
   NO_INFORMATIVE_LOCATION, not CONSISTENT.
 - **Granularity.** Models have a handful of compartments; GO has hundreds.
-  Annotations to places no model has (nucleus in iML1515, exosomes,
-  lipid droplets in most models) show up as ANNOTATED_LOCATION_ABSENT. This
-  category mostly measures how much more widely a protein is seen than the
-  model places it. In iMM904, 105 of the nucleus rows behind its most common
-  absent term are HDA (high-throughput localisation) against 38 IDA.
+  Annotations to places a model lacks (lipid droplet in iMM904, endosome in
+  Recon3D) show up as ANNOTATED_LOCATION_ABSENT, with the cause
+  `compartment_not_in_model`. The category mostly measures how much more
+  widely a protein is seen than the model places it. In iMM904, 105 of the
+  nucleus rows behind its most common absent term are HDA (high-throughput
+  localisation) against 38 IDA.
 - **Missing experimental cytosol.** Cytosolic locations often rest on IEA or
   ISS rows only, so the experimental variant can leave a cytosolic model
   reaction unsupported without any evidence against the cytosol. Read that

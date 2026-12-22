@@ -19,6 +19,21 @@ def test_help(command: str) -> None:
     assert result.exit_code == 0, result.output
 
 
+@pytest.mark.parametrize("command", ["align", "compartments"])
+def test_missing_organism_is_reported_first(
+    command: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Before the reference data are loaded and before the first model is written."""
+    for name in ("Reference", "GoGraph"):
+        monkeypatch.setattr(f"gemgo.cli.{name}", None)  # not reached
+    path = tmp_path / "ecoli.json"
+    write_document({"taxon": {"id": "NCBITaxon:83333"}, "genes": []}, path)
+    models = [x for m in ("iML1515", "iMM904", "Recon3D") for x in ("--model", m)]
+    result = runner.invoke(app, [command, *models, "--genefunctions", str(path)])
+    assert result.exit_code == 2
+    assert "NCBITaxon:559292" in result.output and "NCBITaxon:9606" in result.output
+
+
 def test_validate_genefunctions(tmp_path: Path) -> None:
     good = tmp_path / "good.json"
     write_document({"taxon": {"id": "NCBITaxon:1"}, "genes": [{"id": "X"}]}, good)

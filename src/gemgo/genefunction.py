@@ -40,8 +40,14 @@ from gemgo.datamodel.gene_function import Activity, GeneFunction, GeneFunctionSe
 from gemgo.fetch import Cache
 from gemgo.go import GoGraph
 
-# GO_REF ids for GO annotations derived from UniProt's own EC/Rhea annotations.
-DERIVED_GO_REFS = {"GO_REF:0000003", "GO_REF:0000116"}
+# GO_REF ids for GO annotations derived from UniProt's own annotations
+# (EC, keywords, subcellular locations, Rhea).
+DERIVED_GO_REFS = {
+    "GO_REF:0000003",
+    "GO_REF:0000043",
+    "GO_REF:0000044",
+    "GO_REF:0000116",
+}
 # High-throughput experimental evidence: GO codes and their ECO equivalents
 # ("... used in manual assertion"; ids and labels checked in OLS).
 HIGH_THROUGHPUT_CODES = {
@@ -117,16 +123,21 @@ def uniprot_gene_ids(row: dict[str, str]) -> list[str]:
     >>> uniprot_gene_ids({"Gene Names (ordered locus)": "b4599 JW1527.1",
     ...                   "GeneID": "45138670;5061497;"})
     ['OLN:b4599', 'OLN:JW1527.1', 'NCBIGene:45138670', 'NCBIGene:5061497']
+    >>> uniprot_gene_ids({"Gene Names (ordered locus)": "YPR080W; YBR118W"})
+    ['OLN:YPR080W', 'OLN:YBR118W']
     >>> uniprot_gene_ids({"Gene Names (ORF)": "SPAC1F5.04c; SPAC1F5.05"})
     ['ORF:SPAC1F5.04c', 'ORF:SPAC1F5.05']
     >>> uniprot_gene_ids({"FlyBase": "FBgn0260987;"})
     ['FlyBase:FBgn0260987']
     """
     out = []
-    if "Gene Names (ordered locus)" in row:
-        out += [f"OLN:{k}" for k in row["Gene Names (ordered locus)"].split()]
-    if "Gene Names (ORF)" in row:
-        out += [f"ORF:{k}" for k in row["Gene Names (ORF)"].replace(";", " ").split()]
+    # an entry for several genes separates their names with "; "
+    for column, prefix in (
+        ("Gene Names (ordered locus)", "OLN"),
+        ("Gene Names (ORF)", "ORF"),
+    ):
+        names = row.get(column, "").replace(";", " ").split()
+        out += [f"{prefix}:{k}" for k in names]
     if "GeneID" in row:
         out += [f"NCBIGene:{g}" for g in row["GeneID"].split(";") if g]
     if "FlyBase" in row:

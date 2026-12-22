@@ -113,7 +113,7 @@ complete EC numbers.
 |---|---|
 | `uniprot` | supports from `UNIPROT_CATALYTIC_ACTIVITY` |
 | `go` | supports from `GOA` |
-| `go_independent` | `GOA` supports with `derived_from_uniprot: false` (drops GO_REF:0000003 EC2GO and GO_REF:0000116 Rhea2GO rows) |
+| `go_independent` | `GOA` supports with `derived_from_uniprot: false` (drops rows derived from UniProt: GO_REF:0000003 EC2GO, GO_REF:0000116 Rhea2GO, GO_REF:0000043 keywords, GO_REF:0000044 subcellular locations) |
 | `gocam` | supports from `GOCAM` |
 | `aigr` | supports from `AIGR_REVIEW`; only genes a review contributed to |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
