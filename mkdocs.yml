@@ -1,0 +1,59 @@
+site_name: gemgo
+site_description: Compare genome-scale metabolic models with curated gene function
+repo_url: https://github.com/ai4curation/gemgo
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Tutorial: tutorial.md
+  - Concepts:
+      - Data model: data-model.md
+      - Reaction matching: matching.md
+      - Compartments: compartments.md
+      - Models: models.md
+      - COBRApy layer: cobra.md
+  - Reference:
+      - Command line: cli.md
+      - Python API: api.md
+      - Schema: schema/index.md
+  - Reproducibility: reproducibility.md
+  - Design notes:
+      - Design: DESIGN.md
+      - Compartment results: RESULTS_compartments.md
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.details
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            docstring_style: google
+            members_order: source
+            show_root_heading: true
+            heading_level: 2
+
+validation:
+  nav:
+    omitted_files: info
+  links:
+    not_found: warn
+    anchors: warn

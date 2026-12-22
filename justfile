@@ -31,3 +31,18 @@ gen-python:
 
 mypy:
     uv run mypy src/gemgo --ignore-missing-imports
+
+# Reference pages for the LinkML schema (written to docs/schema, git-ignored).
+gen-schema-docs:
+    rm -rf docs/schema
+    uv run gen-doc --subfolder-type-separation -d docs/schema src/gemgo/schema/gene_function.yaml
+
+docs-build: gen-schema-docs gen-cli-docs
+    uv run mkdocs build --strict
+
+docs-serve: gen-schema-docs
+    uv run mkdocs serve
+
+# Command-line reference, generated from the typer app (checked by tests/test_cli.py).
+gen-cli-docs:
+    uv run typer gemgo.cli utils docs --name gemgo --output docs/cli.md
