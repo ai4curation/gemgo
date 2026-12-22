@@ -278,7 +278,7 @@ DISJOINT, when the comparison could not have succeeded:
 
 - **from the model side**: every unmatched model reaction is UNMAPPED. This
   cannot happen in iML1515, whose 2,266 gene-associated reactions all have
-  every compound mapped; iRP911 has 23 reactions that do not, and 3 genes
+  every compound mapped; iRP911 has 20 reactions that do not, and 3 genes
   that are UNCOMPARABLE this way, for example thiG (META1_0428):
 
     ```yaml
