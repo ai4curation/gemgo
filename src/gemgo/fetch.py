@@ -331,3 +331,22 @@ def fetch_goa(cache: Cache, taxon: int, aspect: str = "molecular_function") -> P
     return cache.fetch(
         quickgo_url(taxon, aspect, fields), name, headers={"Accept": "text/tsv"}
     )
+
+
+# ---------------------------------------------------------------------------
+# FlyBase
+
+# FlyBase tables come from one release's own folder, because the names of the
+# files in ``releases/current`` change with every release.
+FLYBASE_RELEASE = "2026_04"
+FLYBASE_BASE = (
+    f"https://s3ftp.flybase.org/releases/FB{FLYBASE_RELEASE}/precomputed_files"
+)
+
+
+def fetch_flybase(cache: Cache, table: str) -> Path:
+    """A gene table of the pinned FlyBase release, such as ``fbgn_annotation_ID``."""
+    name = f"{table}_fb_{FLYBASE_RELEASE}.tsv.gz"
+    return cache.fetch(
+        f"{FLYBASE_BASE}/genes/{name}", "fly", f"flybase_{FLYBASE_RELEASE}", name
+    )

@@ -589,25 +589,13 @@ def load_pomgem(cache: Cache, ref: Reference) -> ModelData:
 
 IDROSO_SHA = "72bcc4599b94d430e5940ce50ddb09f6379d5ea0"
 IDROSO_BASE = f"https://raw.githubusercontent.com/SysBioGTU/iDrosophila/{IDROSO_SHA}"
-FLYBASE_RELEASE = "fb_2026_04"
-FLYBASE_BASE = "https://s3ftp.flybase.org/releases/current/precomputed_files"
-
-
-def flybase_folder() -> str:
-    """The cache folder of the pinned FlyBase release."""
-    return f"flybase_{FLYBASE_RELEASE.removeprefix('fb_')}"
 
 
 class FlyIds:
     """Current FlyBase gene ids and their secondary ids, from one FlyBase release."""
 
     def __init__(self, cache: Cache) -> None:
-        ann = cache.fetch(
-            f"{FLYBASE_BASE}/genes/fbgn_annotation_ID_{FLYBASE_RELEASE}.tsv.gz",
-            "fly",
-            flybase_folder(),
-            f"fbgn_annotation_ID_{FLYBASE_RELEASE}.tsv.gz",
-        )
+        ann = fetch.fetch_flybase(cache, "fbgn_annotation_ID")
         self.current: set[str] = set()
         self.secondary: dict[str, set[str]] = defaultdict(set)
         with gzip.open(ann, "rt") as fh:
