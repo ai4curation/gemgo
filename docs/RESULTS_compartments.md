@@ -1,16 +1,22 @@
 # Compartment comparison: six models
 
-Run on 2026-12-21 with `gemgo compartments` for iML1515, iMM904, Recon3D,
-iRP911, pomGEM and iDrosophila1, against two kinds of gene function records:
+Run on 2026-12-22 with `gemgo compartments` at gemgo commit 3b57584, for
+iML1515, iMM904, Recon3D, iRP911, pomGEM and iDrosophila1, against two kinds
+of gene function records:
 
-- **ai-gene-review exports** (schema 0.2, RHEA-COMP ids removed, location
-  qualifiers set): `~/.cache/gem-reaction-alignment/aigr-export/genefunctions/<taxon>.yaml`.
+- **ai-gene-review exports**, written on 2026-12-22 by `export-gene-functions`
+  from ai-gene-review PR 9237 at cf33d611d37:
+  `~/.cache/gem-reaction-alignment/aigr-export/genefunctions/<taxon>.yaml`.
   Locations come from GOA cellular component, UniProt subcellular location and
   the reviews.
-- **fallback records** built by `gemgo build-genefunctions` under schema 0.2.
-  Locations come from GOA cellular component only.
+- **fallback records** built on the same day by `gemgo build-genefunctions` at
+  the same gemgo commit. Locations come from GOA cellular component only.
 
-GO is go-basic `releases/2026-07-26`. Output is in `out/aigr_export/` and
+Locations that a review rejects (status `REMOVED` or `OVER_ANNOTATED`) are
+left out; see [Compartments](compartments.md).
+
+GO is go-basic `releases/2026-07-26`. The `--cases` file is
+`src/gemgo/data/compartment_cases.yaml`. Output is in `out/aigr_export/` and
 `out/fallback/` (git-ignored): `compartments_summary.yaml` and one
 `<model>_compartments.yaml` per model. Every number below is copied from
 those summaries. Exports come first in each cell; the fallback number is in
@@ -25,6 +31,58 @@ checked in OLS). UniProt cites ECO:0000269 for its experimentally supported
 statements. COLOCALIZES_WITH locations are never used. See
 [Compartments](compartments.md) for the rules.
 
+## Changes since 2026-12-21
+
+The previous run used exports written before ai-gene-review PR 9237's review
+fixes and gemgo before #26, #27 and #52. What moved, exports, all evidence:
+
+| model | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE |
+|---|---|---|---|---|
+| iML1515 | 1258 → 1257 | 4 → 4 | 18 → 15 | 235 → 239 |
+| iMM904 | 354 → 394 | 62 → 67 | 439 → 402 | 39 → 41 |
+| Recon3D | 831 → 896 | 303 → 325 | 704 → 614 | 22 → 25 |
+| iRP911 | 444 → 445 | 11 → 11 | 3 → 2 | 449 → 449 |
+| pomGEM | 379 → 385 | 61 → 62 | 277 → 269 | 6 → 7 |
+| iDrosophila1 | 1055 → 1063 | 714 → 718 | 215 → 217 | 401 → 389 |
+
+- **Rejected statements are left out** (#26, #27). A location a review marks
+  `REMOVED` or `OVER_ANNOTATED` no longer counts; the exporter now gives the
+  original term of a `MODIFY` the status `OVER_ANNOTATED`. Most of the moves
+  from ANNOTATED_LOCATION_ABSENT to CONSISTENT (35 genes in iMM904, 71 in
+  Recon3D) lose an annotated location, every one of them, so the location
+  that was absent from the model is the one left out. In every case the
+  dropped location has status OVER_ANNOTATED or REMOVED in the export
+  (iMM904: 20 OVER_ANNOTATED, 13 REMOVED, 2 both; Recon3D: 61, 7 and 3), so
+  most of the effect comes from MODIFY originals now marked OVER_ANNOTATED. Fewer genes (4 in
+  iMM904, 19 in Recon3D) move from ANNOTATED_LOCATION_ABSENT to
+  MODEL_LOCATION_UNSUPPORTED, when the location left out was the one that
+  supported a model compartment.
+- **Re-exported records.** Statuses are now keyed on term and qualifier, so a
+  `colocalizes_with` row no longer inherits a `located_in` judgement; GO-CAM
+  isoform activities are folded to their entry; and GO_REF:0000120 rows whose
+  sources are all UniProt's own data are flagged as derived (#52 here, the
+  same rule in the exporter).
+- **iMM904 joins** (#31). Ten more iMM904 genes, such as YBR058C-A, now join
+  their records; one gene, `UNKNOWN`, does not.
+- **Fly FlyBase ids.** Exported fly records now carry FlyBase ids from
+  FlyBase's own UniProt table, so entries without a UniProt FlyBase
+  cross-reference join iDrosophila1. Only two more genes join this way
+  (2,385 → 2,387 with records), ArgRS-m among them (below). The larger
+  change in iDrosophila1 comes from 16 genes that gain an informative GOA
+  location in the re-exported records and leave NO_INFORMATIVE_LOCATION;
+  which exporter change adds those rows was not traced.
+- **iRP911** has 910 genes, not 912, after #30 and #33 stopped reading the
+  `-` placeholder and enzyme labels such as `[AU-0645` as genes.
+- Fallback results change only for iMM904 (the #31 joins: CONSISTENT 359 →
+  367) and iRP911 (the gene count).
+- In the strongest examples, TRX1 moves down the iMM904 list and loses its
+  Golgi membrane location, and pomGEM's SPAC1805.16c leaves the top ten,
+  replaced by pmp20 (SPCC330.06c), given the peroxisomal hydrogen peroxide
+  reductase reaction THIORDXp; with all evidence pmp20 was
+  ANNOTATED_LOCATION_ABSENT before. GPD2 and the fly
+  mitochondrial aminoacyl-tRNA synthetases change as described under Known
+  cases.
+
 ## Categories and coverage
 
 Coverage is the share of all model genes that have at least one informative
@@ -34,31 +92,33 @@ annotated location.
 
 | model | genes | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE | coverage |
 |---|---|---|---|---|---|---|
-| iML1515 | 1516 | 1258 (1256) | 4 (4) | 18 (17) | 235 (238) | 84.4% (84.2%) |
-| iMM904 | 905 | 354 (359) | 62 (62) | 439 (434) | 39 (39) | 94.5% (94.5%) |
-| Recon3D | 1884 | 831 (832) | 303 (303) | 704 (700) | 22 (25) | 97.6% (97.4%) |
-| iRP911 | 912 | 444 (442) | 11 (11) | 3 (3) | 449 (451) | 50.2% (50.0%) |
-| pomGEM | 724 | 379 (378) | 61 (65) | 277 (274) | 6 (6) | 99.0% (99.0%) |
-| iDrosophila1 | 2388 | 1055 (1057) | 714 (719) | 215 (216) | 401 (395) | 83.1% (83.4%) |
+| iML1515 | 1516 | 1257 (1256) | 4 (4) | 15 (17) | 239 (238) | 84.2% (84.2%) |
+| iMM904 | 905 | 394 (367) | 67 (62) | 402 (436) | 41 (39) | 95.4% (95.6%) |
+| Recon3D | 1884 | 896 (832) | 325 (303) | 614 (700) | 25 (25) | 97.4% (97.4%) |
+| iRP911 | 910 | 445 (442) | 11 (11) | 2 (3) | 449 (451) | 50.3% (50.1%) |
+| pomGEM | 724 | 385 (378) | 62 (65) | 269 (274) | 7 (6) | 98.9% (99.0%) |
+| iDrosophila1 | 2388 | 1063 (1057) | 718 (719) | 217 (216) | 389 (395) | 83.7% (83.4%) |
 
 ### Experimental evidence only
 
 | model | genes | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE | coverage |
 |---|---|---|---|---|---|---|
-| iML1515 | 1516 | 1003 (972) | 3 (3) | 6 (5) | 503 (535) | 66.8% (64.6%) |
-| iMM904 | 905 | 346 (300) | 102 (208) | 361 (192) | 85 (194) | 89.4% (77.3%) |
-| Recon3D | 1884 | 647 (626) | 451 (459) | 374 (351) | 388 (424) | 78.1% (76.2%) |
-| iRP911 | 912 | 1 (0) | 0 (0) | 0 (0) | 906 (907) | 0.1% (0.0%) |
-| pomGEM | 724 | 320 (310) | 99 (103) | 193 (169) | 111 (141) | 84.5% (80.4%) |
-| iDrosophila1 | 2388 | 339 (298) | 318 (321) | 42 (41) | 1686 (1727) | 29.3% (27.6%) |
+| iML1515 | 1516 | 1001 (972) | 3 (3) | 6 (5) | 505 (535) | 66.6% (64.6%) |
+| iMM904 | 905 | 367 (308) | 107 (210) | 341 (192) | 89 (194) | 90.1% (78.5%) |
+| Recon3D | 1884 | 682 (626) | 446 (459) | 333 (351) | 399 (424) | 77.5% (76.2%) |
+| iRP911 | 910 | 1 (0) | 0 (0) | 0 (0) | 906 (907) | 0.1% (0.0%) |
+| pomGEM | 724 | 322 (310) | 97 (103) | 191 (169) | 113 (141) | 84.3% (80.4%) |
+| iDrosophila1 | 2388 | 356 (298) | 347 (321) | 46 (41) | 1638 (1727) | 31.4% (27.6%) |
 
 All-evidence results barely differ between the exports and the fallback
-records. With experimental evidence only, the exports cover more genes,
-because they add UniProt's experimentally supported locations. The change is
-largest for iMM904 (coverage 89.4% against 77.3%; MODEL_LOCATION_UNSUPPORTED
-102 against 208). No iRP911 gene has an experimental informative location in
-the fallback records, and only one does in the exports. Only 29.3% of
-iDrosophila1 genes have one.
+records, except in iMM904 and Recon3D, where the exports have more
+CONSISTENT and fewer ANNOTATED_LOCATION_ABSENT genes (see the changes below).
+With experimental evidence only, the exports cover more genes, because they
+add UniProt's experimentally supported locations. The change is largest for
+iMM904 (coverage 90.1% against 78.5%; MODEL_LOCATION_UNSUPPORTED 107 against
+210). No iRP911 gene has an experimental informative location in the fallback
+records, and only one does in the exports. Only 31.4% of iDrosophila1 genes
+have one.
 
 ## ANNOTATED_LOCATION_ABSENT, split by cause
 
@@ -85,50 +145,50 @@ cause in the order: (b) low-throughput, (b) non-experimental, (c), (a). Only
 
 | model | (a) compartment not in model | (b) in model, low-throughput experimental | (b) in model, non-experimental only | (c) in model, high-throughput only |
 |---|---|---|---|---|
-| iML1515 | 0 (0) | 6 (5) | 12 (12) | 0 (0) |
-| iMM904 | 3 (3) | 242 (128) | 51 (123) | 143 (180) |
-| Recon3D | 40 (40) | 311 (298) | 206 (215) | 147 (147) |
-| iRP911 | 0 (0) | 0 (0) | 3 (3) | 0 (0) |
-| pomGEM | 3 (3) | 123 (39) | 48 (74) | 103 (158) |
-| iDrosophila1 | 39 (39) | 48 (50) | 122 (122) | 6 (5) |
+| iML1515 | 0 (0) | 6 (5) | 9 (12) | 0 (0) |
+| iMM904 | 5 (3) | 234 (128) | 31 (123) | 132 (182) |
+| Recon3D | 45 (40) | 271 (298) | 162 (215) | 136 (147) |
+| iRP911 | 0 (0) | 0 (0) | 2 (3) | 0 (0) |
+| pomGEM | 3 (3) | 120 (39) | 44 (74) | 102 (158) |
+| iDrosophila1 | 40 (39) | 51 (50) | 121 (122) | 5 (5) |
 
 ### Experimental evidence only
 
 | model | (a) compartment not in model | (b) in model, low-throughput experimental | (b) in model, non-experimental only | (c) in model, high-throughput only |
 |---|---|---|---|---|
 | iML1515 | 0 (0) | 6 (5) | 0 (0) | 0 (0) |
-| iMM904 | 4 (5) | 225 (87) | 0 (0) | 132 (100) |
-| Recon3D | 27 (27) | 233 (214) | 0 (0) | 114 (110) |
+| iMM904 | 6 (5) | 219 (87) | 0 (0) | 116 (100) |
+| Recon3D | 30 (27) | 210 (214) | 0 (0) | 93 (110) |
 | iRP911 | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| pomGEM | 0 (0) | 102 (30) | 0 (0) | 91 (139) |
-| iDrosophila1 | 7 (7) | 32 (31) | 0 (0) | 3 (3) |
+| pomGEM | 0 (0) | 101 (30) | 0 (0) | 90 (139) |
+| iDrosophila1 | 8 (7) | 35 (31) | 0 (0) | 3 (3) |
 
 The most frequent absent locations, all evidence, in the exports:
 
 - **iMM904**:
-    - (b) low-throughput: cytosol 73, nucleus 55, mitochondrion 45, ER 34.
-    - (c) high-throughput only: mitochondrion 56, ER 54, nucleus 52,
-      fungal-type vacuole 45.
-    - (a) not in model: lipid droplet 23, endosome membrane 6.
+    - (b) low-throughput: cytosol 70, nucleus 52, mitochondrion 43, ER 33.
+    - (c) high-throughput only: ER 55, nucleus 49, fungal-type vacuole 42,
+      mitochondrion 41.
+    - (a) not in model: lipid droplet 21, endosome membrane 6.
 - **Recon3D**:
-    - (b) low-throughput: nucleus 91, ER 78, nucleoplasm 44, Golgi 37.
-    - (c) high-throughput only: extracellular exosome 212, nucleus 48.
-    - (a) not in model: endosome membrane 32, endosome 30.
+    - (b) low-throughput: nucleus 80, ER 68, Golgi 33, nucleoplasm 32.
+    - (c) high-throughput only: extracellular exosome 187, nucleus 29.
+    - (a) not in model: endosome membrane 31, endosome 28.
 - **pomGEM**:
-    - (b) low-throughput: nucleus 81.
-    - (c) high-throughput only: nucleus 70.
+    - (b) low-throughput: nucleus 79.
+    - (c) high-throughput only: nucleus 69.
 - **iDrosophila1**:
-    - (b) low-throughput: nucleus 16, ER 10.
+    - (b) low-throughput: nucleus 17, ER 11.
     - (a) not in model: V-type ATPase V0 domain 13 and V1 domain 10. These
       are complexes whose GO ancestry reaches a compartment the model lacks.
 
 **Caveat on (b) low-throughput.** UniProt cites ECO:0000269 also for
 localisations taken from large-scale studies, and ECO does not mark them as
 high-throughput. Among genes in (b) low-throughput (exports, all evidence),
-the only low-throughput code is UniProt's ECO:0000269 for 79 of 123 pomGEM
-genes, 38 of 242 iMM904 genes, 9 of 311 Recon3D genes, 1 of 48 iDrosophila1
+the only low-throughput code is UniProt's ECO:0000269 for 76 of 120 pomGEM
+genes, 37 of 234 iMM904 genes, 7 of 271 Recon3D genes, 1 of 51 iDrosophila1
 genes and 1 of 6 iML1515 genes. This is why pomGEM's (b) low-throughput rises
-from 39 to 123 between the fallback records and the exports. Treat those
+from 39 to 120 between the fallback records and the exports. Treat those
 genes as high-throughput candidates until the cited papers are checked.
 
 ## MODEL_LOCATION_UNSUPPORTED, split by kind
@@ -145,28 +205,28 @@ genes as high-throughput candidates until the cited papers are checked.
 | model | default only (`c`) | specific compartment | genes by unsupported compartment (exports) |
 |---|---|---|---|
 | iML1515 | 2 (2) | 2 (2) | p 2, c 2 |
-| iMM904 | 43 (43) | 19 (19) | c 48, m 8, e 4, x 3, r 2, v 1, n 1 |
-| Recon3D | 114 (115) | 189 (188) | c 128, r 70, m 68, x 30, e 14, l 9, n 7, g 6, i 1 |
+| iMM904 | 45 (43) | 22 (19) | c 50, m 9, x 4, e 4, n 2, r 2, v 1 |
+| Recon3D | 121 (115) | 204 (188) | c 137, m 77, r 74, x 34, e 14, l 9, n 7, g 6, i 2 |
 | iRP911 | 9 (9) | 2 (2) | c 9, p 2 |
-| pomGEM | 26 (29) | 35 (36) | c 30, m 13, n 4, lp 4, ce 3, e 3, x 2, mm 2, v 2, gm 1, vm 1, r 1 |
-| iDrosophila1 | 425 (431) | 289 (288) | c 521, m 85, r 71, n 69, s 43, p 37, g 32, l 27 |
+| pomGEM | 26 (29) | 36 (36) | c 30, m 13, n 4, lp 4, x 3, ce 3, e 3, mm 2, v 2, gm 1, vm 1, r 1 |
+| iDrosophila1 | 429 (431) | 289 (288) | c 520, m 86, r 73, n 69, s 40, p 39, g 33, l 28 |
 
 ### Experimental evidence only
 
 | model | default only (`c`) | specific compartment | genes by unsupported compartment (exports) |
 |---|---|---|---|
 | iML1515 | 1 (1) | 2 (2) | p 2, c 1 |
-| iMM904 | 68 (171) | 34 (37) | c 84, e 14, m 8, x 4, g 4, r 2, v 1, n 1 |
-| Recon3D | 249 (258) | 202 (201) | c 303, m 76, r 67, x 38, g 18, l 15, e 11, n 5, i 2 |
+| iMM904 | 70 (172) | 37 (38) | c 87, e 15, m 9, x 4, g 4, n 2, r 2, v 1 |
+| Recon3D | 244 (258) | 202 (201) | c 299, m 77, r 66, x 39, g 18, l 13, e 13, n 5, i 2 |
 | iRP911 | 0 (0) | 0 (0) |  |
-| pomGEM | 30 (32) | 69 (71) | c 42, m 24, n 8, e 7, v 7, x 5, lp 5, vm 4, ce 4, gm 3, g 3, mm 3, r 1 |
-| iDrosophila1 | 169 (172) | 149 (149) | c 227, m 41, n 39, r 36, s 28, p 18, g 16, l 13, i 1 |
+| pomGEM | 30 (32) | 67 (71) | c 42, m 22, n 8, e 7, v 7, x 5, lp 5, vm 4, ce 4, gm 3, g 3, mm 3, r 1 |
+| iDrosophila1 | 182 (172) | 165 (149) | c 246, m 49, n 44, r 40, s 30, p 19, g 18, l 14, i 1 |
 
-iMM904's default-only count drops from 171 (fallback) to 68 (exports) under
-experimental evidence. For the 105 genes that leave the default-only group,
-the exports carry an experimentally supported cytosol location, most often
-IDA or IMP (alone or with UniProt's ECO:0000269). Their fallback records do
-not have one. The exports' experimental cytosol rows come from a newer GOA
+iMM904's default-only count drops from 172 (fallback) to 70 (exports) under
+experimental evidence. Of the 104 genes that leave the default-only group,
+98 have an experimentally supported cytosol location in the exports, most
+often IDA or IMP (alone or with UniProt's ECO:0000269). Their fallback records
+do not have one. The exports' experimental cytosol rows come from a newer GOA
 download, UniProt or the reviews; which one was not broken down.
 
 ## Strongest examples: specific placements without support
@@ -191,10 +251,10 @@ their evidence codes.
 
 | gene | modelled in | unsupported model reactions | annotated locations (evidence) |
 |---|---|---|---|
-| PSD2 (YGR170W) | g, v | PSERDv_SC [v] Phosphatidylserine decarboxylase  yeast specific  vacuolar | Golgi membrane (ECO:0000255, ECO:0000269, EXP, IEA); endosome (IDA, IEA); Golgi stack (IEA); cytosol (ECO:0000255, ECO:0000269, EXP, IEA, IGI, RCA); endosome membrane (ECO:0000255, ECO:0000269, IDA, IEA) |
-| TRX1 (YLR043C) | c, n, x | THIORDXp [x] Hydrogen peroxide reductase  thioredoxin   peroxisomal | Golgi membrane (ECO:0000269, EXP, IEA); fungal-type vacuole (NAS); nucleus (ECO:0000269, EXP, HDA, IEA); mitochondrion (HDA); mitochondrial intermembrane space (ECO:0000269, IDA, IEA); cytosol (HDA, IBA, IDA, IPI) |
+| PSD2 (YGR170W) | g, v | PSERDv_SC [v] Phosphatidylserine decarboxylase  yeast specific  vacuolar | Golgi membrane (ECO:0000255, ECO:0000269, EXP, IEA); endosome (IDA, IEA); cytosol (ECO:0000255, ECO:0000269, EXP, IEA, IGI, RCA); endosome membrane (ECO:0000255, ECO:0000269, IDA, IEA) |
 | PNC1 (YGL037C) | c, m | NNAMrm [m] Nicotinamidase  reversible  mitochondrial | nucleus (ECO:0000269, IBA, IDA, IEA); peroxisome (ECO:0000269, EXP, IDA, IEA); cytosol (ECO:0000269, EXP, IBA, IEA, IMP, RCA) |
-| ERG10 (YPL028W) | c, m | ACACT1m [m] Acetyl CoA C acetyltransferase  mitochondrial | nucleus (HDA); vacuole (ECO:0000255, ECO:0000269, IBA, IDA, IEA, NAS, RCA); cytosol (ECO:0000255, ECO:0000269, IBA, IDA, IEA, RCA) |
+| TRX1 (YLR043C) | c, n, x | THIORDXp [x] Hydrogen peroxide reductase  thioredoxin   peroxisomal | fungal-type vacuole (NAS); nucleus (ECO:0000269, EXP, HDA, IEA); mitochondrion (HDA); mitochondrial intermembrane space (ECO:0000269, IDA, IEA); cytosol (HDA, IBA, IDA, IPI) |
+| ERG10 (YPL028W) | c, m | ACACT1m [m] Acetyl CoA C acetyltransferase  mitochondrial | nucleus (HDA); vacuole (ECO:0000255, ECO:0000269, IBA, IDA, IEA, RCA); cytosol (ECO:0000255, ECO:0000269, IBA, IDA, IEA, RCA) |
 | NMA1 (YLR328W) | c, m | NMNATm [m] Nicotinamide nucleotide adenylyltransferase  mitochondrial; NNATm [m] Nicotinate nucleotide adenylyltransferase  mitochondrial | nucleus (ECO:0000269, HDA, IEA); cytosol (ECO:0000269, ECO:0000305, EXP, IBA, IDA, IEA, RCA) |
 | MCR1 (YKL150W) | c, r | SQLErx [r] Squalene epoxidase  endoplasmic reticular  NAD  | mitochondrion (HDA, IBA); mitochondrial outer membrane (HDA, IDA, IEA); mitochondrial intermembrane space (ECO:0000269, EXP, IDA, IEA) |
 | NPT1 (YOR209C) | c, m | NAPRTm [m] NAPRTase  mitochondrial | nucleus (ECO:0000269, IDA, IEA); cytosol (ECO:0000269, IBA, IDA, IEA, RCA) |
@@ -215,7 +275,7 @@ their evidence codes.
 | PDE9A (5152) | c, n | GCPNn [n] Guanosine 3',5'-cyclic phosphate 5'-nucleotidohydrolase, nucleus | endoplasmic reticulum (ECO:0000269, EXP, IEA); Golgi apparatus (ECO:0000269, EXP, IEA); cytosol (HDA, IDA, TAS); plasma membrane (IDA); ruffle membrane (ECO:0000269, IEA); sarcolemma (ECO:0000269, IDA, IEA) |
 | B4GALT1 (2683) | c, g, r | HMR_0765 [r] HMR 0765 | Golgi trans cisterna (IDA); Golgi membrane (IEA, TAS); extracellular region (ECO:0000303, HDA, IEA, NAS); Golgi apparatus (IBA, IDA, IEA); plasma membrane (ECO:0000269, EXP, IEA, TAS); external side of plasma membrane (IDA); basolateral plasma membrane (IDA); brush border membrane (IDA); Golgi cisterna membrane (ECO:0000269, IEA); azurophil granule membrane (TAS); extracellular exosome (HDA) |
 | ACSL5 (51703) | c, m, r, x | RE3074X [x] Long-Chain-Fatty-Acid- Coenzyme A Ligase | mitochondrion (ECO:0000269, EXP, IBA, IDA, IEA); mitochondrial outer membrane (ECO:0000250, IEA); endoplasmic reticulum (ECO:0000269, EXP, IBA, IDA, IEA); endoplasmic reticulum membrane (ECO:0000250, IEA, TAS); plasma membrane (ECO:0000269, IDA, IEA) |
-| ACSL4 (2182) | c, m, r, x | RE3074X [x] Long-Chain-Fatty-Acid- Coenzyme A Ligase | mitochondrion (HTP, IEA); mitochondrial outer membrane (ECO:0000269, IDA, IEA, TAS); endoplasmic reticulum (IBA); endoplasmic reticulum membrane (ECO:0000269, EXP, IEA, TAS); lipid droplet (IBA, IDA, IEA); plasma membrane (ECO:0000269, EXP, IBA, IEA); extracellular exosome (HDA) |
+| ACSL4 (2182) | c, m, r, x | RE3074X [x] Long-Chain-Fatty-Acid- Coenzyme A Ligase | mitochondrion (HTP, IEA); mitochondrial outer membrane (ECO:0000269, IDA, IEA, TAS); endoplasmic reticulum (IBA); endoplasmic reticulum membrane (ECO:0000269, EXP, IEA, TAS); lipid droplet (IBA, IDA, IEA); plasma membrane (ECO:0000269, EXP, IBA, IEA) |
 
 ### iRP911
 
@@ -234,16 +294,16 @@ their evidence codes.
 | SPBC13A2.03 (SPBC13A2.03) | erm, mm | r_2440 [mm] CDP-diacylglycerol synthase (1-16:0, 2-16:1), mitochondrial membrane; r_2441 [mm] CDP-diacylglycerol synthase (1-16:1, 2-16:1), mitochondrial membrane; and 4 more | endoplasmic reticulum (HDA); endoplasmic reticulum membrane (ECO:0000269, EXP, IBA, IDA, IEA) |
 | SPCC417.10 (SPCC417.10) | c, e | ALLTTti [c,e] allantoate uniport | endoplasmic reticulum (ECO:0000269, HDA, IEA); Golgi apparatus (ECO:0000269, HDA, IEA) |
 | ncs1 (SPAC18B11.04) | gm | r_2836 [gm] phosphatidylinositol 4-kinase (1-16:0, 2-16:1), Golgi membrane; r_2837 [gm] phosphatidylinositol 4-kinase (1-16:1, 2-16:1), Golgi membrane; and 6 more | nucleus (HDA); cytosol (HDA); plasma membrane (IDA); trans-Golgi network membrane (EXP) |
-| hcs1 (SPAC4F8.14c) | c, m | HMGCOASm [m] hydroxymethylglutaryl CoA synthase | nucleus (HDA); endoplasmic reticulum (IC); cytosol (ECO:0000255, ECO:0000305, HDA, IBA, IEA, IMP) |
+| hcs1 (SPAC4F8.14c) | c, m | HMGCOASm [m] hydroxymethylglutaryl CoA synthase | nucleus (HDA); cytosol (ECO:0000255, ECO:0000305, HDA, IBA, IEA, IMP) |
 | SPAC1851.02 (SPAC1851.02) | erm, lp | r_2340 [lp] 1-acyl-sn-glycerol-3-phosphate acyltransferase (1-16:0, 2-18:1), lipid particle; r_2341 [lp] 1-acyl-sn-glycerol-3-phosphate acyltransferase (1-16:1, 2-18:1), lipid particle; and 2 more | endoplasmic reticulum (HDA, IBA); endoplasmic reticulum membrane (ECO:0000269, IBA, IC, IEA) |
-| SPAC1805.16c (SPAC1805.16c) | c, m, n | PUNP3m [m] guanosine phosphorylase | nucleus (ECO:0000269, HDA, IEA); cytosol (HDA, IBA, ISO) |
+| pmp20 (SPCC330.06c) | x | THIORDXp [x] hydrogen peroxide reductase (thioredoxin) | nucleus (ECO:0000269, HDA, IEA); cytosol (HDA) |
 | SPBC1718.04 (SPBC1718.04) | erm, lp | r_2316 [lp] glycerol-3-phosphate acyltransferase (16:0), lipid particle; r_2317 [lp] glycerol-3-phosphate acyltransferase (16:1), lipid particle; and 6 more | endoplasmic reticulum (HDA, IBA); endoplasmic reticulum membrane (ECO:0000269, IEA) |
 
 ### iDrosophila1
 
 | gene | modelled in | unsupported model reactions | annotated locations (evidence) |
 |---|---|---|---|
-| dlg1 (FBgn0001624) | c, m | HMR_4135 [m] ADP + GDP  <=> ATP + GMP | plasma membrane (ECO:0000256, ECO:0000269, EXP, HDA, IEA, IMP); basolateral plasma membrane (ECO:0000269, EXP, IEA, TAS); apicolateral plasma membrane (IDA); lateral plasma membrane (HDA, IDA); leading edge membrane (IDA); postsynaptic membrane (IDA); postsynaptic density membrane (IBA) |
+| dlg1 (FBgn0001624) | c, m | HMR_4135 [m] ADP + GDP  <=> ATP + GMP | plasma membrane (ECO:0000256, ECO:0000269, EXP, HDA, IEA, IMP); basolateral plasma membrane (ECO:0000269, EXP, IEA, TAS); apicolateral plasma membrane (IDA); lateral plasma membrane (HDA, IDA); leading edge membrane (IDA); postsynaptic membrane (IDA) |
 | Nmnat (FBgn0039254) | c, m, n | HMR_4267 [m] nicotinamide D-ribonucleotide + H+ + ATP  -> NAD+ + PPi | nucleus (ECO:0000269, EXP, IEA); cytosol (ECO:0000255, ECO:0000269, EXP, IBA, IDA, IEA, ISS) |
 | app (FBgn0260941) | c, n | HMR_1091 [n] N-acetyl-LTE4 + CoA  <=> leukotriene E4 + acetyl-CoA | endoplasmic reticulum (IBA, IDA); endoplasmic reticulum membrane (ECO:0000269, EXP, IEA); Golgi apparatus (IBA); apical plasma membrane (ECO:0000269, EXP, IEA) |
 | Hip14 (FBgn0259824) | c, n | HMR_1091 [n] N-acetyl-LTE4 + CoA  <=> leukotriene E4 + acetyl-CoA | Golgi membrane (ECO:0000269, EXP, IBA, IEA); Golgi apparatus (IDA); presynaptic membrane (ECO:0000269, EXP, IEA) |
@@ -275,19 +335,22 @@ Reading these:
 
 | model | gene | modelled in | exports, all / experimental | fallback, all / experimental |
 |---|---|---|---|---|
-| iMM904 | GPD2 | m | ANNOTATED_LOCATION_ABSENT / ANNOTATED_LOCATION_ABSENT | ANNOTATED_LOCATION_ABSENT / CONSISTENT |
+| iMM904 | GPD2 | m | ANNOTATED_LOCATION_ABSENT / CONSISTENT | same |
 | iMM904 | POS5 | c, m | MODEL_LOCATION_UNSUPPORTED (NADK) / MODEL_LOCATION_UNSUPPORTED | same |
 | pomGEM | arg3 | c | MODEL_LOCATION_UNSUPPORTED (OCBT) / same | same |
 | pomGEM | arg4 | c | MODEL_LOCATION_UNSUPPORTED (CBPS) / same | same |
 | pomGEM | arg5 | c | MODEL_LOCATION_UNSUPPORTED (CBPS) / same | same |
-| iDrosophila1 | 14 mitochondrial aaRS (`*RS-m`) | c | all 14 MODEL_LOCATION_UNSUPPORTED / 2 MODEL_LOCATION_UNSUPPORTED, 12 NO_INFORMATIVE_LOCATION | all 14 / 1 MODEL_LOCATION_UNSUPPORTED, 13 NO_INFORMATIVE_LOCATION |
+| iDrosophila1 | 14 mitochondrial aaRS (`*RS-m`) | c | all 14 MODEL_LOCATION_UNSUPPORTED / 3 MODEL_LOCATION_UNSUPPORTED, 11 NO_INFORMATIVE_LOCATION | all 14 / 1 MODEL_LOCATION_UNSUPPORTED, 13 NO_INFORMATIVE_LOCATION |
 
-- **GPD2** is modelled only in the mitochondrion. In the exports its
-  cytosol location has IMP evidence (with IBA, IEA, RCA, TAS), so it stays
-  ANNOTATED_LOCATION_ABSENT under experimental evidence, cause (b)
-  low-throughput. In the fallback records cytosol rests on IBA, IEA, RCA and
-  TAS only, and the experimental variant is CONSISTENT on the mitochondrion
-  (HDA, IDA).
+- **GPD2** is modelled only in the mitochondrion. Its cytosol location
+  rests on IBA, IEA, RCA and TAS, in the exports as in the fallback records,
+  so it is ANNOTATED_LOCATION_ABSENT with all evidence (cause (b)
+  non-experimental) and CONSISTENT on the mitochondrion (HDA, IDA) with
+  experimental evidence only. The earlier exports also showed IMP on the
+  cytosol. Neither GOA nor the review has an IMP cytosol row for GPD2; the IMP
+  code most likely came from the review's core function, whose supporting
+  rows include IMP annotations to other terms. Current exports give the
+  core-function location no evidence code of its own.
 - **POS5** is the mitochondrial NADH kinase. It is annotated to the
   mitochondrial matrix (EXP, IDA, ECO:0000269 in the exports) and the
   mitochondrion (HDA). The model also gives it the cytosolic NAD kinase
@@ -296,17 +359,16 @@ Reading these:
   and **arg5** (carbamoyl-phosphate synthase, CBPS) are modelled in the
   cytosol and annotated to the mitochondrion with experimental evidence: arg3
   IDA, plus IMP and ECO:0000269 for the matrix in the exports; arg4 EXP and
-  HDA; arg5 EXP. In all three, the mitochondrial location is absent from the
+  HDA, with ECO:0000269 in the exports; arg5 EXP, with ECO:0000269 in the
+  exports. In all three, the mitochondrial location is absent from the
   model with cause (b) low-throughput.
 - **Mitochondrial aminoacyl-tRNA synthetases in iDrosophila1.** All 14 in the
   model are cytosolic and annotated to the mitochondrion.
     - In the exports, SerRS-m and PheRS-m have experimental (IMP)
-      mitochondrial matrix locations; the other 12 have no experimental
-      location.
+      mitochondrial matrix locations, and ArgRS-m has an IDA mitochondrion
+      location; the other 11 have no experimental location.
     - In the fallback records, only ArgRS-m has one (IDA, mitochondrion).
-    - The exports miss ArgRS-m's IDA row because of a join gap. The row is
-      on UniProt entry A0A0B4KFA0, whose UniProt record has no FlyBase
-      cross-reference. gemgo's fallback builder adds FBgn0037526 from
-      FlyBase's own UniProt table, but the export's record for A0A0B4KFA0
-      carries only `ORF:CG10092`, `NCBIGene:40929` and `symbol:` ids, so
-      iDrosophila1's `FlyBase:` key does not reach it.
+    - ArgRS-m's row is on UniProt entry A0A0B4KFA0, whose UniProt record has
+      no FlyBase cross-reference. The exports now add FBgn0037526 from
+      FlyBase's own UniProt table (FB2026_04), as the fallback builder does,
+      so iDrosophila1's `FlyBase:` key reaches it.
