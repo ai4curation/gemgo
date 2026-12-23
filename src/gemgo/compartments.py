@@ -41,7 +41,11 @@ from typing import Any
 import yaml
 
 from gemgo.datamodel.gene_function import GeneFunction, Support
-from gemgo.genefunction import EXPERIMENTAL_CODES, HIGH_THROUGHPUT_CODES
+from gemgo.genefunction import (
+    EXPERIMENTAL_CODES,
+    HIGH_THROUGHPUT_CODES,
+    REJECTED_STATUSES,
+)
 from gemgo.go import GoGraph
 from gemgo.models import ModelData, ModelReaction
 
@@ -156,8 +160,8 @@ def annotated_locations(
     support count, and only their experimental codes are kept.
     COLOCALIZES_WITH locations are left out: they do not place the gene
     product in the component. Activities' ``occurs_in`` terms count with the
-    activity's supports. Statements with status REMOVED, which a review judged
-    wrong, are left out too.
+    activity's supports. Statements that a review rejects, with status REMOVED
+    or OVER_ANNOTATED, are left out too.
     """
     out: dict[str, list[str]] = {}
 
@@ -173,11 +177,11 @@ def annotated_locations(
         for loc in r.locations or []:
             if (
                 str(loc.qualifier) != "COLOCALIZES_WITH"
-                and str(loc.status) != "REMOVED"
+                and str(loc.status) not in REJECTED_STATUSES
             ):
                 add(loc.term.id, loc.support)
         for act in r.activities or []:
-            if str(act.status) == "REMOVED":
+            if str(act.status) in REJECTED_STATUSES:
                 continue
             for t in act.occurs_in or []:
                 add(t.id, act.support)

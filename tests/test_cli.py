@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from click import unstyle
 from typer.testing import CliRunner
 
 from gemgo.cli import app
@@ -113,7 +114,8 @@ def test_sources_that_need_records(
     monkeypatch.setattr("gemgo.cli.Reference", None)  # not reached
     args = ["align", "--source", source, "--cache-dir", str(tmp_path)]
     result = runner.invoke(app, args)
-    assert result.exit_code == 2 and "--genefunctions" in result.output
+    # GitHub Actions gets colours, which split the option's name
+    assert result.exit_code == 2 and "--genefunctions" in unstyle(result.output)
 
 
 @pytest.mark.parametrize(

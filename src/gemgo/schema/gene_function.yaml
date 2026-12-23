@@ -195,7 +195,11 @@ classes:
           with EC:, RHEA:, UniProtKB-SubCell: or UniProtKB-KW:. Ortholog
           projections (UniProtKB:, ensembl:) stay independent.
       review_action:
-        description: The review's action on this statement (ACCEPT, MODIFY, REMOVE, ...).
+        description: >-
+          The review's action on this statement (ACCEPT, MODIFY, REMOVE, ...),
+          or CORE_FUNCTION for a function that the review lists as core. MODIFY
+          marks both a replaced term and its replacement; the status tells them
+          apart (OVER_ANNOTATED or REMOVED, against ASSERTED).
 
   Term:
     attributes:
