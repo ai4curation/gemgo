@@ -1,0 +1,81 @@
+% Figure 1: how a model and an annotation each say what a gene does
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  gene/.style={draw=ink2, rounded corners=2pt, fill=white, minimum height=5mm, inner sep=3pt, font=\sffamily\scriptsize\itshape},
+  op/.style={circle, draw=ink2, fill=agree, inner sep=1pt, minimum size=6mm, font=\sffamily\scriptsize\bfseries},
+  rxbox/.style={draw=mod, fill=modsoft, rounded corners=2pt, inner sep=3pt, align=center},
+  mbox/.style={draw=mod, fill=modsoft, rounded corners=2pt, inner sep=4pt, align=center, line width=0.8pt},
+  abox/.style={draw=cur, fill=cursoft, rounded corners=2pt, inner sep=4pt, align=center, line width=0.8pt},
+  link/.style={-{Stealth[length=2mm]}, line width=0.9pt},
+  ec/.style={draw=ink2!60, rounded corners=1pt, inner sep=1.5pt, text=ink2, font=\sffamily\tiny},
+]
+% ---------- panel a: one gene, two descriptions, one reaction
+\node[font=\sffamily\small\bfseries] at (-0.3,3.3) {a};
+\node[font=\sffamily\small\bfseries, text=mod, anchor=west] at (0,3.3) {Metabolic model (\texttt{iML1515})};
+\node[font=\sffamily\small\bfseries, text=cur, anchor=east] at (17,3.3) {Annotation (UniProt, Rhea, GO)};
+
+\node[gene, font=\sffamily\small\itshape] (g) at (8.5,2.5) {thrC};
+
+\node[mbox] (m) at (2.2,0) {\textbf{THRS} threonine synthase\\[1pt]
+  \texttt{phom\_c} + \texttt{h2o\_c}\\ $\rightarrow$ \texttt{thr\_\_L\_c} + \texttt{pi\_c}\\[1pt]
+  {\tiny\color{ink2} model metabolite identifiers}};
+\node[ec, below=1mm of m] {EC 4.2.3.1};
+
+\node[abox] (r) at (14.6,0) {\textbf{RHEA:10840}\\[1pt]
+  O-phospho-L-homoserine + H$_2$O\\ $\rightarrow$ L-threonine + phosphate\\[1pt]
+  {\tiny\color{ink2} CHEBI:57590, 15377, 57926, 43474}};
+\node[ec, below=1mm of r] {EC 4.2.3.1};
+
+\node[abox] (go) at (14.6,2.5) {\textbf{GO:0004795}\\threonine synthase activity};
+
+\draw[link, draw=mod] (g) -- node[above left, text=mod, pos=0.45] {gene rule: \texttt{b0004}} (m.north);
+\draw[link, draw=cur] (g) -- node[below left, text=cur, pos=0.5] {UniProt catalytic activity} (r.north west);
+\draw[link, draw=cur] (g) -- node[above, text=cur] {GO annotation} (go);
+\draw[link, draw=cur] (go) -- node[right, text=cur] {rhea2go} (r);
+
+\draw[{Stealth[length=2mm]}-{Stealth[length=2mm]}, line width=1.1pt, draw=ink]
+  (m.east) -- node[above, text=ink, align=center] {same reaction?}
+  node[below, text=ink2, align=center] {MetaNetX, then compound by compound\\through ChEBI}
+  (r.west);
+
+% ---------- panel b: isozymes (or) of a two-subunit complex (and)
+\begin{scope}[yshift=-4.6cm]
+\node[font=\sffamily\small\bfseries] at (-0.3,1.9) {b};
+\node[mbox] (als) at (3.6,1.5) {\textbf{ACLS} acetolactate synthase\\[1pt]
+  2 pyruvate $\rightarrow$ 2-acetolactate + CO$_2$};
+\node[op] (or) at (3.6,0.55) {or};
+\node[op] (a1) at (1.8,-0.25) {and};
+\node[op] (a2) at (5.4,-0.25) {and};
+\draw (als) -- (or); \draw (or) -- (a1); \draw (or) -- (a2);
+\node[gene] (ilvB) at (0.95,-1.1) {ilvB};
+\node[gene] (ilvN) at (2.65,-1.1) {ilvN};
+\node[gene] (ilvI) at (4.55,-1.1) {ilvI};
+\node[gene] (ilvH) at (6.25,-1.1) {ilvH};
+\foreach \g in {ilvB,ilvN} \draw (a1) -- (\g.north);
+\foreach \g in {ilvI,ilvH} \draw (a2) -- (\g.north);
+\foreach \g/\q in {ilvB/enables, ilvN/contributes to, ilvI/enables, ilvH/contributes to}
+  \node[abox, inner sep=2pt, font=\sffamily\tiny, below=1.5mm of \g, text width=1.45cm]
+    {RHEA:25249\\\q\\GO:0003984};
+\end{scope}
+
+% ---------- panel c: a complex whose subunits catalyse different steps
+\begin{scope}[xshift=8.3cm, yshift=-4.6cm]
+\node[font=\sffamily\small\bfseries] at (-0.3,1.9) {c};
+\node[mbox] (acc) at (4.3,1.5) {\textbf{ACCOAC} acetyl-CoA carboxylase\\[1pt]
+  acetyl-CoA + HCO$_3^-$ + ATP $\rightarrow$ malonyl-CoA + ADP + P$_i$};
+\node[op] (and) at (4.3,0.55) {and};
+\node[gene] (accC) at (1.0,-0.25) {accC};
+\node[gene] (accB) at (3.2,-0.25) {accB};
+\node[gene] (accA) at (5.4,-0.25) {accA};
+\node[gene] (accD) at (7.6,-0.25) {accD};
+\foreach \g in {accC,accB,accA,accD} \draw (and) -- (\g.north);
+\node[abox, inner sep=2pt, font=\sffamily\tiny, below=1.5mm of accC, text width=2.2cm]
+  (pc) {RHEA:13501\\biotin carboxylase:\\HCO$_3^-$ + ATP + biotinyl-BCCP\\$\rightarrow$ carboxybiotinyl-BCCP};
+\node[abox, inner sep=2pt, font=\sffamily\tiny, text width=3.6cm, anchor=north] at ($(accA.south)!0.5!(accD.south)+(0,-0.15)$)
+  (pa) {RHEA:54728\\carboxyltransferase:\\carboxybiotinyl-BCCP + acetyl-CoA\\$\rightarrow$ malonyl-CoA + biotinyl-BCCP};
+\node[abox, inner sep=2pt, font=\sffamily\tiny, below=1.5mm of accB, text width=1.5cm]
+  {no reaction of its own\\(BCCP, the carrier)};
+\node[abox, inner sep=2pt, font=\sffamily\tiny, minimum width=8.2cm] at (4.3,-2.9)
+  {all four: contributes to GO:0003989 acetyl-CoA carboxylase activity};
+\end{scope}
+\end{tikzpicture}

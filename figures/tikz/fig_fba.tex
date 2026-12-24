@@ -1,0 +1,22 @@
+% Figure 5 panel a: what flux balance analysis does, and why optima are degenerate
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  met/.style={circle, draw=mod, fill=modsoft, line width=0.8pt, minimum size=7mm, font=\sffamily\small\bfseries},
+  rx/.style={-{Stealth[length=2mm]}, line width=1.1pt, draw=mod},
+  rxd/.style={rx, dashed},
+  rxbox/.style={draw=mod, fill=modsoft, rounded corners=2pt, inner sep=3pt, align=center},
+]
+\draw[rx] (0,0) -- node[above] {uptake} node[below, text=ink2] {$\le 10$} (1.3,0);
+\node[met] (A) at (1.7,0) {A};
+\node[met] (B) at (3.3,0) {B};
+\node[met] (C) at (5.3,0) {C};
+\draw[rx] (A) -- node[above] {10} (B);
+\draw[rx] (B) to[bend left=45] node[above] {route 1} (C);
+\draw[rxd] (B) to[bend right=45] node[below] {route 2} (C);
+\node[rxbox, draw=cur, fill=cursoft] (bio) at (7.1,0) {biomass\\{\tiny maximise}};
+\draw[rx] (C) -- node[above] {10} (bio);
+\node[text=ink2, align=left, anchor=west, text width=6.2cm] at (8.4,0)
+  {Steady state: flux in $=$ flux out at every metabolite.
+   Both routes give the same optimum, so the solver may report either;
+   parsimonious FBA picks the one with the smallest total flux.};
+\end{tikzpicture}

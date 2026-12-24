@@ -12,6 +12,21 @@ have MODEL_EXTRA reactions, be DISJOINT from its annotation, and so on.
 Every judgement keeps the reaction pairs and match levels behind it, so a
 curator can check it.
 
+![How a model and an annotation each describe a gene](figures/fig_reactions.svg)
+
+*How a metabolic model and an annotation each say what a gene does, for
+three E. coli enzymes. Blue, the model; green, annotation. **a**, The
+model's threonine synthase reaction for thrC and the Rhea reaction in its
+UniProt annotation describe the same chemistry; the GO term maps to the same
+Rhea reaction. **b**, Acetolactate synthase has two isozymes (`or`), each a
+complex of a catalytic and a regulatory subunit (`and`). UniProt gives all
+four subunits the reaction; GO and the gene reviews record that the
+catalytic subunits enable the activity and the regulatory subunits
+contribute to it. **c**, The model has one reaction for acetyl-CoA
+carboxylase; UniProt annotates each subunit with its own partial reaction,
+and the gene reviews record that all four contribute to the overall
+activity.*
+
 ## Who does what
 
 gemgo is one half of a pair.

@@ -27,6 +27,12 @@ reviewed-gene comparison. It runs twice:
 Both must match exactly. A change that moves results must re-pin the fixture
 in the same pull request and say what moved.
 
+The gene-category figure on [reaction matching](matching.md#gene-categories)
+is drawn from this fixture. `just figures` redraws it, and the three diagrams
+from their TikZ sources in `figures/tikz/` (needs pdflatex and pdftocairo);
+re-run it whenever the fixture is re-pinned, and commit the SVGs in
+`docs/figures/`.
+
 ### History of the fixture
 
 1. **Port check.** The first fixture was the unedited `out/summary.yaml` of
