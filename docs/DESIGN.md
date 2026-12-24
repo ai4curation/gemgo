@@ -51,9 +51,9 @@ by filtering supports:
 | `gemgo.models` | loaders to a common `ModelReaction` form: BiGG JSON, SBML, iRP911 spreadsheets, iDrosophila1 JSON |
 | `gemgo.genefunction` | read and validate `GeneFunctionSet`; source views; the UniProt/GOA fallback builder |
 | `gemgo.align` | reaction matching ladder, complex handling, gene categories |
-| `gemgo.compartments` | model compartment codes to GO cellular component; per-gene compartment comparison |
+| `gemgo.compartments` | model compartment codes to GO cellular component; per-gene compartment comparison; the hand-check sampler |
 | `gemgo.cobra` | GPR evaluation over the parsed rule, knockouts, expression-constrained bounds |
-| `gemgo.cli` | `gemgo align`, `gemgo compartments`, `gemgo fetch` |
+| `gemgo.cli` | `gemgo align`, `gemgo compartments`, `gemgo handcheck-sample`, `gemgo fetch` |
 
 ## Compartments
 

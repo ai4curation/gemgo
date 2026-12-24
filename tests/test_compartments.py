@@ -14,6 +14,7 @@ from gemgo.compartments import (
     annotated_locations,
     compare_gene,
     load_config,
+    supported_before_review,
 )
 from gemgo.datamodel.gene_function import GeneFunction
 from gemgo.go import GoGraph
@@ -154,3 +155,71 @@ def test_terms_match_go() -> None:
         terms += m.get("boundaries", [])
     wrong = [(t["id"], t["label"], go.label(t["id"])) for t in terms]
     assert [w for w in wrong if w[1] != w[2]] == []
+
+
+# The cell-wall part of GO, as go-basic releases/2026-07-26 has it: cell walls
+# lie in the extracellular region, not in cell periphery.
+WALL_GO = GoGraph(
+    {},
+    {
+        "GO:0009277": {"GO:0005618"},  # fungal-type cell wall
+        "GO:0009274": {"GO:0005618"},  # peptidoglycan-based cell wall
+        "GO:0005618": {"GO:0030312"},  # cell wall
+        "GO:0030312": {"GO:0005576"},  # external encapsulating structure
+        "GO:0030288": {"GO:0042597"},  # outer membrane-bounded periplasmic space
+        "GO:0042597": {"GO:0005576"},  # periplasmic space
+        "GO:0005886": {"GO:0071944"},  # plasma membrane, cell periphery
+    },
+)
+
+
+@pytest.mark.parametrize(
+    "model,code,term",
+    [
+        # plb4 (SPAC977.09c) in pomGEM: fungal-type cell wall and cell envelope
+        ("pomGEM", "ce", "GO:0009277"),
+        ("pomGEM", "ce", "GO:0005886"),
+        # murein enzymes (slt, mrcB, mtgA) in the periplasm of Gram-negatives
+        ("iML1515", "p", "GO:0009274"),
+        ("iRP911", "p", "GO:0009274"),
+        ("iML1515", "p", "GO:0030288"),
+    ],
+)
+def test_cell_wall_supports_its_code(model: str, code: str, term: str) -> None:
+    mc = ModelCompartments.for_model(model, WALL_GO)
+    res = compare_gene([rxn("A", code)], {term: ["ISS"]}, mc)
+    assert res["category"] == "CONSISTENT"
+
+
+@pytest.mark.skipif(not GO_BASIC.exists(), reason="go-basic.obo not cached")
+def test_fungal_cell_wall_supports_cell_envelope_in_go() -> None:
+    """The same check on go-basic itself."""
+    mc = ModelCompartments.for_model("pomGEM", GoGraph.from_obo(GO_BASIC))
+    res = compare_gene([rxn("A", "ce")], {"GO:0009277": ["ISS"]}, mc)
+    assert res["category"] == "CONSISTENT"
+
+
+@pytest.mark.parametrize("status", ["REMOVED", "OVER_ANNOTATED"])
+def test_supported_before_review(status: str) -> None:
+    """A reaction left unsupported by a review's rejection is reported."""
+    goa = [{"source": "GOA", "evidence_code": "HDA"}]
+    record = GeneFunction.model_validate(
+        {
+            "id": "UniProtKB:X",
+            "locations": [
+                {"term": {"id": "cytosol"}, "status": "ASSERTED", "support": goa},
+                {"term": {"id": "mito"}, "status": status, "support": goa},
+                {
+                    "term": {"id": "nucleus"},
+                    "status": status,
+                    "support": [{"source": "AIGR_REVIEW", "evidence_code": "IDA"}],
+                },
+            ],
+        }
+    )
+    rxns = [rxn("C", "c"), rxn("M", "m"), rxn("N", "n")]
+    res = compare_gene(rxns, annotated_locations([record], "all_evidence"), MC)
+    assert res["unsupported_reactions"] == ["M", "N"]
+    raw = annotated_locations([record], "all_evidence", raw_goa=True)
+    assert set(raw) == {"cytosol", "mito"}
+    assert supported_before_review(res, rxns, raw, MC) == ["M"]

@@ -1,0 +1,313 @@
+model: iDrosophila1
+pool_size: 289
+seed: handcheck-iDrosophila1
+compartment_codes:
+  c:
+    id: GO:0005829
+    label: cytosol
+  s:
+    id: GO:0005576
+    label: extracellular region
+  g:
+    id: GO:0005794
+    label: Golgi apparatus
+  i:
+    id: GO:0005758
+    label: mitochondrial intermembrane space
+  l:
+    id: GO:0005764
+    label: lysosome
+  m:
+    id: GO:0005739
+    label: mitochondrion
+  n:
+    id: GO:0005634
+    label: nucleus
+  r:
+    id: GO:0005783
+    label: endoplasmic reticulum
+  p:
+    id: GO:0005777
+    label: peroxisome
+genes:
+- gene: FBgn0024188
+  symbol: san
+  model_compartments:
+  - c
+  - n
+  unsupported_compartments:
+  - n
+  unsupported_reactions:
+  - id: HMR_1091
+    name: N-acetyl-LTE4 + CoA  <=> leukotriene E4 + acetyl-CoA
+    equation: m01597[n] + m02538[n] -> m01261[n] + m02369[n]
+    rule: FBgn0038039 or FBgn0024194 or FBgn0052699 or FBgn0034433 or FBgn0085478 or FBgn0036449 or FBgn0263251 or FBgn0004957 or FBgn0033474 or FBgn0042175 or FBgn0260858 or FBgn0039859 or FBgn0039687
+      or FBgn0026630 or FBgn0024188 or FBgn0036039 or FBgn0031815 or FBgn0027330 or FBgn0029137 or FBgn0035766 or FBgn0033476 or FBgn0265178 or FBgn0034057 or FBgn0031239 or FBgn0039489 or FBgn0036622 or
+      FBgn0031043 or FBgn0034729 or FBgn0260941 or FBgn0027453 or FBgn0034202 or FBgn0259824 or FBgn0042133 or FBgn0033214 or FBgn0033215 or FBgn0033216 or FBgn0031495 or FBgn0038302 or FBgn0031974 or FBgn0037747
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: FBgn0030057
+  symbol: Ppt1
+  model_compartments:
+  - p
+  unsupported_compartments:
+  - p
+  unsupported_reactions:
+  - id: HMR_0709
+    name: H2O + palmitoyl-CoA  -> palmitate + CoA
+    equation: m02040[p] + m02678[p] -> m01597[p] + m02674[p]
+    rule: FBgn0030057 or FBgn0032358
+  - id: HMR_3015
+    name: arachidonyl-CoA + H2O  -> arachidonate + CoA
+    equation: m01364[p] + m02040[p] -> m01362[p] + m01597[p]
+    rule: FBgn0030057 or FBgn0032358
+  annotated_all_evidence:
+    GO:0005576:
+      label: extracellular region
+      evidence:
+      - IBA
+    GO:0005764:
+      label: lysosome
+      evidence:
+      - ECO:0000269
+      - IBA
+      - IDA
+      - IEA
+      - ISS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: FBgn0030092
+  symbol: fh
+  model_compartments:
+  - s
+  unsupported_compartments:
+  - s
+  unsupported_reactions:
+  - id: HMR_3991
+    name: 4 Fe2+ + 4 H+ + O2  -> 4 Fe3+ + 2 H2O
+    equation: m01821[s] + m02039[s] + m02630[s] -> m01822[s] + m02040[s]
+    rule: FBgn0032116 or FBgn0286203 or FBgn0037142 or FBgn0030092 or FBgn0030449
+  annotated_all_evidence:
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - ECO:0000250
+      - IBA
+      - IEA
+      - IMP
+      - ISS
+    GO:0005759:
+      label: mitochondrial matrix
+      evidence:
+      - IBA
+      - IDA
+      - ISS
+    GO:0099128:
+      label: mitochondrial [2Fe-2S] assembly complex
+      evidence:
+      - ISS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: FBgn0030932
+  symbol: Ggt-1
+  model_compartments:
+  - c
+  - r
+  - s
+  unsupported_compartments:
+  - r
+  unsupported_reactions:
+  - id: HMR_8548
+    name: leukotriene C4 + H2O  <=> glutamate + LTD4
+    equation: m02040[r] + m02366[r] -> m01974[r] + m02418[r]
+    rule: FBgn0025837 or FBgn0030932 or FBgn0030361 or FBgn0030796
+  annotated_all_evidence:
+    GO:0005576:
+      label: extracellular region
+      evidence:
+      - HDA
+      - IBA
+      - IDA
+      - IEA
+    GO:0005886:
+      label: plasma membrane
+      evidence:
+      - IBA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: FBgn0034202
+  symbol: Dmel\CG17287
+  model_compartments:
+  - c
+  - n
+  unsupported_compartments:
+  - c
+  - n
+  unsupported_reactions:
+  - id: HMR_1088
+    name: N-acetyl-LTE4 + CoA  <=> leukotriene E4 + acetyl-CoA
+    equation: m01597[c] + m02538[c] -> m01261[c] + m02369[c]
+    rule: FBgn0038039 or FBgn0024194 or FBgn0052699 or FBgn0034433 or FBgn0085478 or FBgn0036449 or FBgn0263251 or FBgn0004957 or FBgn0033474 or FBgn0042175 or FBgn0260858 or FBgn0039859 or FBgn0039687
+      or FBgn0026630 or FBgn0024188 or FBgn0036039 or FBgn0031815 or FBgn0027330 or FBgn0029137 or FBgn0035766 or FBgn0033476 or FBgn0265178 or FBgn0034057 or FBgn0031239 or FBgn0039489 or FBgn0036622 or
+      FBgn0031043 or FBgn0034729 or FBgn0260941 or FBgn0027453 or FBgn0034202 or FBgn0259824 or FBgn0042133 or FBgn0033214 or FBgn0033215 or FBgn0033216 or FBgn0031495 or FBgn0038302 or FBgn0031974 or FBgn0037747
+  - id: HMR_1091
+    name: N-acetyl-LTE4 + CoA  <=> leukotriene E4 + acetyl-CoA
+    equation: m01597[n] + m02538[n] -> m01261[n] + m02369[n]
+    rule: FBgn0038039 or FBgn0024194 or FBgn0052699 or FBgn0034433 or FBgn0085478 or FBgn0036449 or FBgn0263251 or FBgn0004957 or FBgn0033474 or FBgn0042175 or FBgn0260858 or FBgn0039859 or FBgn0039687
+      or FBgn0026630 or FBgn0024188 or FBgn0036039 or FBgn0031815 or FBgn0027330 or FBgn0029137 or FBgn0035766 or FBgn0033476 or FBgn0265178 or FBgn0034057 or FBgn0031239 or FBgn0039489 or FBgn0036622 or
+      FBgn0031043 or FBgn0034729 or FBgn0260941 or FBgn0027453 or FBgn0034202 or FBgn0259824 or FBgn0042133 or FBgn0033214 or FBgn0033215 or FBgn0033216 or FBgn0031495 or FBgn0038302 or FBgn0031974 or FBgn0037747
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - IBA
+      - IDA
+    GO:0005794:
+      label: Golgi apparatus
+      evidence:
+      - IBA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: FBgn0034500
+  symbol: Dmel\CG11200;Ppdh
+  model_compartments:
+  - g
+  - r
+  unsupported_compartments:
+  - g
+  unsupported_reactions:
+  - id: KMR_0843
+    name: NADP+ + 11-cis-retinol  <=> H+ + NADPH + 11-cis-retinal
+    equation: m00291[g] + m02554[g] -> m00290[g] + m02039[g] + m02555[g]
+    rule: FBgn0034500
+  annotated_all_evidence:
+    GO:0005789:
+      label: endoplasmic reticulum membrane
+      evidence:
+      - IC
+      - ISS
+  experimental_category: NO_INFORMATIVE_LOCATION
+- gene: FBgn0036039
+  symbol: Naa60
+  model_compartments:
+  - c
+  - n
+  unsupported_compartments:
+  - n
+  unsupported_reactions:
+  - id: HMR_1091
+    name: N-acetyl-LTE4 + CoA  <=> leukotriene E4 + acetyl-CoA
+    equation: m01597[n] + m02538[n] -> m01261[n] + m02369[n]
+    rule: FBgn0038039 or FBgn0024194 or FBgn0052699 or FBgn0034433 or FBgn0085478 or FBgn0036449 or FBgn0263251 or FBgn0004957 or FBgn0033474 or FBgn0042175 or FBgn0260858 or FBgn0039859 or FBgn0039687
+      or FBgn0026630 or FBgn0024188 or FBgn0036039 or FBgn0031815 or FBgn0027330 or FBgn0029137 or FBgn0035766 or FBgn0033476 or FBgn0265178 or FBgn0034057 or FBgn0031239 or FBgn0039489 or FBgn0036622 or
+      FBgn0031043 or FBgn0034729 or FBgn0260941 or FBgn0027453 or FBgn0034202 or FBgn0259824 or FBgn0042133 or FBgn0033214 or FBgn0033215 or FBgn0033216 or FBgn0031495 or FBgn0038302 or FBgn0031974 or FBgn0037747
+  annotated_all_evidence:
+    GO:0000139:
+      label: Golgi membrane
+      evidence:
+      - IBA
+  experimental_category: NO_INFORMATIVE_LOCATION
+- gene: FBgn0036366
+  symbol: JMJD7
+  model_compartments:
+  - c
+  - l
+  - r
+  unsupported_compartments:
+  - l
+  - r
+  unsupported_reactions:
+  - id: HMR_0463
+    name: PC-LD pool + H2O  -> 2-lysolecithin pool + fatty acid-LD-PC pool
+    equation: m02040[r] + m02684[r] -> m00656[r] + m01808[r]
+    rule: FBgn0039655 or FBgn0030013 or FBgn0036545 or FBgn0036939 or FBgn0031735 or FBgn0036053 or FBgn0036366
+  - id: HMR_5254
+    name: PC-LD pool + H2O  -> 2-lysolecithin pool + fatty acid-LD-PC pool
+    equation: m02040[l] + m02684[l] -> m00656[l] + m01808[l]
+    rule: FBgn0039655 or FBgn0030013 or FBgn0036545 or FBgn0036939 or FBgn0031735 or FBgn0036053 or FBgn0036366
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IEA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IDA
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: FBgn0051548
+  symbol: CG2907;Dmel\CG31548
+  model_compartments:
+  - c
+  - m
+  - r
+  unsupported_compartments:
+  - c
+  - r
+  unsupported_reactions:
+  - id: HMR_1098
+    name: 13,14-dihydro-15-oxo-lipoxin A4 + NADP+  <=> 15-oxo-lipoxin A4 + H+ + NADPH
+    equation: m00339[c] + m02554[c] -> m00394[c] + m02039[c] + m02555[c]
+    rule: (FBgn0037354 and FBgn0051548) or (FBgn0029648 and FBgn0051546) or FBgn0011768 or FBgn0020496 or FBgn0029866 or FBgn0031630 or FBgn0031972 or FBgn0032910 or FBgn0033101 or FBgn0033203 or FBgn0033204
+      or FBgn0033679 or FBgn0035588 or FBgn0036698 or FBgn0040349 or FBgn0050491 or FBgn0086254 or FBgn0262112
+  - id: HMR_1813
+    name: 3alpha,7alpha,12alpha,25-tetrahydroxy-5beta-cholestane-24-one + H+ + NADPH  <=> 5beta-cholestane-3alpha,7alpha,12alpha,24s,25-pentol + NADP+
+    equation: m00747[r] + m02039[r] + m02555[r] -> m01087[r] + m02554[r]
+    rule: (FBgn0037354 and FBgn0051548) or (FBgn0029648 and FBgn0051546) or FBgn0011768 or FBgn0020496 or FBgn0029866 or FBgn0031630 or FBgn0031972 or FBgn0032910 or FBgn0033101 or FBgn0033203 or FBgn0033204
+      or FBgn0033679 or FBgn0035588 or FBgn0036698 or FBgn0040349 or FBgn0050491 or FBgn0086254 or FBgn0262112
+  - id: HMR_6670
+    name: 4-oxo-9-cis-retinoate + H+ + NADPH  <=> 9-cis-4-oxo-13,14-dihydro-retinoate + NADP+
+    equation: m01029[c] + m02039[c] + m02555[c] -> m01229[c] + m02554[c]
+    rule: (FBgn0037354 and FBgn0051548) or (FBgn0029648 and FBgn0051546) or FBgn0011768 or FBgn0020496 or FBgn0029866 or FBgn0031630 or FBgn0031972 or FBgn0032910 or FBgn0033101 or FBgn0033203 or FBgn0033204
+      or FBgn0033679 or FBgn0035588 or FBgn0036698 or FBgn0040349 or FBgn0050491 or FBgn0086254 or FBgn0262112
+  - id: HMR_6925
+    name: 4-methyl-2-oxopentanoate + H+ + NADH  <=> alpha-hydroxyisocaproic acid + NAD+
+    equation: m01013[c] + m02039[c] + m02553[c] -> m01325[c] + m02552[c]
+    rule: (FBgn0037354 and FBgn0051548) or (FBgn0029648 and FBgn0051546) or FBgn0011768 or FBgn0020496 or FBgn0029866 or FBgn0031630 or FBgn0031972 or FBgn0032910 or FBgn0033101 or FBgn0033203 or FBgn0033204
+      or FBgn0033679 or FBgn0035588 or FBgn0036698 or FBgn0040349 or FBgn0050491 or FBgn0086254 or FBgn0262112
+  annotated_all_evidence:
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - ISS
+  experimental_category: NO_INFORMATIVE_LOCATION
+- gene: FBgn0052549
+  symbol: Nt5b
+  model_compartments:
+  - c
+  - m
+  - s
+  unsupported_compartments:
+  - m
+  - s
+  unsupported_reactions:
+  - id: HMR_4081
+    name: H2O + AMP  -> adenosine + Pi
+    equation: m01334[s] + m02040[s] -> m01280[s] + m02751[s]
+    rule: FBgn0000032 or FBgn0052549 or FBgn0034988 or FBgn0034225 or FBgn0050104 or FBgn0038845 or FBgn0050103 or FBgn0035620 or FBgn0035619
+  - id: HMR_4082
+    name: H2O + AMP  -> adenosine + Pi
+    equation: m01334[m] + m02040[m] -> m01280[m] + m02751[m]
+    rule: FBgn0000032 or FBgn0052549 or FBgn0034988 or FBgn0034225 or FBgn0050104
+  - id: HMR_4179
+    name: H2O + CMP  -> cytidine + Pi
+    equation: m01590[s] + m02040[s] -> m01630[s] + m02751[s]
+    rule: FBgn0000032 or FBgn0052549 or FBgn0034988 or FBgn0034225 or FBgn0050104 or FBgn0038845 or FBgn0035620 or FBgn0035619
+  - id: HMR_4450
+    name: GMP + H2O  -> guanosine + Pi
+    equation: m02016[s] + m02040[s] -> m02038[s] + m02751[s]
+    rule: FBgn0000032 or FBgn0052549 or FBgn0034988 or FBgn0034225 or FBgn0050104
+  - id: HMR_4484
+    name: dTMP + H2O  -> thymidine + Pi
+    equation: m01752[m] + m02040[m] -> m02751[m] + m02996[m]
+    rule: FBgn0000032 or FBgn0052549 or FBgn0034988 or FBgn0034225 or FBgn0050104
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - ISS
+      - NAS
+  experimental_category: NO_INFORMATIVE_LOCATION

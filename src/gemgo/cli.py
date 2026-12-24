@@ -1,6 +1,6 @@
 """Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``build-genefunctions``,
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``build-genefunctions``,
 ``validate-genefunctions`` and ``fetch``.
 """
 
@@ -297,3 +297,58 @@ def compartments(
         {"provenance": provenance, "models": summaries},
         out_dir / "compartments_summary.yaml",
     )
+
+
+@app.command("handcheck-sample")
+def handcheck_sample_cmd(
+    results_dir: Path = typer.Option(
+        ...,
+        help="Output directory of gemgo compartments (<model>_compartments.yaml).",
+    ),
+    models: list[str] = typer.Option(
+        ["iMM904", "Recon3D", "pomGEM", "iDrosophila1"],
+        "--model",
+        help="Models.",
+        callback=known_models,
+    ),
+    n: int = typer.Option(10, "--n", help="Genes per model."),
+    seed_prefix: str = typer.Option(
+        "handcheck", help="The seed of each model is <seed-prefix>-<model>."
+    ),
+    out_dir: Path = typer.Option(Path("out/handcheck"), help="Output directory."),
+    cache_dir: Path = CACHE_OPT,
+) -> None:
+    """Draw a seeded sample of specific MODEL_LOCATION_UNSUPPORTED genes per model.
+
+    The pool is every gene whose all-evidence category is
+    MODEL_LOCATION_UNSUPPORTED of the specific kind; each sample is written to
+    <out-dir>/<model>_sample.yaml.
+    """
+    from gemgo.compartments import handcheck_sample, load_config
+
+    paths = {m: results_dir / f"{m}_compartments.yaml" for m in models}
+    missing = [str(p) for p in paths.values() if not p.exists()]
+    if missing:
+        raise typer.BadParameter(f"no compartment results: {', '.join(missing)}")
+    cache = Cache(cache_dir)
+    ref = Reference(cache)
+    go = GoGraph.load(cache)
+    config = load_config()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for model_id in models:
+        genes = yaml.safe_load(paths[model_id].read_text())
+        ref.start_model()
+        data = MODELS[model_id].load(cache, ref)
+        sample = handcheck_sample(
+            model_id,
+            genes,
+            data.reactions,
+            go,
+            config["models"][model_id]["compartments"],
+            n,
+            seed_prefix,
+        )
+        out = out_dir / f"{model_id}_sample.yaml"
+        out.write_text(yaml.safe_dump(sample, sort_keys=False, width=200))
+        picked = [g["gene"] for g in sample["genes"]]
+        print(f"{model_id}: {sample['pool_size']} in pool, {picked}", file=sys.stderr)

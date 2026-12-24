@@ -56,11 +56,11 @@ From `src/gemgo/data/compartments.yaml` (see [Compartments](compartments.md)):
 
 | model | codes |
 |---|---|
-| iML1515, iRP911 | `c` cytoplasm, `p` periplasmic space, `e` extracellular region |
+| iML1515, iRP911 | `c` cytoplasm, `p` periplasmic space and peptidoglycan-based cell wall, `e` extracellular region |
 | iMM904 | `c` cytosol, `e`, `g` Golgi, `m` mitochondrion, `n` nucleus, `r` ER, `v` vacuole, `x` peroxisome |
 | Recon3D | as iMM904 without `v`, plus `i` mitochondrial intermembrane space and `l` lysosome |
 | iDrosophila1 | `c`, `s` extracellular, `g`, `i`, `l`, `m`, `n`, `r`, `p` peroxisome |
-| pomGEM | `c`, `e`, `ce` cell periphery, `g`, `gm` Golgi membrane, `m`, `mm` mitochondrial membrane, `n`, `r`, `erm` ER membrane, `v`, `vm` vacuolar membrane, `x`, `lp` lipid droplet |
+| pomGEM | `c`, `e`, `ce` cell periphery and cell wall, `g`, `gm` Golgi membrane, `m`, `mm` mitochondrial membrane, `n`, `r`, `erm` ER membrane, `v`, `vm` vacuolar membrane, `x`, `lp` lipid droplet |
 
 ## Adding a model
 

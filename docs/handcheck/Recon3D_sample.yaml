@@ -1,0 +1,678 @@
+model: Recon3D
+pool_size: 204
+seed: handcheck-Recon3D
+compartment_codes:
+  c:
+    id: GO:0005829
+    label: cytosol
+  e:
+    id: GO:0005576
+    label: extracellular region
+  g:
+    id: GO:0005794
+    label: Golgi apparatus
+  i:
+    id: GO:0005758
+    label: mitochondrial intermembrane space
+  l:
+    id: GO:0005764
+    label: lysosome
+  m:
+    id: GO:0005739
+    label: mitochondrion
+  n:
+    id: GO:0005634
+    label: nucleus
+  r:
+    id: GO:0005783
+    label: endoplasmic reticulum
+  x:
+    id: GO:0005777
+    label: peroxisome
+genes:
+- gene: '1056'
+  symbol: CEL
+  model_compartments:
+  - c
+  - e
+  - l
+  - r
+  unsupported_compartments:
+  - c
+  - l
+  - r
+  unsupported_reactions:
+  - id: HMR_0672
+    name: Triacylglycerol Lipase
+    equation: HC02060_c + h2o_c -> HC02070_c + HC02076_c
+    rule: 8228 or 3991 or 80339 or 9388 or 13 or 747 or 221955 or 5408 or 3990 or 1056 or 5406 or 57104 or 8513 or 5407 or 119548
+  - id: HMR_3684
+    name: Steryl-Ester Acylhydrolase
+    equation: M01498_r + h2o_r -> chsterol_r + ddca_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3685
+    name: Steryl-Ester Acylhydrolase
+    equation: M01510_r + h2o_r -> M03051_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3686
+    name: Steryl-Ester Acylhydrolase
+    equation: M01501_r + h2o_r -> chsterol_r + h_r + ttdca_r
+    rule: 3988 or 1056
+  - id: HMR_3687
+    name: Steryl-Ester Acylhydrolase
+    equation: M01487_r + h2o_r -> chsterol_r + h_r + ttdcea_r
+    rule: 3988 or 1056
+  - id: HMR_3688
+    name: Steryl-Ester Acylhydrolase
+    equation: M01479_r + h2o_r -> M00117_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3689
+    name: Steryl-Ester Acylhydrolase
+    equation: M01470_r + h2o_r -> M02745_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3690
+    name: Steryl-Ester Acylhydrolase
+    equation: M01506_r + h2o_r -> chsterol_r + h_r + ptdca_r
+    rule: 3988 or 1056
+  - id: HMR_3692
+    name: Steryl-Ester Acylhydrolase
+    equation: M01477_r + h2o_r -> M01197_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3694
+    name: Steryl-Ester Acylhydrolase
+    equation: M01495_r + h2o_r -> chsterol_r + h_r + hpdca_r
+    rule: 3988 or 1056
+  - id: HMR_3695
+    name: Steryl-Ester Acylhydrolase
+    equation: M01454_r + h2o_r -> M00003_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3696
+    name: Steryl-Ester Acylhydrolase
+    equation: M01485_r + h2o_r -> M01238_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3698
+    name: Steryl-Ester Acylhydrolase
+    equation: M01464_r + h2o_r -> M00019_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3699
+    name: Steryl-Ester Acylhydrolase
+    equation: M01489_r + h2o_r -> chsterol_r + h_r + vacc_r
+    rule: 3988 or 1056
+  - id: HMR_3701
+    name: Steryl-Ester Acylhydrolase
+    equation: M01486_r + h2o_r -> chsterol_r + elaid_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3703
+    name: Steryl-Ester Acylhydrolase
+    equation: M01474_r + h2o_r -> chsterol_r + h_r + lneldc_r
+    rule: 3988 or 1056
+  - id: HMR_3704
+    name: Steryl-Ester Acylhydrolase
+    equation: M01502_r + h2o_r -> M02613_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3705
+    name: Steryl-Ester Acylhydrolase
+    equation: M01492_r + h2o_r -> arach_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3706
+    name: Steryl-Ester Acylhydrolase
+    equation: M01463_r + h2o_r -> M00017_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3707
+    name: Steryl-Ester Acylhydrolase
+    equation: M01458_r + h2o_r -> CE2510_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3708
+    name: Steryl-Ester Acylhydrolase
+    equation: M01484_r + h2o_r -> M01235_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3709
+    name: Steryl-Ester Acylhydrolase
+    equation: M01481_r + h2o_r -> M01207_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3710
+    name: Steryl-Ester Acylhydrolase
+    equation: M01469_r + h2o_r -> M02457_r + chsterol_r
+    rule: 3988 or 1056
+  - id: HMR_3711
+    name: Steryl-Ester Acylhydrolase
+    equation: M01494_r + h2o_r -> M02053_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3712
+    name: Steryl-Ester Acylhydrolase
+    equation: M01491_r + h2o_r -> chsterol_r + docosac_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3713
+    name: Steryl-Ester Acylhydrolase
+    equation: M01462_r + h2o_r -> chsterol_r + doco13ac_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3714
+    name: Steryl-Ester Acylhydrolase
+    equation: M01457_r + h2o_r -> M01582_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3715
+    name: Steryl-Ester Acylhydrolase
+    equation: M01509_r + h2o_r -> M03045_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3716
+    name: Steryl-Ester Acylhydrolase
+    equation: M01508_r + h2o_r -> chsterol_r + h_r + lgnc_r
+    rule: 3988 or 1056
+  - id: HMR_3717
+    name: Steryl-Ester Acylhydrolase
+    equation: M01465_r + h2o_r -> chsterol_r + h_r + nrvnc_r
+    rule: 3988 or 1056
+  - id: HMR_3718
+    name: Steryl-Ester Acylhydrolase
+    equation: M01496_r + h2o_r -> chsterol_r + h_r + hexc_r
+    rule: 3988 or 1056
+  - id: HMR_3719
+    name: Steryl-Ester Acylhydrolase
+    equation: M01497_r + h2o_r -> M03153_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3721
+    name: Steryl-Ester Acylhydrolase
+    equation: M01473_r + h2o_r -> chsterol_r + h_r + strdnc_r
+    rule: 3988 or 1056
+  - id: HMR_3722
+    name: Steryl-Ester Acylhydrolase
+    equation: M01480_r + h2o_r -> chsterol_r + eicostet_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3723
+    name: Steryl-Ester Acylhydrolase
+    equation: M01468_r + h2o_r -> chsterol_r + h_r + tmndnc_r
+    rule: 3988 or 1056
+  - id: HMR_3724
+    name: Steryl-Ester Acylhydrolase
+    equation: M01475_r + h2o_r -> chsterol_r + clpnd_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3725
+    name: Steryl-Ester Acylhydrolase
+    equation: M01482_r + h2o_r -> chsterol_r + h_r + tetpent3_r
+    rule: 3988 or 1056
+  - id: HMR_3726
+    name: Steryl-Ester Acylhydrolase
+    equation: M01471_r + h2o_r -> chsterol_r + h_r + tethex3_r
+    rule: 3988 or 1056
+  - id: HMR_3727
+    name: Steryl-Ester Acylhydrolase
+    equation: M01466_r + h2o_r -> chsterol_r + crvnc_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3728
+    name: Steryl-Ester Acylhydrolase
+    equation: M01455_r + h2o_r -> M00010_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3729
+    name: Steryl-Ester Acylhydrolase
+    equation: M01460_r + h2o_r -> M00341_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3734
+    name: Steryl-Ester Acylhydrolase
+    equation: M01490_r + h2o_r -> chsterol_r + dlnlcg_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3736
+    name: Steryl-Ester Acylhydrolase
+    equation: M01476_r + h2o_r -> adrn_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3737
+    name: Steryl-Ester Acylhydrolase
+    equation: M01483_r + h2o_r -> chsterol_r + h_r + tettet6_r
+    rule: 3988 or 1056
+  - id: HMR_3738
+    name: Steryl-Ester Acylhydrolase
+    equation: M01472_r + h2o_r -> chsterol_r + h_r + tetpent6_r
+    rule: 3988 or 1056
+  - id: HMR_3739
+    name: Steryl-Ester Acylhydrolase
+    equation: M01467_r + h2o_r -> chsterol_r + dcsptn1_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3740
+    name: Steryl-Ester Acylhydrolase
+    equation: M01456_r + h2o_r -> M00008_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: HMR_3741
+    name: Steryl-Ester Acylhydrolase
+    equation: M01461_r + h2o_r -> M00021_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  - id: LPS
+    name: Lipase
+    equation: h2o_c + tag_hs_c -> Rtotal3_c + dag_hs_c + h_c
+    rule: 4023 or 3990 or 1056 or 80339
+  - id: LPS2
+    name: Lipase
+    equation: dag_hs_c + h2o_c -> Rtotal_c + h_c + mag_hs_c
+    rule: 4023 or 1056
+  - id: XOLEST182CEH
+    name: Hydrolysis of 1-Linoleoyl-Cholesterol, Cholesterol-Ester (18:2, Delta 9, 12)
+    equation: h2o_l + xolest182_hs_l -> chsterol_l + h_l + lnlc_l
+    rule: 3988 or 1056
+  - id: XOLEST183CEH
+    name: Hydrolysis of 1-Gamma-Linolenoyl-Cholesterol, Cholesterol-Ester (18:3, Delta 6, 9, 12)
+    equation: h2o_l + xolest183_hs_l -> chsterol_l + h_l + lnlncg_l
+    rule: 3988 or 1056
+  - id: XOLEST205CEH
+    name: Hydrolysis of 1-Timnodnoyl-Cholesterol, Cholesterol-Ester (20:5, Delta 5, 8, 11, 14, 17)
+    equation: h2o_l + xolest205_hs_l -> chsterol_l + h_l + tmndnc_l
+    rule: 3988 or 1056
+  - id: XOLEST226CEH
+    name: Hydrolysis of Cholesteryl Docosahexanoate, Cholesterol-Ester (22:6, Delta 4, 7, 10, 13, 16, 19)
+    equation: h2o_l + xolest226_hs_l -> chsterol_l + crvnc_l + h_l
+    rule: 3988 or 1056
+  - id: r1172
+    name: EC:3.1.1.13
+    equation: HC02020_r + h2o_r -> chsterol_r + h_r + hdca_r
+    rule: 3988 or 1056
+  - id: r1174
+    name: EC:3.1.1.13
+    equation: HC02021_r + h2o_r -> chsterol_r + h_r + hdcea_r
+    rule: 3988 or 1056
+  - id: r1175
+    name: Sterol Esterase
+    equation: HC02022_r + h2o_r -> chsterol_r + h_r + ocdca_r
+    rule: 3988 or 1056
+  - id: r1177
+    name: EC:3.1.1.13
+    equation: HC02023_r + h2o_r -> chsterol_r + h_r + ocdcea_r
+    rule: 3988 or 1056
+  - id: r1179
+    name: EC:3.1.1.13
+    equation: HC02024_r + h2o_r -> chsterol_r + h_r + lnlc_r
+    rule: 3988 or 1056
+  - id: r1181
+    name: EC:3.1.1.13
+    equation: HC02025_r + h2o_r -> chsterol_r + h_r + lnlnca_r
+    rule: 3988 or 1056
+  - id: r1182
+    name: EC:3.1.1.13
+    equation: HC02026_r + h2o_r -> chsterol_r + h_r + lnlncg_r
+    rule: 3988 or 1056
+  - id: r1183
+    name: EC:3.1.1.13
+    equation: HC02027_r + h2o_r -> arachd_r + chsterol_r + h_r
+    rule: 3988 or 1056
+  annotated_all_evidence:
+    GO:0005576:
+      label: extracellular region
+      evidence:
+      - ECO:0000269
+      - EXP
+      - HDA
+      - IEA
+      - TAS
+    GO:0070062:
+      label: extracellular exosome
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '10998'
+  symbol: SLC27A5
+  model_compartments:
+  - c
+  - e
+  - l
+  - m
+  - r
+  - x
+  unsupported_compartments:
+  - x
+  unsupported_reactions:
+  - id: VLCS2p
+    name: Very-long-chain-fatty-acid-CoA ligase
+    equation: atp_x + coa_x + dhcholestanate_x -> amp_x + dhcholestancoa_x + ppi_x
+    rule: 11001 or 10998
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - IDA
+    GO:0005789:
+      label: endoplasmic reticulum membrane
+      evidence:
+      - ECO:0000269
+      - IBA
+      - IDA
+      - IEA
+      - TAS
+    GO:0005886:
+      label: plasma membrane
+      evidence:
+      - ECO:0000250
+      - IBA
+      - IEA
+    GO:0009925:
+      label: basal plasma membrane
+      evidence:
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '2539'
+  symbol: G6PD
+  model_compartments:
+  - c
+  - r
+  unsupported_compartments:
+  - r
+  unsupported_reactions:
+  - id: G6PDH2er
+    name: Glucose 6 phosphate dehydrogenase  endoplasmic reticulum
+    equation: g6p_r + nadp_r -> 6pgl_r + h_r + nadph_r
+    rule: 9563 or 2539
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - ECO:0000269
+      - IBA
+      - IDA
+      - IEA
+      - TAS
+    GO:0009898:
+      label: cytoplasmic side of plasma membrane
+      evidence:
+      - IDA
+    GO:0070062:
+      label: extracellular exosome
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '2876'
+  symbol: GPX1
+  model_compartments:
+  - c
+  - e
+  - m
+  unsupported_compartments:
+  - e
+  unsupported_reactions:
+  - id: GTHPe
+    name: Glutathione peroxidase
+    equation: gthrd_e + h2o2_e -> gthox_e + h2o_e
+    rule: 2878 or 257202 or 2882 or 2877 or 2876
+  annotated_all_evidence:
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - ECO:0000250
+      - HTP
+      - IBA
+      - IDA
+      - IEA
+      - ISS
+    GO:0005759:
+      label: mitochondrial matrix
+      evidence:
+      - TAS
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IBA
+      - IDA
+      - IEA
+      - TAS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '3948'
+  symbol: LDHC
+  model_compartments:
+  - c
+  - x
+  unsupported_compartments:
+  - x
+  unsupported_reactions:
+  - id: r0173
+    name: (S)-Lactate:NAD+ oxidoreductase Glycolysis / Gluconeogenesis / Pyruvate metabolism EC:1.1.1.27
+    equation: lac__L_x + nad_x -> h_x + nadh_x + pyr_x
+    rule: 3945 or 3939 or 3948
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - HDA
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - IBA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IDA
+      - IEA
+      - TAS
+    GO:0070062:
+      label: extracellular exosome
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '51205'
+  symbol: ACP6
+  model_compartments:
+  - c
+  - l
+  unsupported_compartments:
+  - c
+  - l
+  unsupported_reactions:
+  - id: ACNAMPH
+    name: N-Acetylneuraminate 9-phosphate phosphohydrolase
+    equation: acnamp_c + h2o_c -> acnam_c + pi_c
+    rule: 140838 or 54 or 51205
+  - id: ACP1_FMN
+    name: Acid phosphatase (FMN)
+    equation: fmn_c + h2o_c -> pi_c + ribflv_c
+    rule: 52 or 52 or 52 or 55 or 51205 or 54
+  - id: LAPCOAl
+    name: Lysosomal acid phosphorylase (CoA)
+    equation: coa_l + h2o_l -> dpcoa_l + pi_l
+    rule: 53 or 55 or 51205 or 54
+  - id: NADPPPS
+    name: NADP phosphatase
+    equation: h2o_c + nadp_c -> nad_c + pi_c
+    rule: 55 or 54 or 93650 or 52 or 92370 or 51205 or 390928
+  - id: NTD2l
+    name: 5'-nucleotidase (UMP), lysosome
+    equation: h2o_l + ump_l -> pi_l + uri_l
+    rule: 53 or 55 or 51205 or 54
+  - id: NTD4l
+    name: 5'-nucleotidase (CMP), lysosome
+    equation: cmp_l + h2o_l -> cytd_l + pi_l
+    rule: 53 or 55 or 51205 or 54
+  - id: NTD5l
+    name: 5'-nucleotidase (dTMP), lysosomal
+    equation: dtmp_l + h2o_l -> pi_l + thymd_l
+    rule: 53 or 55 or 51205 or 54
+  - id: NTD7l
+    name: 5'-nucleotidase (AMP), lysosome
+    equation: amp_l + h2o_l -> adn_l + pi_l
+    rule: 53 or 55 or 51205 or 54
+  - id: NTD9l
+    name: 5'-nucleotidase (GMP), lysosome
+    equation: gmp_l + h2o_l -> gsn_l + pi_l
+    rule: 53 or 55 or 51205 or 54
+  annotated_all_evidence:
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - ECO:0000269
+      - HTP
+      - IBA
+      - IDA
+      - IEA
+    GO:0005759:
+      label: mitochondrial matrix
+      evidence:
+      - TAS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '57665'
+  symbol: RDH14
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: HMR_9804
+    name: HMR 9804
+    equation: 3hpcoa_m + nadp_m -> M03168_m + h_m + nadph_m
+    rule: 51171 or 80270 or 10202 or 10553 or 7923 or 157506 or 130752 or 145226 or 84869 or 1487 or 112724 or 56898 or 374875 or 121214 or 195814 or 3291 or 100288072 or 93517 or 51741 or 1645 or 340811
+      or 128 or 57016 or 51170 or 1109 or 7923 or 7923 or 441282 or 7923 or 7923 or 7923 or 57665
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - HDA
+    GO:0005654:
+      label: nucleoplasm
+      evidence:
+      - IDA
+    GO:0005765:
+      label: lysosomal membrane
+      evidence:
+      - HDA
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - IDA
+    GO:0005789:
+      label: endoplasmic reticulum membrane
+      evidence:
+      - TAS
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '847'
+  symbol: CAT
+  model_compartments:
+  - m
+  - x
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: CATm
+    name: Catalase
+    equation: h2o2_m -> h2o_m + o2_m
+    rule: '847'
+  annotated_all_evidence:
+    GO:0005576:
+      label: extracellular region
+      evidence:
+      - IEA
+      - TAS
+    GO:0005777:
+      label: peroxisome
+      evidence:
+      - IBA
+      - IDA
+      - IEA
+    GO:0005782:
+      label: peroxisomal matrix
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IEA
+      - TAS
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - TAS
+    GO:0070062:
+      label: extracellular exosome
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '8473'
+  symbol: OGT
+  model_compartments:
+  - r
+  unsupported_compartments:
+  - r
+  unsupported_reactions:
+  - id: HMR_0765
+    name: HMR 0765
+    equation: gluside_hs_r + udpgal_r -> galgluside_hs_r + h_r + udp_r
+    rule: 55830 or 11285 or 55650 or 9488 or 55624 or 2683 or 55757 or 168391 or 51809 or 8704 or 51146 or 9331 or 80235 or 83468 or 8702 or 140687 or 3703 or 56886 or 283358 or 93183 or 8473 or 26301 or
+      93010 or 9334 or 8703 or 8707 or 148789 or 56983 or 201595 or 124872 or 146664 or 10678 or 8708 or 10690 or 84750 or 146712 or 79369 or 84002 or 374907 or 10331 or 2529 or 338707 or 10317 or 145173
+      or 200810 or 2526 or 170384 or 192134 or 360203 or 152586 or 644378 or 84752 or 644974
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - ECO:0000269
+      - ECO:0000303
+      - EXP
+      - IDA
+      - IEA
+      - NAS
+      - TAS
+    GO:0005654:
+      label: nucleoplasm
+      evidence:
+      - IDA
+      - TAS
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IEA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - EXP
+      - IBA
+      - IDA
+      - IEA
+      - IMP
+      - ISS
+      - TAS
+    GO:0005886:
+      label: plasma membrane
+      evidence:
+      - ECO:0000250
+      - IDA
+      - IEA
+      - ISS
+    GO:0031966:
+      label: mitochondrial membrane
+      evidence:
+      - ECO:0000250
+      - IEA
+      - ISS
+    GO:0070822:
+      label: Sin3-type complex
+      evidence:
+      - NAS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: '8974'
+  symbol: P4HA2
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - c
+  - m
+  unsupported_reactions:
+  - id: HMR_4777
+    name: L-Proline, 2-Oxoglutarate:Oxygen Oxidoreductase (4-Hydroxylating)
+    equation: akg_m + o2_m + pro__L_m -> 4hpro_LT_m + co2_m + succ_m
+    rule: 8974 or 5033 or 283208
+  - id: PROAKGOX1
+    name: Prolyl 4-hydroxylase
+    equation: akg_c + o2_c + pro__L_c -> 4hpro_LT_c + co2_c + succ_c
+    rule: 8974 or 5033 or 283208
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - IDA
+      - IEA
+    GO:0005788:
+      label: endoplasmic reticulum lumen
+      evidence:
+      - IEA
+      - TAS
+    GO:0016222:
+      label: procollagen-proline 4-dioxygenase complex
+      evidence:
+      - IBA
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED

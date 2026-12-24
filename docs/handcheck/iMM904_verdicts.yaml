@@ -1,0 +1,179 @@
+model: iMM904
+notes:
+- The sample's annotated_all_evidence is not the raw GOA set. gemgo's annotated_locations() drops
+  locations that an ai-gene-review review marked REMOVED or OVER_ANNOTATED. Three genes here have the
+  model compartment in GOA (~/.cache/gem-reaction-alignment/goa_559292_cc_with.tsv), but our own
+  review rejected it. ARO3 has mitochondrion HDA from PMID:14576278 and PMID:16823961. RNR1 has
+  nucleus HDA from PMID:22842922. AHP1 has peroxisome IBA and mitochondrion IBA. For these genes
+  "no GO annotation supports" means "no annotation that survived review".
+- AGP3 and BIO5 are plasma-membrane permeases. Their c<->e proton-symport reactions are
+  "unsupported" in both c and e because no plasma membrane term maps to either code. This is a
+  mapping artifact of the comparison, not a model placement error.
+genes:
+- gene: YBR029C
+  symbol: CDS1
+  unsupported_compartments: [m]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: ER membrane (and secretory vesicles); shown not to be in mitochondria
+  rationale: >-
+    Mitochondrial CDP-DAG synthesis is real, but Tam41 does it at the inner membrane, and Cds1 is
+    ER-only. iMM904 predates the 2013 discovery of Tam41. It has no YGR046W reaction and puts CDS1
+    on the mitochondrial copy DASYNm_SC.
+  other_gene: TAM41 (YGR046W, UniProtKB:P53230)
+  evidence:
+  - source: PMID:23623749
+    quote: "Cds1 resides in the ER but not in mitochondria, and that Tam41, a highly conserved mitochondrial maintenance protein, directly catalyzes the formation of CDP-DAG from PA in the mitochondrial IM"
+  - source: UniProtKB:P38221 CC SUBCELLULAR LOCATION
+    quote: "Exclusively present in the ER, and not in mitochondria."
+  - source: UniProtKB:P53230 CC SUBCELLULAR LOCATION
+    quote: "Mitochondrion inner membrane"
+- gene: YDR035W
+  symbol: ARO3
+  unsupported_compartments: [m]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: cytoplasm (PROSITE-rule inference in UniProt; cytosol IDA in GO); also detected in mitochondrial proteomes
+  rationale: >-
+    The only support for a mitochondrial Aro3 is two mitochondrial-proteome HDA rows in GOA. Our ARO3
+    review marked them over-annotated: Aro3 is an abundant cytosolic enzyme with no presequence. In
+    the model, DDPAm is an isolated loop: e4p diffuses in and DAHP diffuses out (E4Ptm, 2DDA7Ptm),
+    with no other mitochondrial shikimate step, so it does not close a pathway. A crude-fraction
+    proteomics hit is the probable source, and nothing confirms it.
+  evidence:
+  - source: UniProtKB:P14843 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000255|PROSITE-ProRule:PRU01406}."
+  - source: PMID:14576278
+    quote: "From >20 million MS spectra, 750 different proteins were identified, indicating an involvement of mitochondria in numerous cellular processes."
+- gene: YER070W
+  symbol: RNR1
+  unsupported_compartments: [n]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: cytoplasm. The small subunits Rnr2 and Rnr4 are nuclear, and they move to the cytoplasm under genotoxic stress.
+  rationale: >-
+    The nuclear RNDR*n copies rest on the nuclear location of the small subunits; their rule even
+    uses RNR4 but not RNR2. Rnr1, the large catalytic subunit, is cytoplasmic. The current model is
+    that the holoenzyme forms in the cytoplasm under checkpoint control. So the claim that RNR works
+    in the nucleus is contested and probably wrong for Rnr1. There is a nucleus HDA row
+    (PMID:22842922), which our RNR1 review marked over-annotated.
+  evidence:
+  - source: PMID:12732713
+    quote: "During the normal cell cycle, Rnr1 and Rnr3 are predominantly localized to the cytoplasm and Rnr2 and Rnr4 are predominantly present in the nucleus."
+  - source: UniProtKB:P21524 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:12732713}."
+- gene: YFL055W
+  symbol: AGP3
+  unsupported_compartments: [c, e]
+  verdict: ANNOTATION_GAP
+  confidence: low
+  protein_location: membrane (multi-pass); the only GO location is ER HDA; uptake function implies plasma membrane
+  rationale: >-
+    Agp3 is a member of the amino-acid permease family, and mutant growth and kinetic data show it
+    supplies amino acids to the cell. That implies a plasma-membrane location, which GO lacks (it
+    has only ER HDA). No direct localisation assay was found, so confidence is low. The c/e
+    mismatch itself is a mapping artifact: a c<->e transporter sits at the plasma membrane, which
+    maps to neither code. The model's Asp/Glu/Ser substrate assignments were not checked.
+  evidence:
+  - source: PMID:14697254
+    quote: "Both Agp2p and Agp3p are low affinity permeases for leucine (Kmapp 0.2-0.5 mM)"
+  - source: UniProtKB:P43548 CC SUBCELLULAR LOCATION
+    quote: "Membrane; Multi-pass membrane protein."
+- gene: YGL037C
+  symbol: PNC1
+  unsupported_compartments: [m]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: cytoplasm, nucleus, concentrated in peroxisomes
+  rationale: >-
+    Dedicated localisation work puts Pnc1 in the cytoplasm, nucleus and peroxisomes, with no
+    mitochondrial pool. No mitochondrial nicotinamidase is known in yeast. NNAMrm carries PNC1 as
+    its only gene. Nothing found supports a mitochondrial placement; it is likely an unsupported
+    copy added for mitochondrial NAD bookkeeping.
+  evidence:
+  - source: UniProtKB:P53184 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:12736687}. Nucleus {ECO:0000269|PubMed:12736687}. Peroxisome {ECO:0000269|PubMed:12736687, ECO:0000269|PubMed:14562095}. Note=Concentrates in peroxisomes (PubMed:12736687)."
+- gene: YKL150W
+  symbol: MCR1
+  unsupported_compartments: [r]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: mitochondrial outer membrane (p34 form) and intermembrane space (p32 form)
+  rationale: >-
+    Mcr1 is sorted only to mitochondria. The model's own rules for SQLErx, C22STDSx and LNS14DMx
+    give the ER NADH-cytochrome b5 reductase step as CBR1 OR MCR1, so MCR1 is attached to every ER
+    b5-dependent reaction as an alternative reductase. The plausible ER reductase is Cbr1, the
+    classical microsomal enzyme. UniProt currently lists Cbr1 itself as mitochondrial outer
+    membrane (PubMed:16407407), so even the alternative's ER location needs checking.
+  other_gene: CBR1 (YIL043C), already in the rule
+  evidence:
+  - source: PMID:8001120
+    quote: "The S. cerevisiae gene MCR1 encodes two mitochondrial isoforms of NADH-cytochrome b5 reductase."
+  - source: UniProtKB:P36060 CC SUBCELLULAR LOCATION
+    quote: "[NADH-cytochrome b5 reductase p34 form]: Mitochondrion outer membrane; Single-pass membrane protein."
+- gene: YLR043C
+  symbol: TRX1
+  unsupported_compartments: [x]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: cytoplasm/cytosol, nucleus, Golgi membrane, mitochondrial intermembrane space
+  rationale: >-
+    TRX1 is in THIORDXp only as the electron donor for a peroxisomal Ahp1 reaction (see AHP1). The
+    model also needs a TRDRDtp diffusion transport to supply thioredoxin to the peroxisome. No
+    evidence for a peroxisomal Trx1 was found. The placement follows the old PTS1-based peroxisomal
+    claim for Ahp1.
+  evidence:
+  - source: UniProtKB:P22217 CC SUBCELLULAR LOCATION
+    quote: "Nucleus {ECO:0000269|PubMed:14562095}. Cytoplasm {ECO:0000269|PubMed:14562095, ECO:0000269|PubMed:8603912}. Golgi apparatus membrane {ECO:0000269|PubMed:22984289}"
+  - source: PMID:9988687
+    quote: "Ahp1p contains a peroxisomal sorting signal, suggesting a peroxisomal localization."
+- gene: YLR109W
+  symbol: AHP1
+  unsupported_compartments: [x]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: cytoplasm/cytosol (experimental); a peroxisomal pool has been predicted but not shown
+  rationale: >-
+    The 1999 paper that characterised Ahp1 suggested a peroxisomal location from its C-terminal AHL,
+    a PTS1-like signal, and its homology to Candida PMP20. The model places Ahp1 only in the
+    peroxisome. Later localisation work found it in the cytoplasm. GOA carries peroxisome IBA,
+    which our AHP1 review marked over-annotated, so no experiment confirms the claim and none
+    strictly rules out a minor pool.
+  evidence:
+  - source: PMID:9988687
+    quote: "Ahp1p contains a peroxisomal sorting signal, suggesting a peroxisomal localization."
+  - source: UniProtKB:P38013 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:10681558}."
+  - source: PMID:10681558
+    quote: "Three novel isoforms showed a distinct thiol peroxidase activity supported by thioredoxin, and appeared to be distinctively localized in cytoplasm, mitochondria, and nucleus."
+- gene: YLR209C
+  symbol: PNP1
+  unsupported_compartments: [m]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: cytosol (GO IDA/IMP); UniProt has no location comment
+  rationale: >-
+    Pnp1 is the single yeast purine nucleoside phosphorylase. The model copies its adenosine and
+    guanosine reactions into mitochondria (PUNP1m, PUNP3m) with the same gene and no paralog. No
+    mitochondrial localisation or mitochondrial PNP activity was found. The characterising paper
+    reports activity on inosine and guanosine only, so the adenosine reaction PUNP1/PUNP1m is also
+    doubtful as a substrate assignment.
+  evidence:
+  - source: PMID:11466296
+    quote: "This protein specifically metabolized inosine and guanosine."
+- gene: YNR056C
+  symbol: BIO5
+  unsupported_compartments: [c, e]
+  verdict: ANNOTATION_GAP
+  confidence: medium
+  protein_location: multi-pass membrane protein mediating KAPA uptake into the cell, so plasma membrane by function; GO has only ER HDA
+  rationale: >-
+    Uptake experiments show Bio5 transports 7-keto-8-aminopelargonic acid into the cell, so the
+    model's e->c transport is right. The c/e mismatch arises because GO has no plasma-membrane row
+    for Bio5, and a plasma-membrane term would map to neither code anyway. No direct localisation
+    assay was found.
+  evidence:
+  - source: PMID:10333520
+    quote: "Uptake experiments performed with labeled 7-keto 8-aminopelargonic acid indicate that Bio5p is responsible for transport into the cell of 7-keto 8-aminopelargonic acid."
+  - source: UniProtKB:P53744 CC FUNCTION
+    quote: "Transport into the cell of 7-keto 8-aminopelargonic acid."

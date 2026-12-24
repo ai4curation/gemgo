@@ -1,0 +1,178 @@
+model: Recon3D
+genes:
+- gene: '1056'
+  symbol: CEL
+  unsupported_compartments: [c, l, r]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Secreted (pancreatic/milk bile-salt-activated lipase); acts in the intestinal lumen.
+  rationale: >-
+    CEL is a secreted enzyme; the model gives it the right extracellular lipase reactions (LPS5e-7e, HMR_0003)
+    but also attaches it, as an OR partner, to every intracellular copy. The lysosomal cholesteryl-ester
+    hydrolysis (XOLEST*CEH) belongs to LIPA (3988, the other gene in the same rule), and the cytosolic TAG/DAG
+    lipase reactions belong to LIPE/PNPLA2 and others already in those rules. The 60 ER steryl-ester
+    hydrolase copies share the rule "3988 or 1056"; neither gene is an ER enzyme, so that ER placement is
+    itself unsupported by either gene product (the ER neutral CE hydrolase NCEH1 is not in the rule).
+  other_gene: LIPA (3988) for lysosome; LIPE (3991), PNPLA2 (57104) for cytosol; no ER gene in the rule
+  evidence:
+  - source: UniProtKB:P19835 CC SUBCELLULAR LOCATION
+    quote: "Secreted {ECO:0000269|PubMed:21784842}."
+  - source: UniProtKB:P38571 (LIPA) CC FUNCTION
+    quote: "Catalyzes the deacylation of cholesteryl ester core lipids of endocytosed low density lipoproteins to generate free fatty acids and cholesterol"
+  - source: UniProtKB:P38571 (LIPA) CC SUBCELLULAR LOCATION
+    quote: "Lysosome {ECO:0000250|UniProtKB:Q64194}."
+  - source: UniProtKB:Q05469 (LIPE) CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm, cytosol {ECO:0000269|PubMed:17026959}."
+- gene: '10998'
+  symbol: SLC27A5
+  unsupported_compartments: [x]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: ER membrane (microsomal bile acyl-CoA synthetase, BACS); cell membrane by similarity.
+  rationale: >-
+    VLCS2p (peroxisomal activation of the C27 bile-acid intermediate) has rule "11001 or 10998". SLC27A2 (VLCS,
+    11001) is experimentally in the peroxisome membrane as well as the ER, and Mihalik et al. assign the de novo
+    C27 activation to VLCS, with homolog 2 (SLC27A5) mainly reactivating C24 bile acids. SLC27A5 can activate
+    THCA in vitro, but there is no evidence it is peroxisomal; the model has a matching ER copy (VLCS2r) that
+    fits SLC27A5.
+  other_gene: SLC27A2 (11001)
+  evidence:
+  - source: UniProtKB:Q9Y2P5 CC SUBCELLULAR LOCATION
+    quote: "Endoplasmic reticulum membrane {ECO:0000269|PubMed:10479480}"
+  - source: UniProtKB:O14975 (SLC27A2) CC SUBCELLULAR LOCATION
+    quote: "Peroxisome membrane {ECO:0000269|PubMed:10198260, ECO:0000269|PubMed:10640429}"
+  - source: PMID:11980911
+    quote: "We hypothesize that the primary function of homolog 2 is in the reactivation and recycling of C24 bile acids, whereas VLCS participates in the de novo synthesis pathway."
+- gene: '2539'
+  symbol: G6PD
+  unsupported_compartments: [r]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: Cytosol (peripheral membrane association).
+  rationale: >-
+    The ER glucose-6-phosphate dehydrogenase reaction G6PDH2er has rule "9563 or 2539". The ER-luminal
+    activity is H6PD (9563), a distinct bifunctional enzyme; G6PD is cytosolic, and the model already has
+    cytosolic G6PD reactions.
+  other_gene: H6PD (9563)
+  evidence:
+  - source: UniProtKB:P11413 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm, cytosol {ECO:0000269|PubMed:35122041, ECO:0000269|PubMed:743300}."
+  - source: UniProtKB:O95479 (H6PD) CC FUNCTION
+    quote: "Bifunctional enzyme localized in the lumen of the endoplasmic reticulum that catalyzes the first two steps of the oxidative branch of the pentose phosphate pathway/shunt"
+- gene: '2876'
+  symbol: GPX1
+  unsupported_compartments: [e]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: Cytoplasm and mitochondrion (by similarity to rat; GO IDA for both).
+  rationale: >-
+    The extracellular glutathione peroxidase GTHPe lists five GPX genes, including GPX3 (2878), the secreted
+    plasma glutathione peroxidase. GPX1 is intracellular; including it on the extracellular copy is a
+    family-wide OR rule.
+  other_gene: GPX3 (2878)
+  evidence:
+  - source: UniProtKB:P07203 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000250|UniProtKB:P11352}. Mitochondrion {ECO:0000250|UniProtKB:P11352}."
+  - source: UniProtKB:P22352 (GPX3) CC SUBCELLULAR LOCATION
+    quote: "Secreted."
+- gene: '3948'
+  symbol: LDHC
+  unsupported_compartments: [x]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Cytoplasm and sperm flagellum (by similarity to mouse); testis-specific isozyme.
+  rationale: >-
+    Peroxisomal LDH (r0173, rule "3945 or 3939 or 3948") is real: a readthrough extension of LDHB (LDHBx)
+    carries a hidden PTS1 and can co-import LDHA. No such evidence exists for the testis isozyme LDHC, so
+    the model attaches LDHC to the peroxisomal copy by family.
+  other_gene: LDHB (3945), with LDHA (3939) co-imported
+  evidence:
+  - source: PMID:25247702
+    quote: "Experimentally we show that at least 1.6% of the total cellular LDHB is targeted to the peroxisome by a conserved hidden PTS1. The readthrough-extended lactate dehydrogenase subunit LDHBx can also co-import LDHA, the other LDH subunit, into peroxisomes."
+  - source: UniProtKB:P07864 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000250|UniProtKB:P00342}. Cell projection, cilium, flagellum {ECO:0000250|UniProtKB:P00342}."
+- gene: '51205'
+  symbol: ACP6
+  unsupported_compartments: [c, l]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Mitochondrion (lysophosphatidic acid phosphatase).
+  rationale: >-
+    ACP6 is a mitochondrial LPA phosphatase, but the model gives it only generic cytosolic and lysosomal
+    acid-phosphatase reactions (and no mitochondrial reaction at all). The lysosomal copies (NTD*l, LAPCOAl)
+    belong to ACP2 (53) and ACP5 (54), and the cytosolic ones to ACP1 (52), all in the same rules. ACP6 is
+    included by name ("acid phosphatase") only.
+  other_gene: ACP2 (53), ACP5 (54) for lysosome; ACP1 (52) for cytosol
+  evidence:
+  - source: UniProtKB:Q9NPH0 CC SUBCELLULAR LOCATION
+    quote: "Mitochondrion {ECO:0000269|PubMed:10506173}."
+  - source: UniProtKB:Q9NPH0 CC FUNCTION
+    quote: "Hydrolyzes lysophosphatidic acid (LPA) containing a medium length fatty acid chain to the corresponding monoacylglycerol."
+  - source: UniProtKB:P11117 (ACP2) CC SUBCELLULAR LOCATION
+    quote: "Lysosome membrane {ECO:0000269|PubMed:2684640, ECO:0000269|PubMed:3056714, ECO:0000269|PubMed:6090300}"
+  - source: UniProtKB:P24666 (ACP1) CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm."
+- gene: '57665'
+  symbol: RDH14
+  unsupported_compartments: [m]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Microsomal (ER) retinol/retinal reductase; GO also has cytosol/nucleoplasm IDA (HPA).
+  rationale: >-
+    HMR_9804 (mitochondrial NADP 3-hydroxypropionyl-CoA dehydrogenase, propanoate metabolism) carries a blanket
+    OR list of 27 short-chain dehydrogenases and other oxidoreductases. RDH14 is a microsomal retinoid
+    reductase with no reported mitochondrial location or acyl-CoA substrate. Its attachment to this reaction is
+    unsupported. The reaction itself also looks like a gap-fill with no identified gene.
+  evidence:
+  - source: PMID:12435598
+    quote: "We present the first evidence that human PAN2 is a ubiquitously expressed microsomal enzyme that recognizes retinoids but not steroids as substrates"
+  - source: UniProtKB:Q9HBH5 CC FUNCTION
+    quote: "Retinol dehydrogenase with a clear preference for NADP. Displays high activity towards 9-cis, 11-cis and all-trans-retinol."
+- gene: '847'
+  symbol: CAT
+  unsupported_compartments: [m]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: Peroxisome matrix (experimental); small amounts reported in rat heart mitochondria.
+  rationale: >-
+    CATm (rule "847" only) rests on an older biochemical and immuno-EM report of matrix-associated catalase in
+    rat heart mitochondria, at 0.025% of mitochondrial protein. Current human UniProt annotation gives only the
+    peroxisome matrix, and no human mitochondrial import mechanism is established. The claim is neither confirmed
+    nor clearly refuted, and GO lacks a mitochondrial row.
+  evidence:
+  - source: PMID:1657986
+    quote: "Mitochondrial fractionation studies and quantitative electron microscopic immunocytochemistry revealed that most catalase was matrix-associated."
+  - source: UniProtKB:P04040 CC SUBCELLULAR LOCATION
+    quote: "Peroxisome matrix {ECO:0000269|PubMed:21976670, ECO:0000269|PubMed:8769411}."
+- gene: '8473'
+  symbol: OGT
+  unsupported_compartments: [r]
+  verdict: MODEL_ERROR
+  confidence: high
+  protein_location: Nucleus and cytoplasm; isoform 2 (mOGT) in the mitochondrial inner membrane.
+  rationale: >-
+    HMR_0765 (lactosylceramide synthesis from glucosylceramide and UDP-Gal) carries a 53-gene glycosyltransferase
+    OR list. OGT transfers GlcNAc to Ser/Thr of nucleocytoplasmic proteins, not galactose to ceramide, and it is
+    not in the ER. The lactosylceramide synthases in the same rule (B4GALT5 9334, B4GALT6 9331) are Golgi enzymes,
+    so the ER placement is weak even for them. OGT's attachment is plainly wrong.
+  evidence:
+  - source: UniProtKB:O15294 CC FUNCTION
+    quote: "Catalyzes the transfer of a single N-acetylglucosamine from UDP-GlcNAc to a serine or threonine residue in cytoplasmic and nuclear proteins"
+  - source: UniProtKB:O15294 CC SUBCELLULAR LOCATION
+    quote: "Predominantly localizes to the nucleus (PubMed:26678539)."
+- gene: '8974'
+  symbol: P4HA2
+  unsupported_compartments: [c, m]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: ER lumen (collagen prolyl 4-hydroxylase alpha subunit).
+  rationale: >-
+    PROAKGOX1 (cytosol) and HMR_4777 (mitochondrion) hydroxylate free L-proline with rule "P4HA2 or P4HA1 or
+    P4HA3". All three are ER-luminal enzymes that hydroxylate peptidyl proline in -X-Pro-Gly- sequences. The
+    model has no ER copy, so neither compartment nor substrate matches any listed gene. The reaction may be a
+    proxy for collagen hydroxyproline, but in the wrong compartments.
+  evidence:
+  - source: UniProtKB:O15460 CC SUBCELLULAR LOCATION
+    quote: "Endoplasmic reticulum lumen."
+  - source: UniProtKB:O15460 CC FUNCTION
+    quote: "Catalyzes the post-translational formation of 4-hydroxyproline in -Xaa-Pro-Gly- sequences in collagens and other proteins."

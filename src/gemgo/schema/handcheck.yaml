@@ -1,0 +1,110 @@
+id: https://github.com/cmungall/gemgo/schema/handcheck
+name: handcheck
+title: Hand-check verdicts on compartment disagreements
+description: >-
+  A hand checker's verdict on genes that gemgo compartments reports as
+  MODEL_LOCATION_UNSUPPORTED: a model reaction placed in a compartment where
+  no annotated location of the gene product agrees. Each verdict says why the
+  disagreement arises, how sure the checker is, and quotes the evidence
+  verbatim. One file per model (docs/handcheck/<model>_verdicts.yaml).
+license: MIT
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  gemgo: https://github.com/cmungall/gemgo/schema/
+default_prefix: gemgo
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  HandCheckVerdictSet:
+    tree_root: true
+    description: The hand-check verdicts for one model.
+    attributes:
+      model:
+        required: true
+        description: The model id, as gemgo names it (for example iMM904).
+      notes:
+        multivalued: true
+        description: Remarks that apply to the whole set.
+      genes:
+        range: HandCheckVerdict
+        multivalued: true
+        inlined_as_list: true
+        required: true
+
+  HandCheckVerdict:
+    description: The verdict on one MODEL_LOCATION_UNSUPPORTED gene.
+    attributes:
+      gene:
+        identifier: true
+        description: The model's gene id.
+      symbol:
+        description: The gene symbol in the records, if any.
+      unsupported_compartments:
+        multivalued: true
+        required: true
+        description: The model compartment codes that no annotated location supports.
+      verdict:
+        range: VerdictEnum
+        required: true
+      confidence:
+        range: ConfidenceEnum
+        required: true
+      protein_location:
+        required: true
+        description: Where the gene product is, in the checker's reading of the evidence.
+      rationale:
+        required: true
+      other_gene:
+        description: The gene that carries the reaction in that compartment, when another one does.
+      evidence:
+        range: EvidenceQuote
+        multivalued: true
+        inlined_as_list: true
+        required: true
+
+  EvidenceQuote:
+    description: A verbatim quote from a retrieved source.
+    attributes:
+      source:
+        required: true
+        description: >-
+          Where the quote comes from: a PMID, a UniProt section (UniProtKB:P12345
+          CC SUBCELLULAR LOCATION), or a named file.
+      quote:
+        required: true
+        description: The source text, verbatim.
+      note:
+        description: A remark on the quote.
+
+enums:
+  VerdictEnum:
+    permissible_values:
+      GPR_OVERASSIGNMENT:
+        description: >-
+          The reaction belongs in that compartment, but another gene carries it
+          there (often a paralog in the same rule); the gene rule wrongly
+          attaches this gene to that compartmental copy.
+      MODEL_ERROR:
+        description: >-
+          Nothing supports the reaction in that compartment for this gene or any
+          gene listed with it: a compartmental copy no enzyme is known to make, a
+          catch-all rule, a wrong reaction for the gene, or a bug in the model file.
+      MODEL_ASSUMPTION:
+        description: >-
+          The placement rests on an assumption the model inherited (from another
+          organism, a template model, or an older or contested claim) that
+          nothing in this organism confirms or refutes.
+      ANNOTATION_GAP:
+        description: >-
+          The model's placement is probably right; GO lacks the location, or the
+          comparison cannot see it.
+      UNRESOLVED:
+        description: The evidence does not settle where the reaction happens.
+  ConfidenceEnum:
+    permissible_values:
+      high: {}
+      medium: {}
+      low: {}

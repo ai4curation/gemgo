@@ -1,0 +1,512 @@
+model: pomGEM
+pool_size: 36
+seed: handcheck-pomGEM
+compartment_codes:
+  c:
+    id: GO:0005829
+    label: cytosol
+  e:
+    id: GO:0005576
+    label: extracellular region
+  ce:
+    id: GO:0071944
+    label: cell periphery
+  g:
+    id: GO:0005794
+    label: Golgi apparatus
+  gm:
+    id: GO:0000139
+    label: Golgi membrane
+  m:
+    id: GO:0005739
+    label: mitochondrion
+  mm:
+    id: GO:0031966
+    label: mitochondrial membrane
+  n:
+    id: GO:0005634
+    label: nucleus
+  r:
+    id: GO:0005783
+    label: endoplasmic reticulum
+  erm:
+    id: GO:0005789
+    label: endoplasmic reticulum membrane
+  v:
+    id: GO:0005773
+    label: vacuole
+  vm:
+    id: GO:0005774
+    label: vacuolar membrane
+  x:
+    id: GO:0005777
+    label: peroxisome
+  lp:
+    id: GO:0005811
+    label: lipid droplet
+genes:
+- gene: SPAC1039.11c
+  symbol: gto1
+  model_compartments:
+  - c
+  - n
+  unsupported_compartments:
+  - c
+  - n
+  unsupported_reactions:
+  - id: RXN00569
+    name: RXN00569
+    equation: WATER[c] + MNXM1103965[c] -> MNXM1364488[c] + MNXM1364061[c]
+    rule: SPAC1039.11c
+  - id: RXN00570
+    name: RXN00570
+    equation: pomGEM:6dg_n[c] + WATER[n] -> MNXM735266[c] + MNXM1364061[c]
+    rule: SPAC1039.11c
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - HDA
+    GO:0031160:
+      label: spore wall
+      evidence:
+      - ECO:0000269
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPAC10F6.13c
+  symbol: aat2
+  model_compartments:
+  - c
+  - x
+  unsupported_compartments:
+  - x
+  unsupported_reactions:
+  - id: ASPTAp
+    name: aspartate transaminase
+    equation: MNXM1368744[x] + MNXM1364497[x] -> MNXM46[x] + MNXM741173[x]
+    rule: SPAC10F6.13c
+  - id: EHGLATp
+    name: L-erythro-4-hydroxyglutamate:2-oxoglutarate aminotransferase
+    equation: MNXM1368744[x] + MNXM1371442[x] -> MNXM741173[x] + MNXM894[x]
+    rule: SPAC10F6.13c
+  - id: TYRTAip
+    name: tyrosine transaminase
+    equation: MNXM741173[x] + MNXM153[x] -> MNXM1368744[x] + MNXM76[x]
+    rule: SPAC10F6.13c
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - ECO:0000250
+      - HDA
+      - IBA
+      - IEA
+      - ISS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPAC23C4.16c
+  symbol: atg15
+  model_compartments:
+  - lp
+  unsupported_compartments:
+  - lp
+  unsupported_reactions:
+  - id: r_3264
+    name: TAG lipase (1-16:0, 2-16:1, 3-16:0), lipid particle
+    equation: WATER[lp] + MNXM734200[lp] -> MNXM3132[lp] + MNXM1[lp] + MNXM108[lp]
+    rule: ( SPAC23C4.16c or SPAC1A6.05c )
+  - id: r_3297
+    name: DAG lipase (1-16:1, 2-16:1), lipid particle
+    equation: MNXM176611[lp] + WATER[lp] -> MNXM1107900[lp] + MNXM1[lp] + MNXM343290[lp]
+    rule: SPAC23C4.16c
+  annotated_all_evidence:
+    GO:0000328:
+      label: fungal-type vacuole lumen
+      evidence:
+      - ISO
+    GO:0005775:
+      label: vacuolar lumen
+      evidence:
+      - IBA
+    GO:0032585:
+      label: multivesicular body membrane
+      evidence:
+      - ECO:0000250
+      - IEA
+  experimental_category: NO_INFORMATIVE_LOCATION
+- gene: SPAC3F10.09
+  symbol: null
+  model_compartments:
+  - c
+  - e
+  unsupported_compartments:
+  - e
+  unsupported_reactions:
+  - id: r_4042
+    name: raffinose invertase
+    equation: MNXM1108339[e] -> MNXM729621[e] + MNXM1103965[e]
+    rule: SPAC3F10.09
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - HDA
+      - IBA
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPAC977.09c
+  symbol: plb4
+  model_compartments:
+  - ce
+  unsupported_compartments:
+  - ce
+  unsupported_reactions:
+  - id: r_3034
+    name: PC phospholipase B (1-16:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM588721[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM1091649[ce]
+    rule: SPAC977.09c
+  - id: r_3035
+    name: PC phospholipase B (1-16:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM588730[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM1091650[ce]
+    rule: SPAC977.09c
+  - id: r_3036
+    name: PC phospholipase B (1-18:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM71041[ce] -> MNXM1107900[ce] + MNXM1091651[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3037
+    name: PC phospholipase B (1-18:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM71109[ce] -> MNXM1[ce] + MNXM1091652[ce] + MNXM1107900[ce]
+    rule: SPAC977.09c
+  - id: r_3038
+    name: PC phospholipase B (1-16:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM588723[ce] -> MNXM1[ce] + MNXM1091649[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3039
+    name: PC phospholipase B (1-16:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM69413[ce] -> MNXM1[ce] + MNXM1091650[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3040
+    name: PC phospholipase B (1-18:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM69594[ce] -> MNXM1[ce] + MNXM1364393[ce] + MNXM1091651[ce]
+    rule: SPAC977.09c
+  - id: r_3041
+    name: PC phospholipase B (1-18:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM71112[ce] -> MNXM1[ce] + MNXM1091652[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3042
+    name: LPC phospholipase B (16:0), cell envelope
+    equation: WATER[ce] + MNXM1091649[ce] -> MNXM1[ce] + MNXM108[ce] + MNXM1369256[ce]
+    rule: SPAC977.09c
+  - id: r_3043
+    name: LPC phospholipase B (16:1), cell envelope
+    equation: WATER[ce] + MNXM1091650[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM1369256[ce]
+    rule: SPAC977.09c
+  - id: r_3044
+    name: LPC phospholipase B (18:0), cell envelope
+    equation: WATER[ce] + MNXM1091651[ce] -> MNXM1[ce] + MNXM236[ce] + MNXM1369256[ce]
+    rule: SPAC977.09c
+  - id: r_3045
+    name: LPC phospholipase B (18:1), cell envelope
+    equation: WATER[ce] + MNXM1091652[ce] -> MNXM1[ce] + MNXM1369256[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3046
+    name: PE phospholipase B (1-16:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM588855[ce] -> MNXM1107900[ce] + MNXM127510[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3047
+    name: PE phospholipase B (1-16:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM739593[ce] -> MNXM6601[ce] + MNXM1107900[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3048
+    name: PE phospholipase B (1-18:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM588866[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM60422[ce]
+    rule: SPAC977.09c
+  - id: r_3049
+    name: PE phospholipase B (1-18:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM71684[ce] -> MNXM1107900[ce] + MNXM60423[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3050
+    name: PE phospholipase B (1-16:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM588857[ce] -> MNXM1[ce] + MNXM127510[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3051
+    name: PE phospholipase B (1-16:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM611809[ce] -> MNXM6601[ce] + MNXM1364393[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3052
+    name: PE phospholipase B (1-18:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM588872[ce] -> MNXM1[ce] + MNXM60422[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3053
+    name: PE phospholipase B (1-18:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM588883[ce] -> MNXM1[ce] + MNXM1364393[ce] + MNXM60423[ce]
+    rule: SPAC977.09c
+  - id: r_3054
+    name: LPE phospholipase B (16:0), cell envelope
+    equation: WATER[ce] + MNXM127510[ce] -> MNXM1[ce] + MNXM108[ce] + MNXM1106081[ce]
+    rule: SPAC977.09c
+  - id: r_3055
+    name: LPE phospholipase B (16:1), cell envelope
+    equation: WATER[ce] + MNXM6601[ce] -> MNXM1107900[ce] + MNXM1106081[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3056
+    name: LPE phospholipase B (18:0), cell envelope
+    equation: WATER[ce] + MNXM60422[ce] -> MNXM236[ce] + MNXM1106081[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3057
+    name: LPE phospholipase B (18:1), cell envelope
+    equation: WATER[ce] + MNXM60423[ce] -> MNXM1[ce] + MNXM1364393[ce] + MNXM1106081[ce]
+    rule: SPAC977.09c
+  - id: r_3058
+    name: PS phospholipase B (1-16:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM1107610[ce] -> MNXM1[ce] + MNXM1107900[ce] + pomGEM:s_3479[ce]
+    rule: SPAC977.09c
+  - id: r_3059
+    name: PS phospholipase B (1-16:1, 2-16:1), cell envelope
+    equation: WATER[ce] + pomGEM:s_3480[ce] -> MNXM1107900[ce] + pomGEM:s_3481[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3060
+    name: PS phospholipase B (1-18:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM78765[ce] -> pomGEM:s_3483[ce] + MNXM1107900[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3061
+    name: PS phospholipase B (1-18:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM78797[ce] -> MNXM1[ce] + MNXM1107900[ce] + pomGEM:s_3485[ce]
+    rule: SPAC977.09c
+  - id: r_3062
+    name: PS phospholipase B (1-16:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM680894[ce] -> MNXM1[ce] + MNXM1364393[ce] + pomGEM:s_3479[ce]
+    rule: SPAC977.09c
+  - id: r_3063
+    name: PS phospholipase B (1-16:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM78642[ce] -> MNXM1[ce] + pomGEM:s_3481[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3064
+    name: PS phospholipase B (1-18:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM680500[ce] -> MNXM1364393[ce] + pomGEM:s_3483[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3065
+    name: PS phospholipase B (1-18:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM32173[ce] -> MNXM1[ce] + MNXM1364393[ce] + pomGEM:s_3485[ce]
+    rule: SPAC977.09c
+  - id: r_3066
+    name: LPS phospholipase B (16:0), cell envelope
+    equation: WATER[ce] + pomGEM:s_3479[ce] -> MNXM108[ce] + MNXM741695[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3067
+    name: LPS phospholipase B (16:1), cell envelope
+    equation: WATER[ce] + pomGEM:s_3481[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM741695[ce]
+    rule: SPAC977.09c
+  - id: r_3068
+    name: LPS phospholipase B (18:0), cell envelope
+    equation: WATER[ce] + pomGEM:s_3483[ce] -> MNXM236[ce] + MNXM741695[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3069
+    name: LPS phospholipase B (18:1), cell envelope
+    equation: WATER[ce] + pomGEM:s_3485[ce] -> MNXM1[ce] + MNXM1364393[ce] + MNXM741695[ce]
+    rule: SPAC977.09c
+  - id: r_3070
+    name: PI phospholipase B (1-16:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM734982[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM1104719[ce]
+    rule: SPAC977.09c
+  - id: r_3071
+    name: PI phospholipase B (1-16:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM1093612[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM473827[ce]
+    rule: SPAC977.09c
+  - id: r_3072
+    name: PI phospholipase B (1-18:0, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM736270[ce] -> MNXM1106088[ce] + MNXM1107900[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3073
+    name: PI phospholipase B (1-18:1, 2-16:1), cell envelope
+    equation: WATER[ce] + MNXM75715[ce] -> MNXM1[ce] + MNXM1107900[ce] + MNXM680605[ce]
+    rule: SPAC977.09c
+  - id: r_3074
+    name: PI phospholipase B (1-16:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM1370752[ce] -> MNXM1[ce] + MNXM1364393[ce] + MNXM1104719[ce]
+    rule: SPAC977.09c
+  - id: r_3075
+    name: PI phospholipase B (1-16:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM75538[ce] -> MNXM1[ce] + MNXM473827[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3076
+    name: PI phospholipase B (1-18:0, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM680600[ce] -> MNXM1106088[ce] + MNXM1364393[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3077
+    name: PI phospholipase B (1-18:1, 2-18:1), cell envelope
+    equation: WATER[ce] + MNXM1372201[ce] -> MNXM1[ce] + MNXM680605[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  - id: r_3078
+    name: LPI phospholipase B (16:0), cell envelope
+    equation: WATER[ce] + MNXM1104719[ce] -> MNXM1[ce] + MNXM108[ce] + MNXM1517[ce]
+    rule: SPAC977.09c
+  - id: r_3079
+    name: LPI phospholipase B (16:1), cell envelope
+    equation: WATER[ce] + MNXM473827[ce] -> MNXM1[ce] + MNXM1517[ce] + MNXM1107900[ce]
+    rule: SPAC977.09c
+  - id: r_3080
+    name: LPI phospholipase B (18:0), cell envelope
+    equation: WATER[ce] + MNXM1106088[ce] -> MNXM1517[ce] + MNXM236[ce] + MNXM1[ce]
+    rule: SPAC977.09c
+  - id: r_3081
+    name: LPI phospholipase B (18:1), cell envelope
+    equation: WATER[ce] + MNXM680605[ce] -> MNXM1[ce] + MNXM1517[ce] + MNXM1364393[ce]
+    rule: SPAC977.09c
+  annotated_all_evidence:
+    GO:0005576:
+      label: extracellular region
+      evidence:
+      - ECO:0000305
+      - IEA
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - HDA
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - HDA
+      - IBA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - HDA
+      - IBA
+    GO:0009277:
+      label: fungal-type cell wall
+      evidence:
+      - ISS
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPAPB1A11.03
+  symbol: null
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - c
+  - m
+  unsupported_reactions:
+  - id: L_LACD2cm
+    name: (S)-lactate:ferricytochrome-c 2-oxidoreductase
+    equation: MNXM731974[m] + MNXM1371363[c] -> MNXM23[c] + MNXM731975[m]
+    rule: SPAPB1A11.03
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - ECO:0000269
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPBC1105.02c
+  symbol: lys4
+  model_compartments:
+  - m
+  - n
+  unsupported_compartments:
+  - n
+  unsupported_reactions:
+  - id: r_0543
+    name: homocitrate synthase
+    equation: WATER[n] + MNXM1368744[n] + MNXM1104266[n] -> MNXM1363996[n] + MNXM727276[n] + MNXM1[n]
+    rule: SPBC1105.02c
+  annotated_all_evidence:
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - ECO:0000305
+      - IEA
+    GO:0005759:
+      label: mitochondrial matrix
+      evidence:
+      - ECO:0000269
+      - IBA
+      - IC
+      - IDA
+      - IEA
+      - IMP
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPBC13A2.03
+  symbol: null
+  model_compartments:
+  - erm
+  - mm
+  unsupported_compartments:
+  - mm
+  unsupported_reactions:
+  - id: r_2440
+    name: CDP-diacylglycerol synthase (1-16:0, 2-16:1), mitochondrial membrane
+    equation: MNXM1103718[mm] + MNXM1[mm] + MNXM1106926[mm] -> pomGEM:s_3096[mm] + MNXM11[mm]
+    rule: SPBC13A2.03
+  - id: r_2441
+    name: CDP-diacylglycerol synthase (1-16:1, 2-16:1), mitochondrial membrane
+    equation: MNXM66504[mm] + MNXM1[mm] + MNXM1103718[mm] -> MNXM11[mm] + MNXM1371749[mm]
+    rule: SPBC13A2.03
+  - id: r_2442
+    name: CDP-diacylglycerol synthase (1-18:0, 2-16:1), mitochondrial membrane
+    equation: MNXM1[mm] + MNXM1103718[mm] + MNXM66631[mm] -> pomGEM:s_3100[mm] + MNXM11[mm]
+    rule: SPBC13A2.03
+  - id: r_2443
+    name: CDP-diacylglycerol synthase (1-18:1, 2-16:1), mitochondrial membrane
+    equation: MNXM66663[mm] + MNXM1103718[mm] + MNXM1[mm] -> MNXM11[mm] + pomGEM:s_3102[mm]
+    rule: SPBC13A2.03
+  - id: r_2444
+    name: CDP-diacylglycerol synthase (1-16:0, 2-18:1), mitochondrial membrane
+    equation: MNXM1[mm] + MNXM1103718[mm] + MNXM739325[mm] -> MNXM1369095[mm] + MNXM11[mm]
+    rule: SPBC13A2.03
+  - id: r_2445
+    name: CDP-diacylglycerol synthase (1-16:1, 2-18:1), mitochondrial membrane
+    equation: MNXM1[mm] + MNXM1103718[mm] + pomGEM:s_3105[mm] -> pomGEM:s_3106[mm] + MNXM11[mm]
+    rule: SPBC13A2.03
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - HDA
+    GO:0005789:
+      label: endoplasmic reticulum membrane
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IBA
+      - IDA
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPBC1709.02c
+  symbol: vas2
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: VALTRSm
+    name: valyl-tRNA synthetase
+    equation: MNXM3[m] + MNXM199[m] + MNXM90885[m] -> MNXM728294[m] + MNXM741268[m] + MNXM11[m]
+    rule: SPBC1709.02c
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: SPCC1672.09
+  symbol: null
+  model_compartments:
+  - lp
+  unsupported_compartments:
+  - lp
+  unsupported_reactions:
+  - id: r_3252
+    name: ergosteryl ester hydrolase (16:1), lipid particle
+    equation: MNXM52467[lp] + WATER[lp] -> MNXM1107900[lp] + MNXM1[lp] + MNXM741449[lp]
+    rule: SPCC1672.09
+  - id: r_3253
+    name: ergosteryl ester hydrolase (18:1), lipid particle
+    equation: WATER[lp] + MNXM52466[lp] -> MNXM1364393[lp] + MNXM1[lp] + MNXM741449[lp]
+    rule: SPCC1672.09
+  annotated_all_evidence:
+    GO:0005773:
+      label: vacuole
+      evidence:
+      - IEA
+  experimental_category: NO_INFORMATIVE_LOCATION
