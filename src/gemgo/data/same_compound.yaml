@@ -13,3 +13,10 @@ groups:
       (pomGEM) carry both, and without this group their glucose-6-phosphate
       isomerase, transaldolase and transketolase reactions lose their Rhea
       match.
+  - compounds: [MNXM59041, MNXM1364097]
+    name: L-sorbose
+    forms: >-
+      MNXM59041 is the open-chain form (CHEBI:13172 keto-L-sorbose);
+      MNXM1364097 is the ring form (CHEBI:10295 alpha-L-sorbopyranose).
+      iDrosophila1 carries both (km00569 and m02417), and without this group
+      its L-iditol 2-dehydrogenase reaction (HMR_9470) loses its Rhea match.
