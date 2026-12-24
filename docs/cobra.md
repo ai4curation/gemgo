@@ -12,6 +12,15 @@ use `toy_model()`, a two-reaction model in which the uptake of A is limited
 to 10, R1 (A → B) has the rule `g1 or g2`, R2 (B → C) has the rule `g3`, and
 the export of C is the objective.
 
+![What flux balance analysis computes](figures/fig_fba.svg)
+
+*What flux balance analysis computes. A flux model is a network of reactions
+with fixed stoichiometry; FBA finds reaction rates that keep every internal
+metabolite at steady state, respect bounds (here, uptake of A ≤ 10) and
+maximise an objective, usually a biomass reaction. When several flux
+patterns reach the same optimum, as with the two routes from B to C, the
+solver may report any of them.*
+
 ## Is a reaction still possible?
 
 `gpr_active(node, knocked_out)` evaluates a rule as a boolean: `and` needs

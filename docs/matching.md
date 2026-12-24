@@ -7,6 +7,18 @@ Rhea reactions, how complexes are handled, and how the results add up to a
 gene category. The examples are from *E. coli* iML1515 against UniProt (the
 `uniprot` source), as in the [tutorial](tutorial.md).
 
+![Matching model reactions with annotations](figures/fig_matching.svg)
+
+*Matching model reactions with annotations. **a**, Annotation sources become
+a set of Rhea reactions for the gene (green); the model's reactions become
+compound signatures (blue). Each model reaction is matched at the first
+level that succeeds, and the gene's category follows from which of its
+reactions matched ([gene categories](#gene-categories)). **b**, Step 3 for
+E. coli cdsA. The model's reaction has the specific 16:0 lipids, the Rhea
+reaction the generic phosphatidate and CDP-diacylglycerol. CTP and
+diphosphate are the same compounds, and each lipid reaches the Rhea compound
+through ChEBI is_a, so the reactions match at the class level.*
+
 ## The ladder
 
 Each model reaction is matched at the first of these levels that succeeds.
@@ -227,6 +239,18 @@ A model reaction is supported if it matches, or is explained by a complex
 partner or as partial reactions. Annotated reactions absent from the model
 are counted but do not set the category: they are outside the model's scope
 rather than contradicting it.
+
+![Gene categories in the four default models](figures/fig_alignment.svg)
+
+*Reaction-level agreement between model gene assignments and UniProt
+catalytic activities, from the regression fixture
+(`tests/fixtures/summary.yaml`; see [reproducibility](reproducibility.md)).
+**a**, Genes in each model with at least one Rhea reaction in their UniProt
+annotation, by category; `AGREE_WHERE_COMPARABLE` is counted with `AGREE`.
+Numbers in segments are gene counts. **b**, Genes classified by EC number
+alone, and the share of each class that agrees when reactions are compared,
+among genes that can be compared. Grey, genes whose EC numbers agree; blue,
+the EC disagreement classes.*
 
 yqhD shows a DISJOINT gene. iML1515 gives it three NADP-dependent aldehyde
 reactions; UniProt gives it four NADP+-dependent alcohol to aldehyde

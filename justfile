@@ -46,3 +46,10 @@ docs-serve: gen-schema-docs
 # Command-line reference, generated from the typer app (checked by tests/test_cli.py).
 gen-cli-docs:
     uv run typer gemgo.cli utils docs --name gemgo --output docs/cli.md
+
+# Redraw the documentation figures in docs/figures (needs pdflatex and poppler's pdftocairo)
+figures:
+    uv run --with matplotlib python figures/plot_alignment.py
+    cd figures/tikz && mkdir -p build && for f in fig_reactions fig_matching fig_fba; do \
+        pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build -jobname=$f "\def\fig{$f}\input{standalone}" >/dev/null && \
+        pdftocairo -svg build/$f.pdf ../../docs/figures/$f.svg; done

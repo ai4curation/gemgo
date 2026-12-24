@@ -5,3 +5,4 @@ __pycache__/
 out/
 docs/schema/
 site/
+figures/tikz/build/
