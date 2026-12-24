@@ -13,8 +13,8 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import yaml  # noqa: E402
+import matplotlib.pyplot as plt
+import yaml
 
 HERE = Path(__file__).resolve().parent.parent
 SUMMARY = HERE / "tests/fixtures/summary.yaml"
@@ -52,8 +52,12 @@ WIDTH = 5.5  # inches, fits the text block
 
 
 MODELS = ["iML1515", "iMM904", "Recon3D", "iRP911"]
-SPECIES = {"iML1515": r"$\it{E.\ coli}$", "iMM904": r"$\it{S.\ cerevisiae}$",
-           "Recon3D": "human", "iRP911": r"$\it{M.\ extorquens}$"}
+SPECIES = {
+    "iML1515": r"$\it{E.\ coli}$",
+    "iMM904": r"$\it{S.\ cerevisiae}$",
+    "Recon3D": "human",
+    "iRP911": r"$\it{M.\ extorquens}$",
+}
 RXN_CATS = [
     ("AGREE", "Agree", AGREE),
     ("MODEL_EXTRA", "Extra model reactions", SLOT[0]),
@@ -101,13 +105,28 @@ def fig_alignment():
             if not v:
                 continue
             w = 100 * v / n
-            a.barh(i, w, left=left, color=col, height=0.62, edgecolor="white", linewidth=1)
+            a.barh(
+                i, w, left=left, color=col, height=0.62, edgecolor="white", linewidth=1
+            )
             if w >= 4.5:
-                a.text(left + w / 2, i, f"{v}", ha="center", va="center", fontsize=6.5,
-                       color=INSIDE.get(col, "white"))
+                a.text(
+                    left + w / 2,
+                    i,
+                    f"{v}",
+                    ha="center",
+                    va="center",
+                    fontsize=6.5,
+                    color=INSIDE.get(col, "white"),
+                )
             left += w
-        a.text(101, i, f"{100 * c.get('AGREE', 0) / n:.0f}% agree\n(n = {n:,})", va="center",
-               fontsize=6.5, color=INK2)
+        a.text(
+            101,
+            i,
+            f"{100 * c.get('AGREE', 0) / n:.0f}% agree\n(n = {n:,})",
+            va="center",
+            fontsize=6.5,
+            color=INK2,
+        )
     a.set_yticks(range(len(MODELS)), [f"{m}\n{SPECIES[m]}" for m in MODELS])
     for t, m in zip(a.get_yticklabels(), MODELS):
         t.set_linespacing(1.1)
@@ -117,8 +136,17 @@ def fig_alignment():
     a.spines["left"].set_visible(False)
     a.tick_params(axis="y", length=0)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in RXN_CATS]
-    a.legend(handles, [lab for _, lab, _ in RXN_CATS], ncol=3, frameon=False, fontsize=6.3,
-             loc="lower left", bbox_to_anchor=(-0.02, 1.02), handlelength=1, columnspacing=0.8)
+    a.legend(
+        handles,
+        [lab for _, lab, _ in RXN_CATS],
+        ncol=3,
+        frameon=False,
+        fontsize=6.3,
+        loc="lower left",
+        bbox_to_anchor=(-0.02, 1.02),
+        handlelength=1,
+        columnspacing=0.8,
+    )
     a.text(-0.16, 1.30, "a", transform=a.transAxes, fontweight="bold", fontsize=9)
 
     # b: for each EC category, the share of genes that agree at reaction level
@@ -131,10 +159,24 @@ def fig_alignment():
             ag = row.get("AGREE", 0) + row.get("AGREE_WHERE_COMPARABLE", 0)
             pct = 100 * ag / n if n else 0
             xpos = i + (j - 1.5) * width
-            b.bar(xpos, pct, width=width * 0.92, color=SLOT[0] if ec != "EXACT" else AGREE,
-                  edgecolor=INK2 if ec == "EXACT" else SLOT[0], linewidth=0.4)
-            b.text(xpos, pct + 1.5, m.replace("Recon3D", "R3D"), rotation=90, ha="center",
-                   va="bottom", fontsize=5.6, color=INK2)
+            b.bar(
+                xpos,
+                pct,
+                width=width * 0.92,
+                color=SLOT[0] if ec != "EXACT" else AGREE,
+                edgecolor=INK2 if ec == "EXACT" else SLOT[0],
+                linewidth=0.4,
+            )
+            b.text(
+                xpos,
+                pct + 1.5,
+                m.replace("Recon3D", "R3D"),
+                rotation=90,
+                ha="center",
+                va="bottom",
+                fontsize=5.6,
+                color=INK2,
+            )
     b.set_xticks(range(len(EC_CATS)), [lab for _, lab in EC_CATS])
     b.set_ylim(0, 112)
     b.set_ylabel("Agree at reaction level (%)")
