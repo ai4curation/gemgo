@@ -35,10 +35,11 @@ def test_isomerases_that_share_a_compound(
     ref.chebi_parents = ref.chebi_lateral = ref.isom_related = {}
     ref._eq, ref._up = {}, {}
     ref.currency = set()
-    ref.start_model()
-    for m in model_compounds:
-        ref.resolve_compound([f"bigg.metabolite:{m}"], "", None, m)
-    match = ref.chem_match(isomerase("G6P", "F6P"), isomerase("M6P", "F6P"))
+    for compounds in (names, model_compounds):  # an earlier model must not matter
+        ref.start_model()
+        for m in compounds:
+            ref.resolve_compound([f"bigg.metabolite:{m}"], "", None, m)
+        match = ref.chem_match(isomerase("G6P", "F6P"), isomerase("M6P", "F6P"))
     assert match == expected
 
 

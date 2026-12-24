@@ -67,7 +67,7 @@ $ gemgo align --model iML1515 --model iMM904 \
     --reviews-dir $GEMGO_AIGR_GENES --out-dir out
 ```
 
-The whole four-model alignment takes about 20 CPU minutes, most of it Recon3D.
+The whole four-model alignment takes about three CPU minutes, most of it Recon3D.
 
 ## Determinism fixes
 
