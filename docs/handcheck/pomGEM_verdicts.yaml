@@ -1,0 +1,180 @@
+model: pomGEM
+genes:
+- gene: SPAC1039.11c
+  symbol: gto1
+  unsupported_compartments: [c, n]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Secretory pathway (signal peptide 1-30), spore wall/spore rim by GFP; ER in the ORFeome screen.
+  rationale: >-
+    RXN00569/RXN00570 are melibiose hydrolysis (6dg + H2O -> gal + glc, an alpha-galactosidase
+    reaction, per the pomGEM SBML), attached to gto1, a GH31 alpha-glucosidase, so the activity is
+    wrong as well as the place. gto1 has a signal peptide and is a spore-wall protein, so a
+    cytosolic or nuclear copy has no support. The "nuclear" copy is a model bug: species M_6dg_n is
+    declared in compartment c.
+  evidence:
+  - source: UniProtKB:Q9URX4 CC SUBCELLULAR LOCATION
+    quote: "Spore wall {ECO:0000269|PubMed:10759889}. Note=Spore rim."
+  - source: UniProtKB:Q9URX4 FT SIGNAL
+    quote: "SIGNAL          1..30"
+  - source: pomGEM.xml (pomgem_zenodo_6513463) species M_6dg_n
+    quote: "id=\"M_6dg_n\" name=\"D Gal alpha 1 6D Glucose\" compartment=\"c\""
+- gene: SPAC10F6.13c
+  symbol: aat2
+  unsupported_compartments: [x]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: Cytoplasm (ORFeome); no PTS1 at the C-terminus (ends ...AVRELP).
+  rationale: >-
+    The peroxisomal transaminase copies (ASPTAp, TYRTAip, EHGLATp) come from S. cerevisiae, where
+    cytosolic Aat2 is targeted to peroxisomes in oleate-grown cells. Nothing shows this for S. pombe
+    aat2. Its only experimental location is cytoplasm, and its C-terminus has no PTS1. The other
+    S. pombe AAT (SPBC725.01) is mitochondrial, so no peroxisomal paralog is known.
+  evidence:
+  - source: UniProtKB:O42652 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:16823372}."
+  - source: PMID:9288922
+    quote: "We demonstrate that the gene AAT2 codes for the cytosolic and peroxisomal AAT activities."
+  - source: UniProtKB:P23542 CC SUBCELLULAR LOCATION
+    quote: "Note=Targeted to peroxisomes in cells grown in oleate."
+- gene: SPAC23C4.16c
+  symbol: atg15
+  unsupported_compartments: [lp]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Multivesicular body membrane / vacuolar lumen (by similarity to S. cerevisiae Atg15); no S. pombe experiment.
+  rationale: >-
+    Atg15 is an intravacuolar lipase that reaches the vacuole lumen through the MVB. It is not a
+    lipid-droplet protein. The lipid-droplet TAG lipase reactions belong to ptl3 (SPAC1A6.05c, the
+    Tgl3/Tgl5 ortholog). In the model, ptl3 alone catalyses all other r_32xx lp TAG lipase
+    reactions, and the rule of r_3264 is "(SPAC23C4.16c or SPAC1A6.05c)". r_3297 (DAG lipase, lp)
+    carries atg15 alone, and that assignment has no support either.
+  other_gene: SPAC1A6.05c (ptl3)
+  evidence:
+  - source: UniProtKB:O13934 CC SUBCELLULAR LOCATION
+    quote: "Note=From ER, targeted to vacuolar lumen at the MVB vesicles via the Golgi and the prevacuolar compartment (PVC)."
+  - source: UniProtKB:Q9Y827 CC SUBCELLULAR LOCATION
+    quote: "Lipid droplet {ECO:0000250|UniProtKB:Q12043}."
+- gene: SPAC3F10.09
+  symbol: null
+  unsupported_compartments: [e]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: Cytoplasm (by similarity); the protein is the HisA ProFAR isomerase (his6 ortholog), not a glycosidase.
+  rationale: >-
+    This is a wrong gene in the rule, not a paralog. SPAC3F10.09 is ProFAR isomerase, and the model
+    correctly gives it PRMICI in the cytosol, so attaching it to r_4042 "raffinose invertase" in the
+    extracellular space is a GPR error. Extracellular raffinose hydrolysis is real but is done by
+    the secreted invertase inv1 (SPCC191.11, signal peptide), which the model uses for SUCRe [e].
+  other_gene: SPCC191.11 (inv1)
+  evidence:
+  - source: UniProtKB:Q10184 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000250}."
+  - source: PMID:22707486
+    quote: "The Schizosaccharomyces pombe inv1(+) gene encodes invertase, the enzyme required for hydrolysis of sucrose and raffinose."
+  - source: PMID:9535817
+    quote: "When the inv1(+) gene was disrupted, S. pombe strains lacked detectable invertase activity."
+- gene: SPAC977.09c
+  symbol: plb4
+  unsupported_compartments: [ce]
+  verdict: UNRESOLVED
+  confidence: medium
+  protein_location: Predicted secreted / cell wall (signal peptide 1-19; ISS from S. cerevisiae Plb1); ORFeome tag reports ER, cytosol, nucleus.
+  rationale: >-
+    This mismatch is mostly an artefact of the compartment map. The model's "cell envelope" fits
+    what GO and UniProt say (secreted; fungal-type cell wall ISS). But in GO, cell wall is_a
+    external encapsulating structure part_of extracellular region, not cell periphery (GO:0071944),
+    so the ce code cannot match it. There is no S. pombe experiment for the extracellular location,
+    and the ORFeome (C-terminal tag) says intracellular, so the true location is still open. A
+    PomBase/UniProt cell-periphery annotation would need experimental work.
+  evidence:
+  - source: UniProtKB:P0CU02 CC SUBCELLULAR LOCATION
+    quote: "Secreted {ECO:0000305}."
+  - source: go-basic.obo GO:0030312
+    quote: "relationship: part_of GO:0005576 ! extracellular region"
+- gene: SPAPB1A11.03
+  symbol: null
+  unsupported_compartments: [c, m]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Cytoplasm and nucleus (ORFeome); GO has cytoplasm IEA, which the c=cytosol code does not match.
+  rationale: >-
+    L_LACD2cm is the Cyb2 reaction: L-lactate oxidation coupled to ferricytochrome c in the
+    intermembrane space. SPAPB1A11.03 is a 407-aa FMN alpha-hydroxy-acid oxidase of the lactate
+    monooxygenase subfamily (IPR037350 LMO_FMN). It has no cytochrome b2 heme domain and no
+    mitochondrial presequence, and it localises to cytoplasm and nucleus, so the mitochondrial
+    cytochrome-c coupling is unsupported. The c half has experimental support (ORFeome cytoplasm),
+    but GO records only the general cytoplasm term, which is a separate small annotation gap.
+  evidence:
+  - source: UniProtKB:Q9HDX2 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:16823372}. Nucleus {ECO:0000269|PubMed:16823372}."
+  - source: UniProtKB:Q9HDX2 DR InterPro
+    quote: "IPR037350; LMO_FMN."
+- gene: SPBC1105.02c
+  symbol: lys4
+  unsupported_compartments: [n]
+  verdict: MODEL_ASSUMPTION
+  confidence: medium
+  protein_location: Mitochondrion (predicted transit peptide; UniProt ECO:0000305; GO matrix by IC only); no S. pombe localisation experiment found.
+  rationale: >-
+    The nuclear homocitrate synthase copy (r_0543) comes from S. cerevisiae, whose Lys20/Lys21
+    isozymes were reported to be nuclear. S. pombe Lys4 is annotated mitochondrial only by curator
+    inference and a predicted transit peptide, and the model also has the mitochondrial copy
+    (r_1838). The current evidence neither confirms nor refutes a nuclear pool in S. pombe.
+  evidence:
+  - source: PMID:10103047
+    quote: "two genes, LYS20 and LYS21, encoding two homocitrate synthase isoenzymes which are located in the nucleus"
+  - source: UniProtKB:Q9Y823 CC SUBCELLULAR LOCATION
+    quote: "Mitochondrion {ECO:0000305}."
+- gene: SPBC13A2.03
+  symbol: null
+  unsupported_compartments: [mm]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: ER membrane, multi-pass (ORFeome).
+  rationale: >-
+    The model attaches the ER CDS (Cds1 family) to both the ER-membrane (r_2432-r_2439) and the
+    mitochondrial-membrane (r_2440-r_2445) copies of CDP-diacylglycerol synthase. In the
+    mitochondrion this reaction belongs to the unrelated Tam41 enzyme, and S. pombe has tam41
+    (SPBC1A4.06c), mitochondrial inner membrane by similarity to S. cerevisiae Tam41, which is
+    experimentally mitochondrial. tam41 is not used in these pomGEM rules.
+  other_gene: SPBC1A4.06c (tam41)
+  evidence:
+  - source: UniProtKB:Q9P381 CC SUBCELLULAR LOCATION
+    quote: "Endoplasmic reticulum membrane {ECO:0000269|PubMed:16823372}; Multi-pass membrane protein {ECO:0000269|PubMed:16823372}."
+  - source: UniProtKB:O74339 CC SUBCELLULAR LOCATION
+    quote: "Mitochondrion inner membrane {ECO:0000250|UniProtKB:P53230}"
+- gene: SPBC1709.02c
+  symbol: vas2
+  unsupported_compartments: [m]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: Cytoplasm (ORFeome); no transit peptide.
+  rationale: >-
+    S. pombe has two valyl-tRNA synthetases: cytoplasmic vas2 and mitochondrial vas1 (SPAC4A8.08c,
+    transit peptide 1-90, mitochondrion by ORFeome). The model attaches vas2 to both VALTRS [c] and
+    VALTRSm [m], probably by copying S. cerevisiae VAS1, which makes both forms from one gene.
+    vas1 should carry VALTRSm. vas1 has no valyl-tRNA reaction in pomGEM.
+  other_gene: SPAC4A8.08c (vas1)
+  evidence:
+  - source: UniProtKB:O75005 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:16823372}."
+  - source: UniProtKB:O14160 CC SUBCELLULAR LOCATION
+    quote: "Mitochondrion {ECO:0000269|PubMed:16823372}."
+- gene: SPCC1672.09
+  symbol: null
+  unsupported_compartments: [lp]
+  verdict: MODEL_ASSUMPTION
+  confidence: low
+  protein_location: Cytoplasm (ORFeome) with a predicted N-terminal TM segment (18-38); lipid droplet not tested in GO-captured data.
+  rationale: >-
+    The lipid-particle ergosteryl ester hydrolase reactions come from S. cerevisiae Tgl1, the
+    PomBase ortholog of SPCC1672.09, which is experimentally on lipid droplets. For S. pombe, the
+    only experimental location is ORFeome "cytoplasm". A punctate droplet signal could be scored
+    that way, and the S. pombe lipid-droplet proteome (PMID:28120187) may list it, but I did not
+    see its full text. The droplet placement is plausible but unconfirmed.
+  evidence:
+  - source: UniProtKB:O74430 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:16823372}. Membrane {ECO:0000255}; Single-pass type II membrane protein {ECO:0000305}."
+  - source: UniProtKB:P34163 CC SUBCELLULAR LOCATION
+    quote: "Lipid droplet {ECO:0000269|PubMed:10515935,"

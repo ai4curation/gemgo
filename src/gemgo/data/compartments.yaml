@@ -11,6 +11,11 @@
 # models.<id>.compartments: each code's GO term (a list is allowed). In
 #   bacteria the cytosolic code maps to cytoplasm, which contains cytosol and
 #   the soluble complexes.
+#   Cell walls are not part of cell periphery in GO: cell wall is_a external
+#   encapsulating structure part_of extracellular region. So pomGEM's cell
+#   envelope code ce also maps to cell wall, and the bacterial periplasm code p
+#   also maps to peptidoglycan-based cell wall (in these Gram-negative bacteria
+#   the murein layer lies in the periplasm).
 #   Extracellular codes map to extracellular region; extracellular space
 #   (GO:0005615) is obsolete in go-basic releases/2026-07-26.
 # models.<id>.boundaries: the membrane between two codes. A transport reaction
@@ -60,7 +65,9 @@ models:
     domain: bacteria
     compartments:
       c: {id: GO:0005737, label: cytoplasm}
-      p: {id: GO:0042597, label: periplasmic space}
+      p:
+        - {id: GO:0042597, label: periplasmic space}
+        - {id: GO:0009274, label: peptidoglycan-based cell wall}
       e: {id: GO:0005576, label: extracellular region}
     boundaries:
       - {between: [c, p], id: GO:0005886, label: plasma membrane}
@@ -70,7 +77,9 @@ models:
     domain: bacteria
     compartments:
       c: {id: GO:0005737, label: cytoplasm}
-      p: {id: GO:0042597, label: periplasmic space}
+      p:
+        - {id: GO:0042597, label: periplasmic space}
+        - {id: GO:0009274, label: peptidoglycan-based cell wall}
       e: {id: GO:0005576, label: extracellular region}
     boundaries:
       - {between: [c, p], id: GO:0005886, label: plasma membrane}
@@ -144,7 +153,9 @@ models:
     compartments:
       c: {id: GO:0005829, label: cytosol}
       e: {id: GO:0005576, label: extracellular region}
-      ce: {id: GO:0071944, label: cell periphery}
+      ce:
+        - {id: GO:0071944, label: cell periphery}
+        - {id: GO:0005618, label: cell wall}
       g: {id: GO:0005794, label: Golgi apparatus}
       gm: {id: GO:0000139, label: Golgi membrane}
       m: {id: GO:0005739, label: mitochondrion}

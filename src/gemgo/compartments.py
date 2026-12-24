@@ -32,6 +32,7 @@ Per gene:
 
 from __future__ import annotations
 
+import random
 from collections import Counter
 from dataclasses import dataclass
 from importlib import resources
@@ -152,7 +153,7 @@ def evidence_kind(codes: list[str]) -> str:
 
 
 def annotated_locations(
-    records: list[GeneFunction], variant: str
+    records: list[GeneFunction], variant: str, raw_goa: bool = False
 ) -> dict[str, list[str]]:
     """Location terms of the records with their evidence codes.
 
@@ -162,30 +163,59 @@ def annotated_locations(
     product in the component. Activities' ``occurs_in`` terms count with the
     activity's supports. Statements that a review rejects, with status REMOVED
     or OVER_ANNOTATED, are left out too.
+
+    With ``raw_goa``, the locations are those of GOA as it stands: only GOA
+    supports count, whatever status a review gave the location, and
+    activities (GO-CAM) are left out.
     """
     out: dict[str, list[str]] = {}
 
     def add(term: str, supports: list[Support] | None) -> None:
+        if raw_goa:
+            supports = [s for s in supports or [] if str(s.source) == "GOA"]
         codes = [s.evidence_code or "" for s in supports or []]
-        if variant == "experimental":
-            codes = [c for c in codes if c in EXPERIMENTAL_CODES]
+        if variant == "experimental" or raw_goa:
+            if variant == "experimental":
+                codes = [c for c in codes if c in EXPERIMENTAL_CODES]
             if not codes:
                 return
         out.setdefault(term, []).extend(codes)
 
     for r in records:
         for loc in r.locations or []:
-            if (
-                str(loc.qualifier) != "COLOCALIZES_WITH"
-                and str(loc.status) not in REJECTED_STATUSES
+            if str(loc.qualifier) != "COLOCALIZES_WITH" and (
+                raw_goa or str(loc.status) not in REJECTED_STATUSES
             ):
                 add(loc.term.id, loc.support)
+        if raw_goa:
+            continue
         for act in r.activities or []:
             if str(act.status) in REJECTED_STATUSES:
                 continue
             for t in act.occurs_in or []:
                 add(t.id, act.support)
     return out
+
+
+def supported_before_review(
+    res: dict[str, Any],
+    rxns: list[ModelReaction],
+    raw: dict[str, list[str]],
+    mc: ModelCompartments,
+) -> list[str]:
+    """The unsupported reactions of a gene that raw GOA locations support.
+
+    ``res`` is the gene's :func:`compare_gene` result and ``raw`` its
+    :func:`annotated_locations` with ``raw_goa``. A reaction listed here is
+    unsupported because a review rejected the GOA location that placed it.
+    """
+    terms = [t for t in raw if mc.informative(t)]
+    wanted = set(res.get("unsupported_reactions", []))
+    return sorted(
+        r.id
+        for r in rxns
+        if r.id in wanted and any(mc.consistent_with_reaction(t, r) for t in terms)
+    )
 
 
 # The default compartment: a model puts a reaction there unless it knows better.
@@ -282,8 +312,10 @@ def compare_model(
     The summary gives, per variant: category counts; coverage (model genes
     with an informative location); ANNOTATED_LOCATION_ABSENT genes split by
     cause; MODEL_LOCATION_UNSUPPORTED genes split into default-only (``c``)
-    and specific compartments; and the ``n_examples`` specific ones with the
-    strongest location evidence.
+    and specific compartments, and how many of each kind raw GOA would
+    support had a review not rejected the location
+    (:func:`supported_before_review`); and the ``n_examples`` specific ones
+    with the strongest location evidence.
     """
     by_gene = data.by_gene()
     rxn_by_id = {r.id: r for r in data.reactions}
@@ -294,6 +326,7 @@ def compare_model(
     absent_terms: dict[str, Counter[tuple[str, str]]] = {v: Counter() for v in VARIANTS}
     unsupported_kind: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
     unsupported_codes: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
+    rejected_by_review: dict[str, Counter[str]] = {v: Counter() for v in VARIANTS}
     for g in sorted(by_gene):
         recs = joined.get(g, [])
         if not recs:
@@ -316,6 +349,11 @@ def compare_model(
             if "unsupported_kind" in res:
                 unsupported_kind[v][res["unsupported_kind"]] += 1
                 unsupported_codes[v].update(res["unsupported_compartments"])
+                raw = annotated_locations(recs, v, raw_goa=True)
+                before = supported_before_review(res, rxns, raw, mc)
+                if before:
+                    res["supported_before_review"] = before
+                    rejected_by_review[v][res["unsupported_kind"]] += 1
         genes_out[g] = row
 
     def label(t: str) -> str:
@@ -367,6 +405,9 @@ def compare_model(
             "model_location_unsupported_by_kind": {
                 k: unsupported_kind[v][k] for k in ("default_only", "specific")
             },
+            "model_location_unsupported_rejected_by_review": {
+                k: rejected_by_review[v][k] for k in ("default_only", "specific")
+            },
             "genes_by_unsupported_compartment": dict(
                 unsupported_codes[v].most_common()
             ),
@@ -375,3 +416,105 @@ def compare_model(
             ],
         }
     return {"summary": summary, "genes": genes_out}
+
+
+# The hand check: a seeded sample of specific MODEL_LOCATION_UNSUPPORTED genes.
+HANDCHECK_MODELS = ["iMM904", "Recon3D", "pomGEM", "iDrosophila1"]
+HANDCHECK_SEED_PREFIX = "handcheck"
+
+
+def handcheck_pool(genes: dict[str, Any]) -> list[str]:
+    """The genes a hand check samples from, sorted: those whose all-evidence
+    category is MODEL_LOCATION_UNSUPPORTED of the ``specific`` kind.
+
+    ``genes`` is a ``<model>_compartments.yaml`` mapping.
+
+    >>> genes = {
+    ...     "g2": {"all_evidence": {"category": "MODEL_LOCATION_UNSUPPORTED",
+    ...                             "unsupported_kind": "specific"}},
+    ...     "g1": {"all_evidence": {"category": "MODEL_LOCATION_UNSUPPORTED",
+    ...                             "unsupported_kind": "default_only"}},
+    ...     "g0": {"all_evidence": {"category": "CONSISTENT"}},
+    ... }
+    >>> handcheck_pool(genes)
+    ['g2']
+    """
+    return sorted(
+        g
+        for g, row in genes.items()
+        if (row.get("all_evidence") or {}).get("category")
+        == "MODEL_LOCATION_UNSUPPORTED"
+        and row["all_evidence"].get("unsupported_kind") == "specific"
+    )
+
+
+def handcheck_pick(pool: list[str], n: int, seed: str) -> list[str]:
+    """``n`` genes drawn from ``pool`` with a string seed, sorted.
+
+    The draw is ``random.Random(seed).sample(sorted(pool), n)``, so the same
+    pool and seed always give the same genes; a pool smaller than ``n`` is
+    taken whole.
+
+    >>> handcheck_pick(["a", "b", "c", "d", "e"], 2, "handcheck-x")
+    ['a', 'c']
+    >>> handcheck_pick(["a"], 3, "handcheck-x")
+    ['a']
+    """
+    return sorted(random.Random(seed).sample(sorted(pool), min(n, len(pool))))
+
+
+def handcheck_record(
+    gene: str, row: dict[str, Any], rxns: dict[str, ModelReaction], go: GoGraph
+) -> dict[str, Any]:
+    """What a hand checker needs about one gene: its model reactions where no
+    annotation supports them, and its annotated locations (all evidence)."""
+    a, e = row["all_evidence"], row["experimental"]
+    return {
+        "gene": gene,
+        "symbol": row.get("symbol"),
+        "model_compartments": row["model_compartments"],
+        "unsupported_compartments": a["unsupported_compartments"],
+        "unsupported_reactions": [
+            {
+                "id": i,
+                "name": rxns[i].name,
+                "equation": rxns[i].equation,
+                "rule": rxns[i].rule,
+            }
+            for i in a["unsupported_reactions"]
+        ],
+        "annotated_all_evidence": {
+            t: {"label": go.label(t), "evidence": sorted(x for x in ev if x)}
+            for t, ev in a["evidence"].items()
+        },
+        "experimental_category": e.get("category"),
+    }
+
+
+def handcheck_sample(
+    model_id: str,
+    genes: dict[str, Any],
+    reactions: list[ModelReaction],
+    go: GoGraph,
+    codes: dict[str, Any],
+    n: int = 10,
+    seed_prefix: str = HANDCHECK_SEED_PREFIX,
+) -> dict[str, Any]:
+    """A seeded hand-check sample of one model's compartment results.
+
+    The seed is ``<seed_prefix>-<model_id>``; ``codes`` is the model's
+    compartment map, written into the sample for the checker.
+    """
+    pool = handcheck_pool(genes)
+    seed = f"{seed_prefix}-{model_id}"
+    rxns = {r.id: r for r in reactions}
+    return {
+        "model": model_id,
+        "pool_size": len(pool),
+        "seed": seed,
+        "compartment_codes": codes,
+        "genes": [
+            handcheck_record(g, genes[g], rxns, go)
+            for g in handcheck_pick(pool, n, seed)
+        ],
+    }

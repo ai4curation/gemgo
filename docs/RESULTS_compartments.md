@@ -1,6 +1,7 @@
 # Compartment comparison: six models
 
-Run on 2026-12-22 with `gemgo compartments` at gemgo commit 3b57584, for
+Run on 2026-12-23 with `gemgo compartments` on the `handcheck-compartments`
+branch (gemgo 939c482 plus the cell-wall mapping fix described below), for
 iML1515, iMM904, Recon3D, iRP911, pomGEM and iDrosophila1, against two kinds
 of gene function records:
 
@@ -9,14 +10,26 @@ of gene function records:
   `~/.cache/gem-reaction-alignment/aigr-export/genefunctions/<taxon>.yaml`.
   Locations come from GOA cellular component, UniProt subcellular location and
   the reviews.
-- **fallback records** built on the same day by `gemgo build-genefunctions` at
-  the same gemgo commit. Locations come from GOA cellular component only.
+- **fallback records** rebuilt on 2026-12-23 by `gemgo build-genefunctions`
+  from the same download cache. Locations come from GOA cellular component
+  only. The rebuilt records give the same results as those of 2026-12-22 for
+  every gene the mapping fix does not touch.
 
 Locations that a review rejects (status `REMOVED` or `OVER_ANNOTATED`) are
 left out; see [Compartments](compartments.md).
 
 GO is go-basic `releases/2026-07-26`. The `--cases` file is
-`src/gemgo/data/compartment_cases.yaml`. Output is in `out/aigr_export/` and
+`src/gemgo/data/compartment_cases.yaml`. The command, for each kind of
+record:
+
+```
+$ gemgo compartments --genefunctions <dir>/83333.yaml --genefunctions <dir>/559292.yaml \
+    --genefunctions <dir>/9606.yaml --genefunctions <dir>/272630.yaml \
+    --genefunctions <dir>/284812.yaml --genefunctions <dir>/7227.yaml \
+    --out-dir out/aigr_export --cases src/gemgo/data/compartment_cases.yaml
+```
+
+with `--out-dir out/fallback` for the fallback records. Output is in `out/aigr_export/` and
 `out/fallback/` (git-ignored): `compartments_summary.yaml` and one
 `<model>_compartments.yaml` per model. Every number below is copied from
 those summaries. Exports come first in each cell; the fallback number is in
@@ -31,9 +44,46 @@ checked in OLS). UniProt cites ECO:0000269 for its experimentally supported
 statements. COLOCALIZES_WITH locations are never used. See
 [Compartments](compartments.md) for the rules.
 
-## Changes since 2026-12-21
+## Changes since 2026-12-22
 
-The previous run used exports written before ai-gene-review PR 9237's review
+The hand check (below) found that pomGEM's plb4 (SPAC977.09c), annotated to
+fungal-type cell wall, was unsupported in its cell envelope code `ce`. In GO,
+cell wall is_a external encapsulating structure, part_of extracellular
+region; it is not part of GO:0071944 cell periphery, the term `ce` mapped to.
+`ce` now maps to cell periphery and GO:0005618 cell wall. The same gap was in
+the bacterial periplasm code `p`: peptidoglycan-based cell wall (and its child
+Gram-negative-bacterium-type cell wall) lies in the extracellular region, not
+in periplasmic space, so murein enzymes modelled in the periplasm had an
+absent cell-wall location. `p` now maps to periplasmic space and GO:0009274
+peptidoglycan-based cell wall. No other model has a cell-wall code; their
+extracellular codes already contain cell wall. What moved, all evidence,
+exports (fallback in brackets):
+
+| model | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE |
+|---|---|---|---|---|
+| iML1515 | 1257 → 1264 (1256 → 1263) | 4 (4) | 15 → 8 (17 → 10) | 239 (238) |
+| pomGEM | 385 (378) | 62 → 61 (65 → 64) | 269 → 270 (274 → 275) | 7 (6) |
+
+- **pomGEM**: plb4 moves from MODEL_LOCATION_UNSUPPORTED (specific, `ce`) to
+  ANNOTATED_LOCATION_ABSENT: its cell-wall and extracellular locations now
+  support the `ce` reactions, and its high-throughput nucleus, ER and cytosol
+  locations have no model reaction. Specific MODEL_LOCATION_UNSUPPORTED genes
+  go from 36 to 35. bgs4 (SPCC1840.02c) stays ANNOTATED_LOCATION_ABSENT, but
+  its spore-wall location now agrees with `ce`, leaving only Golgi absent.
+- **iML1515**: seven genes move from ANNOTATED_LOCATION_ABSENT to CONSISTENT
+  with all evidence (mrcB, amiD, torC, lpp, torY, mtgA, slt), and lpp and slt
+  also with experimental evidence. In the fallback records metN moves instead
+  of lpp, and only slt with experimental evidence. No iRP911 gene moves:
+  its one cell-wall gene, mgtA, is modelled only in the cytosol.
+- Every other model's results are unchanged, and so are the strongest
+  examples of every model.
+- Each MODEL_LOCATION_UNSUPPORTED gene now also says which of its reactions
+  raw GOA would have supported had a review not rejected the location
+  (`supported_before_review`); see [the hand check](#hand-check).
+
+## Changes between 2026-12-21 and 2026-12-22
+
+The run of 2026-12-21 used exports written before ai-gene-review PR 9237's review
 fixes and gemgo before #26, #27 and #52. What moved, exports, all evidence:
 
 | model | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE |
@@ -92,18 +142,18 @@ annotated location.
 
 | model | genes | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE | coverage |
 |---|---|---|---|---|---|---|
-| iML1515 | 1516 | 1257 (1256) | 4 (4) | 15 (17) | 239 (238) | 84.2% (84.2%) |
+| iML1515 | 1516 | 1264 (1263) | 4 (4) | 8 (10) | 239 (238) | 84.2% (84.2%) |
 | iMM904 | 905 | 394 (367) | 67 (62) | 402 (436) | 41 (39) | 95.4% (95.6%) |
 | Recon3D | 1884 | 896 (832) | 325 (303) | 614 (700) | 25 (25) | 97.4% (97.4%) |
 | iRP911 | 910 | 445 (442) | 11 (11) | 2 (3) | 449 (451) | 50.3% (50.1%) |
-| pomGEM | 724 | 385 (378) | 62 (65) | 269 (274) | 7 (6) | 98.9% (99.0%) |
+| pomGEM | 724 | 385 (378) | 61 (64) | 270 (275) | 7 (6) | 98.9% (99.0%) |
 | iDrosophila1 | 2388 | 1063 (1057) | 718 (719) | 217 (216) | 389 (395) | 83.7% (83.4%) |
 
 ### Experimental evidence only
 
 | model | genes | CONSISTENT | MODEL_LOC_UNSUPPORTED | ANNOT_LOC_ABSENT | NO_INFORMATIVE | coverage |
 |---|---|---|---|---|---|---|
-| iML1515 | 1516 | 1001 (972) | 3 (3) | 6 (5) | 505 (535) | 66.6% (64.6%) |
+| iML1515 | 1516 | 1003 (973) | 3 (3) | 4 (4) | 505 (535) | 66.6% (64.6%) |
 | iMM904 | 905 | 367 (308) | 107 (210) | 341 (192) | 89 (194) | 90.1% (78.5%) |
 | Recon3D | 1884 | 682 (626) | 446 (459) | 333 (351) | 399 (424) | 77.5% (76.2%) |
 | iRP911 | 910 | 1 (0) | 0 (0) | 0 (0) | 906 (907) | 0.1% (0.0%) |
@@ -145,18 +195,18 @@ cause in the order: (b) low-throughput, (b) non-experimental, (c), (a). Only
 
 | model | (a) compartment not in model | (b) in model, low-throughput experimental | (b) in model, non-experimental only | (c) in model, high-throughput only |
 |---|---|---|---|---|
-| iML1515 | 0 (0) | 6 (5) | 9 (12) | 0 (0) |
+| iML1515 | 0 (0) | 4 (4) | 4 (6) | 0 (0) |
 | iMM904 | 5 (3) | 234 (128) | 31 (123) | 132 (182) |
 | Recon3D | 45 (40) | 271 (298) | 162 (215) | 136 (147) |
 | iRP911 | 0 (0) | 0 (0) | 2 (3) | 0 (0) |
-| pomGEM | 3 (3) | 120 (39) | 44 (74) | 102 (158) |
+| pomGEM | 3 (3) | 120 (39) | 44 (74) | 103 (159) |
 | iDrosophila1 | 40 (39) | 51 (50) | 121 (122) | 5 (5) |
 
 ### Experimental evidence only
 
 | model | (a) compartment not in model | (b) in model, low-throughput experimental | (b) in model, non-experimental only | (c) in model, high-throughput only |
 |---|---|---|---|---|
-| iML1515 | 0 (0) | 6 (5) | 0 (0) | 0 (0) |
+| iML1515 | 0 (0) | 4 (4) | 0 (0) | 0 (0) |
 | iMM904 | 6 (5) | 219 (87) | 0 (0) | 116 (100) |
 | Recon3D | 30 (27) | 210 (214) | 0 (0) | 93 (110) |
 | iRP911 | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -176,7 +226,7 @@ The most frequent absent locations, all evidence, in the exports:
     - (a) not in model: endosome membrane 31, endosome 28.
 - **pomGEM**:
     - (b) low-throughput: nucleus 79.
-    - (c) high-throughput only: nucleus 69.
+    - (c) high-throughput only: nucleus 70.
 - **iDrosophila1**:
     - (b) low-throughput: nucleus 17, ER 11.
     - (a) not in model: V-type ATPase V0 domain 13 and V1 domain 10. These
@@ -187,7 +237,7 @@ localisations taken from large-scale studies, and ECO does not mark them as
 high-throughput. Among genes in (b) low-throughput (exports, all evidence),
 the only low-throughput code is UniProt's ECO:0000269 for 76 of 120 pomGEM
 genes, 37 of 234 iMM904 genes, 7 of 271 Recon3D genes, 1 of 51 iDrosophila1
-genes and 1 of 6 iML1515 genes. This is why pomGEM's (b) low-throughput rises
+genes and none of 4 iML1515 genes. This is why pomGEM's (b) low-throughput rises
 from 39 to 120 between the fallback records and the exports. Treat those
 genes as high-throughput candidates until the cited papers are checked.
 
@@ -208,7 +258,7 @@ genes as high-throughput candidates until the cited papers are checked.
 | iMM904 | 45 (43) | 22 (19) | c 50, m 9, x 4, e 4, n 2, r 2, v 1 |
 | Recon3D | 121 (115) | 204 (188) | c 137, m 77, r 74, x 34, e 14, l 9, n 7, g 6, i 2 |
 | iRP911 | 9 (9) | 2 (2) | c 9, p 2 |
-| pomGEM | 26 (29) | 36 (36) | c 30, m 13, n 4, lp 4, x 3, ce 3, e 3, mm 2, v 2, gm 1, vm 1, r 1 |
+| pomGEM | 26 (29) | 35 (35) | c 30, m 13, n 4, lp 4, x 3, e 3, ce 2, mm 2, v 2, gm 1, vm 1, r 1 |
 | iDrosophila1 | 429 (431) | 289 (288) | c 520, m 86, r 73, n 69, s 40, p 39, g 33, l 28 |
 
 ### Experimental evidence only
@@ -330,6 +380,124 @@ Reading these:
     - Recon3D gives the generic HMR_0765 to OGT and B4GALT1.
 
   These should be raised as gene-rule problems, not compartment problems.
+
+## Hand check
+
+Forty eukaryotic genes were checked by hand: ten per eukaryotic model, a
+seeded sample of the specific MODEL_LOCATION_UNSUPPORTED genes (all
+evidence). Every bacterial MODEL_LOCATION_UNSUPPORTED gene was checked too,
+of both kinds: 4 in iML1515 and 11 in iRP911. Each verdict rests on UniProt's
+subcellular location, then the literature (PubMed records retrieved and their
+titles checked) or EcoCyc, and quotes its evidence verbatim.
+
+The sample was drawn from the run at gemgo 939c482 (exports, 2026-12-22),
+before the cell-wall fix, with
+
+```
+$ gemgo handcheck-sample --results-dir out/aigr_export --out-dir docs/handcheck
+```
+
+which draws `random.Random("handcheck-<model>").sample(pool, 10)` from the
+sorted pool and sorts it. The samples, and the pool of each model at 939c482
+([pools.yaml](handcheck/pools.yaml)), are committed in `docs/handcheck/`;
+`tests/test_handcheck.py` checks that the pools give the committed samples,
+and running the command on the 939c482 output reproduces the four sample
+files byte for byte. The fix takes plb4 out of pomGEM's pool (36 → 35 genes),
+so a new draw from the current output would differ; the verdicts stay on the
+939c482 sample.
+
+Verdict files: [iMM904](handcheck/iMM904_verdicts.yaml),
+[Recon3D](handcheck/Recon3D_verdicts.yaml),
+[pomGEM](handcheck/pomGEM_verdicts.yaml),
+[iDrosophila1](handcheck/iDrosophila1_verdicts.yaml),
+[iML1515](handcheck/iML1515_verdicts.yaml),
+[iRP911](handcheck/iRP911_verdicts.yaml). Their format is the LinkML class
+`HandCheckVerdictSet` (`src/gemgo/schema/handcheck.yaml`).
+
+### Verdicts
+
+| verdict | meaning |
+|---|---|
+| `GPR_OVERASSIGNMENT` | the reaction belongs in that compartment, but another gene carries it there (often a paralog in the same rule); the rule wrongly attaches this gene to that compartmental copy |
+| `MODEL_ERROR` | nothing supports the reaction in that compartment for this gene or any gene listed with it: a compartmental copy no enzyme is known to make, a catch-all rule, a wrong reaction for the gene, or a bug in the model file |
+| `MODEL_ASSUMPTION` | the placement rests on an assumption the model inherited (from another organism, a template model, or an older or contested claim) that nothing in this organism confirms or refutes |
+| `ANNOTATION_GAP` | the model's placement is probably right; GO lacks the location, or the comparison cannot see it |
+| `UNRESOLVED` | the evidence does not settle where the reaction happens |
+
+| model | genes checked | GPR_OVERASSIGNMENT | MODEL_ERROR | MODEL_ASSUMPTION | ANNOTATION_GAP | UNRESOLVED |
+|---|---|---|---|---|---|---|
+| iMM904 | 10 of 22 (sample) | 2 | 2 | 4 | 2 | 0 |
+| Recon3D | 10 of 204 (sample) | 6 | 3 | 1 | 0 | 0 |
+| pomGEM | 10 of 36 (sample) | 4 | 2 | 3 | 0 | 1 |
+| iDrosophila1 | 10 of 289 (sample) | 4 | 4 | 1 | 0 | 1 |
+| **eukaryotes** | **40** | **16** | **11** | **9** | **2** | **2** |
+| iML1515 | 4 of 4 (census) | 1 | 1 | 0 | 2 | 0 |
+| iRP911 | 11 of 11 (census) | 3 | 7 | 0 | 1 | 0 |
+| **bacteria** | **15** | **4** | **8** | **0** | **3** | **0** |
+
+In 36 of the 40 eukaryotic genes and 12 of the 15 bacterial ones the
+disagreement comes from the model (its rules, its placements or what it
+assumes), not from the annotation. pomGEM's plb4 (SPAC977.09c), one of the
+two UNRESOLVED, was resolved by the cell-wall fix: its cell-wall annotation
+now supports the `ce` reactions (see the changes above). Its verdict stays
+UNRESOLVED as written, since where plb4 really is (secreted by similarity,
+intracellular in the ORFeome) is still open.
+
+### Patterns
+
+- **Family-wide OR rules attach one gene to every compartmental copy.** The
+  localised paralog is often in the same rule: LIPA for CEL's lysosomal
+  copy, H6PD for G6PD's ER copy, GPX3 for GPX1's extracellular copy
+  (Recon3D). In pomGEM, cytoplasmic vas2 carries the mitochondrial
+  valyl-tRNA synthetase reaction that belongs to vas1, and the ER CDP-DAG
+  synthase carries the mitochondrial copy that belongs to tam41. In iML1515,
+  bacterioferritin carries the periplasmic ferroxidase of CueO.
+- **Catch-all rules.** The fly N-acetyl-leukotriene E4 deacetylation
+  reactions HMR_1088 and HMR_1091 are on about 40 acyltransferases and
+  account for 27 of the 289 genes in iDrosophila1's pool. Recon3D's OGT is on
+  a 53-gene rule (HMR_0765, lactosylceramide synthesis) and RDH14 on a
+  27-gene one (HMR_9804). iRP911's intracellular PHB depolymerase R-0026
+  lists three extracellular-type esterases beside the two PhaZ-family
+  intracellular depolymerases.
+- **Localisations inherited from another organism or an older claim.**
+  pomGEM's peroxisomal transaminases, nuclear homocitrate synthase and
+  lipid-particle sterol ester hydrolase come from S. cerevisiae, and
+  iDrosophila1's rules and compartments from Human-GEM. iMM904's peroxisomal
+  AHP1 and TRX1 rest on PMID:9988687, and Recon3D's mitochondrial CAT on
+  PMID:1657986.
+- **Periplasm and cytoplasm swapped in bacteria.** Both bacterial models put
+  galactose mutarotase (galM) in the periplasm, and iRP911 AMP nucleosidase,
+  all soluble cytoplasmic enzymes; iRP911 puts the AmpD step of
+  peptidoglycan recycling on a periplasmic AmiC-type amidase. iRP911 writes
+  its electron carriers (cytochrome c, amicyanin) without a compartment, so
+  the periplasmic amicyanin oxidation R-1025 reads as cytosolic, which makes
+  four mau genes unsupported in `c`.
+- **Bacterial annotation gaps are thin annotations.** No iRP911 gene has an
+  experimental location. The three ANNOTATION_GAP genes have a single weak
+  or wrong GO location: btuE a 1986 osmotic-shock periplasm, bisC an IBA
+  periplasm, and cls an ARBA-predicted "Secreted" for a membrane cardiolipin
+  synthase.
+- **"Unsupported" can mean "rejected by an ai-gene-review review".** ARO3,
+  RNR1 and AHP1 in iMM904, and CAT in Recon3D, have the model's compartment
+  in raw GOA, but a review removed it or marked it over-annotated; all four
+  are MODEL_ASSUMPTION. Across the whole MODEL_LOCATION_UNSUPPORTED set
+  (exports, all evidence), the genes with an unsupported reaction that raw
+  GOA supports (GOA supports only, whatever a review said; the summary's
+  `model_location_unsupported_rejected_by_review`):
+
+| model | MODEL_LOC_UNSUPPORTED | rejected by review: default only | specific | total | in the hand-check sample |
+|---|---|---|---|---|---|
+| iML1515 | 4 | 0 | 0 | 0 | 0 of 4 |
+| iMM904 | 67 | 2 | 3 | 5 | 3 of 10 |
+| Recon3D | 325 | 7 | 18 | 25 | 1 of 10 |
+| iRP911 | 11 | 0 | 0 | 0 | 0 of 11 |
+| pomGEM | 61 | 1 | 1 | 2 | 0 of 10 |
+| iDrosophila1 | 718 | 2 | 5 | 7 | 0 of 10 |
+
+  With experimental evidence only the counts are 2 (iMM904), 6 (Recon3D) and
+  0 elsewhere. The fallback records have no review statuses, so their counts
+  are 0. Rejection by review explains few disagreements overall (39 of
+  1,186), but a third of the iMM904 sample.
 
 ## Known cases
 

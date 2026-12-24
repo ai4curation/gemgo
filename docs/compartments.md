@@ -36,6 +36,13 @@ Two mapping choices are worth knowing:
 - Extracellular codes map to GO:0005576 extracellular region. Extracellular
   space (GO:0005615) is obsolete in the go-basic release used
   (2026-07-26).
+- Cell walls lie in the extracellular region in GO, not in cell periphery:
+  GO:0005618 cell wall is_a external encapsulating structure, part_of
+  extracellular region. So pomGEM's cell envelope code `ce` maps to both
+  GO:0071944 cell periphery and GO:0005618 cell wall, and the bacterial
+  periplasm code `p` maps to both GO:0042597 periplasmic space and
+  GO:0009274 peptidoglycan-based cell wall (in these Gram-negative bacteria
+  the murein layer lies in the periplasm).
 
 ## The comparison
 
@@ -99,6 +106,11 @@ For each variant the summary also gives:
 - **MODEL_LOCATION_UNSUPPORTED by kind**: `default_only`, when the gene's
   only unsupported reactions are in the cytosolic code `c`, or `specific`,
   when one is in another compartment;
+- **MODEL_LOCATION_UNSUPPORTED rejected by review**, by kind: genes with an
+  unsupported reaction that raw GOA would support (GOA supports only, every
+  location whatever status a review gave it). For these genes the location
+  was in GOA, and a review marked it REMOVED or OVER_ANNOTATED. Each such
+  gene lists the reactions under `supported_before_review`;
 - **the strongest specific cases**: the ten specific-kind genes with the
   most low-throughput experimental location evidence, with their unsupported
   reactions and annotated locations.
@@ -126,20 +138,40 @@ For each variant the summary also gives:
 
 ## Results for six models
 
-From fallback records (`gemgo build-genefunctions`, run of 2026-12-21) for
-the six models, all evidence:
+From fallback records (`gemgo build-genefunctions`, rebuilt on 2026-12-23)
+for the six models, all evidence:
 
 | model | CONSISTENT | MODEL_LOCATION_UNSUPPORTED | ANNOTATED_LOCATION_ABSENT | NO_INFORMATIVE_LOCATION |
 |---|---|---|---|---|
-| iML1515 | 1256 | 4 | 17 | 238 |
-| iMM904 | 359 | 62 | 434 | 39 |
+| iML1515 | 1263 | 4 | 10 | 238 |
+| iMM904 | 367 | 62 | 436 | 39 |
 | Recon3D | 832 | 303 | 700 | 25 |
 | iRP911 | 442 | 11 | 3 | 451 |
-| pomGEM | 378 | 65 | 274 | 6 |
+| pomGEM | 378 | 64 | 275 | 6 |
 | iDrosophila1 | 1057 | 719 | 216 | 395 |
 
 [Compartment results](RESULTS_compartments.md) has both variants, the
 results from the ai-gene-review exports, and what drives the numbers.
+
+## Hand check
+
+`gemgo handcheck-sample` draws a seeded sample of specific
+MODEL_LOCATION_UNSUPPORTED genes (all evidence) from the output of
+`gemgo compartments`, for a hand checker:
+
+```
+$ gemgo handcheck-sample --results-dir out/aigr_export --out-dir docs/handcheck
+```
+
+For each model the pool is every such gene, sorted, and the sample is
+`random.Random("<seed-prefix>-<model>").sample(pool, n)`, sorted; the
+defaults are the four eukaryotic models, `n` 10 and the prefix `handcheck`.
+Each `<model>_sample.yaml` lists a gene's unsupported reactions (name,
+equation, rule) and its annotated locations with their evidence codes. The
+verdicts on a sample are authored in `<model>_verdicts.yaml`, checked against
+the LinkML schema `src/gemgo/schema/handcheck.yaml`. The
+[compartment results](RESULTS_compartments.md#hand-check) give the verdicts
+of the hand check done so far.
 
 ## Known cases
 

@@ -1,0 +1,194 @@
+model: iDrosophila1
+notes:
+- >-
+    Human-GEM v2.2.0 rules and compartments checked in
+    ~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR ids correspond to the HMR ids).
+    Human orthologs from the Alliance stringent orthology API. Fly UniProt CC text from rest.uniprot.org.
+genes:
+- gene: FBgn0024188
+  symbol: san
+  unsupported_compartments: [n]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Cytoplasm in interphase (fly, experimental); spread through the whole cell only after mitotic entry.
+  rationale: >-
+    San (NAA50 ortholog) is a protein N-alpha/N-epsilon acetyltransferase, not an N-acetyl-leukotriene E4
+    deacetylase. HMR_1091 is a nuclear copy of an "acyltransferase-like" catch-all rule that Human-GEM attaches
+    to about 33 acyltransferases (NATs, ZDHHCs, ESCOs, MBOATs) in both cytosol and nucleus; iDrosophila1 inherited
+    it with 40 fly orthologs. Interphase San is cytoplasmic, so the nuclear placement is not supported; the mitotic
+    whole-cell distribution is the only weak counterpoint, and the reaction is not a known San activity at all.
+  evidence:
+  - source: UniProtKB:Q9NHD5 CC SUBCELLULAR LOCATION
+    quote: "During interphase, it localizes to the cytoplasm. During the entry into mitosis, it becomes distributed throughout the entire cell in a punctate pattern."
+  - source: PMID:14653991
+    quote: "The San protein is itself acetylated, and it associates with the Nat1 and Ard1 subunits of the NatA acetyltransferase."
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR01091)
+    quote: "1 CoA[n] + 1 H+[n] + 1 N-acetyl-LTE4[n] <=> 1 acetyl-CoA[n] + 1 leukotriene E4[n]"
+- gene: FBgn0030057
+  symbol: Ppt1
+  unsupported_compartments: [p]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Lysosome (fly, experimental, tagged protein in S2 cells).
+  rationale: >-
+    Ppt1 and Ppt2 are the fly lysosomal thioesterases. The peroxisomal palmitoyl-CoA and arachidonoyl-CoA hydrolysis
+    reactions (HMR_0709, HMR_3015) come from Human-GEM, whose rule mixes peroxisomal ACOTs (ACOT4, ACOT2, ACOT1,
+    BAAT) with lysosomal PPT1/PPT2. In the fly translation only the Ppt1/Ppt2 orthologs survived, so the
+    peroxisomal reaction is carried solely by lysosomal enzymes. The reaction is plausible in the peroxisome, but it
+    belongs to ACOT-type thioesterases, not Ppt1.
+  other_gene: Human-GEM ACOT4/ACOT2/ACOT1/BAAT (peroxisomal acyl-CoA thioesterases); no fly ortholog in the iDrosophila1 rule
+  evidence:
+  - source: UniProtKB:Q9W3C7 CC SUBCELLULAR LOCATION
+    quote: "Lysosome {ECO:0000269|PubMed:18719403}."
+  - source: PMID:18719403
+    quote: "Our results indicate that Ppt1 and Ppt2 are the major lysosomal thioesterases while APT1 is the likely cytoplasmic thioesterase."
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR00709)
+    quote: "1 H2O[x] + 1 palmitoyl-CoA[x] => 1 CoA[x] + 1 H+[x] + 1 palmitate[x]"
+- gene: FBgn0030092
+  symbol: fh
+  unsupported_compartments: [s]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: Mitochondrion (matrix); frataxin homolog.
+  rationale: >-
+    HMR_3991 is the extracellular ferroxidase reaction; Human-GEM attaches CP, HPS3, FXN, FTH1 and FTMT to it, and the
+    fly translation carried FXN over as fh. Frataxin is a mitochondrial iron chaperone. Extracellular (hemolymph)
+    ferroxidation in the fly is done by Mco1, which is in the same rule and localises to the basal cell surface.
+    fh's only reaction copy in the model is this extracellular one.
+  other_gene: Mco1 (FBgn0032116)
+  evidence:
+  - source: UniProtKB:Q9W385 CC SUBCELLULAR LOCATION
+    quote: "Mitochondrion {ECO:0000250|UniProtKB:Q16595}."
+  - source: PMID:22847425
+    quote: "Immunohistochemistry experiments demonstrated that MCO1 is located on the basal surfaces of the digestive system and Malpighian tubules. We propose that MCO1 oxidizes ferrous iron in the hemolymph"
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR03991)
+    quote: "4 Fe2+[e] + 4 H+[e] + 1 O2[e] => 4 Fe3+[e] + 2 H2O[e]"
+- gene: FBgn0030932
+  symbol: Ggt-1
+  unsupported_compartments: [r]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Secreted (soluble GGT in male accessory gland secretions); IBA plasma membrane.
+  rationale: >-
+    HMR_8548 (LTC4 -> LTD4 in the ER) is copied from Human-GEM MAR08548, where all GGTs are attached to an ER
+    copy beside the ER LTC4 synthase step. GGTs act outside the cell, and fly Ggt-1 is a soluble secreted enzyme;
+    an ER location could only be biosynthetic transit. Flies also make no leukotrienes, so nothing supports the ER
+    copy. The model's c and s copies are the ones that match the protein.
+  evidence:
+  - source: PMID:16670001
+    quote: "the identified AG gamma-glutamyl transpeptidase (GGT-1) is unusual in that it is predicted to be a soluble secreted protein, a prediction that is supported by biochemical evidence"
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR08548)
+    quote: "1 H2O[r] + 1 leukotriene C4[r] <=> 1 glutamate[r] + 1 LTD4[r]"
+- gene: FBgn0034202
+  symbol: CG17287
+  unsupported_compartments: [c, n]
+  verdict: MODEL_ERROR
+  confidence: high
+  protein_location: ER (fly, tagged protein in S2 cells); multi-pass DHHC palmitoyltransferase (ZDHHC2/ZDHHC20 ortholog).
+  rationale: >-
+    CG17287 is an integral-membrane DHHC palmitoyltransferase found in the ER. Its only model reactions are the
+    cytosolic and nuclear N-acetyl-LTE4 deacetylation copies (HMR_1088, HMR_1091), inherited from the Human-GEM
+    catch-all acyltransferase rule that lists the ZDHHC enzymes. The protein is neither soluble cytosolic nor
+    nuclear, and the reaction is not a DHHC activity, so neither placement is supported.
+  evidence:
+  - source: PMID:18719403
+    quote: "Using tagged versions of the DHHC genes, we demonstrate that fly DHHC proteins are primarily located in either the Golgi Apparatus or Endoplasmic Reticulum in S2 cells, except for CG1407, which was found on the plasma membrane."
+  - source: UniProtKB:A1ZAR2 CC SUBCELLULAR LOCATION
+    quote: "Membrane {ECO:0000256|ARBA:ARBA00004141}; Multi-pass membrane protein"
+  - source: UniProtKB:Q9UIJ5 (human ZDHHC2) CC SUBCELLULAR LOCATION
+    quote: "Endoplasmic reticulum membrane {ECO:0000269|PubMed:22034844}; Multi-pass membrane protein {ECO:0000255}. Golgi apparatus membrane"
+- gene: FBgn0034500
+  symbol: Ppdh
+  unsupported_compartments: [g]
+  verdict: UNRESOLVED
+  confidence: low
+  protein_location: No experimental data on the fly protein; GO ER membrane by ISS/IC; human ortholog DHRSX is on lipid droplets and secreted.
+  rationale: >-
+    KMR_0843 (11-cis-retinol dehydrogenase in the Golgi, single-gene rule) is an iDrosophila1-specific reaction
+    that is not in Human-GEM, and I found no source for the Golgi placement. FlyBase names the gene "Polyprenol
+    dehydrogenase", and its stringent human ortholog DHRSX makes dolichol from polyprenol, which puts the substrate
+    assignment in doubt as well as the compartment. There is no fly localisation experiment either way.
+  evidence:
+  - source: https://www.alliancegenome.org/api/gene/FB:FBgn0034500/orthologs (stringent human ortholog)
+    quote: "DHRSX"
+  - source: UniProtKB:Q8N5I4 (human DHRSX) CC SUBCELLULAR LOCATION
+    quote: "Lipid droplet {ECO:0000269|PubMed:38821050}. Secreted {ECO:0000269|PubMed:25076851}."
+  - source: PMID:38821050
+    quote: "The first and third steps are performed by DHRSX"
+- gene: FBgn0036039
+  symbol: Naa60
+  unsupported_compartments: [n]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Golgi membrane, cytoplasmic side (IBA; human NAA60 experimental); fly GO cytoplasm by IC.
+  rationale: >-
+    Naa60/NatF is a Golgi-anchored N-terminal acetyltransferase. The nuclear N-acetyl-LTE4 deacetylation copy
+    (HMR_1091) comes from Human-GEM, which lists NAA60 in its catch-all nuclear acyltransferase rule. Neither the
+    nucleus nor the reaction is supported. The fly chromosome-segregation phenotype is not evidence of a nuclear
+    location: the human ortholog acts on free histones from the Golgi.
+  evidence:
+  - source: UniProtKB:Q9H7X0 (human NAA60) CC SUBCELLULAR LOCATION
+    quote: "Golgi apparatus membrane {ECO:0000269|PubMed:21981917, ECO:0000269|PubMed:25732826, ECO:0000269|PubMed:38480682}; Peripheral membrane protein"
+  - source: PMID:21981917
+    quote: "HAT4 is localized in the Golgi apparatus and displays a substrate preference for lysine residues of free histone H4"
+  - source: PMID:21750686
+    quote: "NatF's cellular impact was demonstrated in Drosophila cells where NAA60 knockdown induced chromosomal segregation defects."
+- gene: FBgn0036366
+  symbol: JMJD7
+  unsupported_compartments: [l, r]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Nucleus and cytoplasm/cytosol (fly, experimental).
+  rationale: >-
+    JMJD7 is a JmjC hydroxylase/peptidase, yet it is in the phospholipase A2 rule (PC -> lysoPC + fatty acid)
+    for the cytosol, ER and lysosome copies. The likely cause is orthology: human PLA2G4B (in the Human-GEM PLA2
+    rule) has readthrough isoforms that are JMJD7-PLA2G4B fusions, so the fly JMJD7 was mapped to a PLA2. The ER
+    and lysosomal reactions are real, but they belong to the fly PLA2s in the same rule (for example FBgn0039655,
+    FBgn0030013, FBgn0036545). JMJD7 is in none of those compartments and catalyses none of these reactions.
+  other_gene: fly PLA2 genes in the same rule (FBgn0039655, FBgn0030013, FBgn0036545, FBgn0036939, FBgn0031735, FBgn0036053)
+  evidence:
+  - source: UniProtKB:Q9VU77 CC SUBCELLULAR LOCATION
+    quote: "Nucleus {ECO:0000269|PubMed:28701701}. Cytoplasm {ECO:0000269|PubMed:28701701}."
+  - source: UniProtKB:P0C869 (human PLA2G4B) CC MISCELLANEOUS
+    quote: "[Isoform 3]: Based on a naturally occurring readthrough transcript which produces a JMJD7-PLA2G4B fusion protein."
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR05254)
+    quote: "1 H2O[l] + 1 PC-LD pool[l] => 1 2-lysolecithin pool[l] + 1 H+[l] + 1 fatty acid pool[l]"
+- gene: FBgn0051548
+  symbol: CG31548
+  unsupported_compartments: [c, r]
+  verdict: MODEL_ASSUMPTION
+  confidence: low
+  protein_location: Unknown experimentally; GO mitochondrion by ISS only; stringent human ortholog HSD17B14 is cytoplasmic (experimental).
+  rationale: >-
+    The cytosolic and ER reactions (lipoxin, retinoate, 2-oxoisocaproate and bile-acid 24-one reductions) are
+    Human-GEM promiscuous SDR/AKR rules carried over by orthology. The fly model attaches CG31548 as a
+    two-subunit complex with CG12171. The human ortholog HSD17B14 is cytosolic, so the c placement may well be
+    right, and the mitochondrial ISS row may be the questionable one; neither has fly data. The ER bile-acid step
+    is a human-specific pathway copy and is unsupported. There is no fly evidence to confirm or refute.
+  evidence:
+  - source: https://www.alliancegenome.org/api/gene/FB:FBgn0051548/orthologs (stringent human ortholog)
+    quote: "HSD17B14"
+  - source: UniProtKB:Q9BPX1 (human HSD17B14) CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000269|PubMed:17067289}."
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR01813)
+    quote: "1 3alpha,7alpha,12alpha,25-tetrahydroxy-5beta-cholestane-24-one[r] + 1 H+[r] + 1 NADPH[r]"
+- gene: FBgn0052549
+  symbol: Nt5b
+  unsupported_compartments: [m, s]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: medium
+  protein_location: Cytosol (ISS/NAS; ortholog of human cytosolic 5'-nucleotidase II NT5C2, cytosol by experiment).
+  rationale: >-
+    Nt5b (dNT5B) is the NT5C2 ortholog. Human-GEM puts NT5C2 on every compartmental copy of nucleotide
+    5'-dephosphorylation (cytosol, extracellular, mitochondrion), and iDrosophila1 reproduces this. Extracellular
+    AMP/GMP/CMP hydrolysis belongs to ecto-5'-nucleotidases (fly NT5E-2, veil; NT5E in human) and the
+    mitochondrial copies belong to NT5M in human. The cytosolic copies are the right ones for Nt5b.
+  other_gene: NT5E-2 (FBgn0050104) and veil (FBgn0034225) for [s]; human NT5M for [m] (no fly ortholog in the rule)
+  evidence:
+  - source: PMID:41495857
+    quote: "In Drosophila melanogaster, neuronal knockdown of the ortholog dNT5B"
+  - source: UniProtKB:P49902 (human NT5C2) CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm, cytosol {ECO:0000269|PubMed:9371705}."
+  - source: file:~/.cache/gem-reaction-alignment/fly/human_gem_v2.2.0/Human-GEM.txt (MAR04082)
+    quote: "1 AMP[m] + 1 H2O[m] => 1 adenosine[m] + 1 Pi[m]"
+    note: "rule genes, mapped from ENSG via genes.tsv: ACP3 NT5C2 NT5C1A NT5E NT5C3B NT5C1B"

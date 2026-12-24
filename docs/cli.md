@@ -2,7 +2,7 @@
 
 Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``build-genefunctions``,
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``build-genefunctions``,
 ``validate-genefunctions`` and ``fetch``.
 
 **Usage**:
@@ -22,6 +22,7 @@ $ gemgo [OPTIONS] COMMAND [ARGS]...
 * `validate-genefunctions`: Validate GeneFunctionSet files against the...
 * `fetch`: Download the reference data, models and...
 * `compartments`: Compare model reaction compartments with...
+* `handcheck-sample`: Draw a seeded sample of specific...
 
 ## `gemgo align`
 
@@ -114,4 +115,28 @@ $ gemgo compartments [OPTIONS]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out]
 * `--cases <path>`: YAML mapping each model to a list of gene symbol regexes; matching genes are listed under cases in the summary.
+* `--help`: Show this message and exit.
+
+## `gemgo handcheck-sample`
+
+Draw a seeded sample of specific MODEL_LOCATION_UNSUPPORTED genes per model.
+
+The pool is every gene whose all-evidence category is
+MODEL_LOCATION_UNSUPPORTED of the specific kind; each sample is written to
+&lt;out-dir&gt;/&lt;model&gt;_sample.yaml.
+
+**Usage**:
+
+```console
+$ gemgo handcheck-sample [OPTIONS]
+```
+
+**Options**:
+
+* `--results-dir <path>`: Output directory of gemgo compartments (&lt;model&gt;_compartments.yaml).  [required]
+* `--model <list[str]>`: Models.  [default: iMM904, Recon3D, pomGEM, iDrosophila1]
+* `--n <int>`: Genes per model.  [default: 10]
+* `--seed-prefix <str>`: The seed of each model is &lt;seed-prefix&gt;-&lt;model&gt;.  [default: handcheck]
+* `--out-dir <path>`: Output directory.  [default: out/handcheck]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--help`: Show this message and exit.

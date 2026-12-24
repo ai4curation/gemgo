@@ -1,0 +1,84 @@
+model: iML1515
+notes:
+- >-
+  Census, not a sample: every MODEL_LOCATION_UNSUPPORTED gene under all_evidence in the gemgo
+  compartments run at 939c482 (out/aigr_export), of both kinds. galM and bfr are specific (p);
+  btuE and bisC are default_only (c). UniProt text from rest.uniprot.org; model reactions from
+  iML1515.json in the download cache.
+genes:
+- gene: b0756
+  symbol: galM
+  unsupported_compartments: [p]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Cytoplasm (UniProt curator inference; GO IDA from the 1965 purification); no signal peptide.
+  rationale: >-
+    GALM2pp (gal_bD_p -> gal_p) is galM's only reaction in iML1515, and the model has no
+    cytoplasmic galactose mutarotase reaction at all. GalM is a soluble cytoplasmic enzyme without
+    a signal peptide, and no periplasmic aldose 1-epimerase is known in E. coli. The reaction was
+    probably put in the periplasm to feed galactose uptake. The enzyme's reaction belongs in c.
+  evidence:
+  - source: UniProtKB:P0A9C3 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000305}."
+  - source: UniProtKB:P0A9C3 CC FUNCTION
+    quote: "Mutarotase converts alpha-aldose to the beta-anomer. It is active on D-glucose, L-arabinose, D-xylose, D-galactose, maltose and lactose."
+- gene: b1710
+  symbol: btuE
+  unsupported_compartments: [c]
+  verdict: ANNOTATION_GAP
+  confidence: low
+  protein_location: Uncertain. A 1986 osmotic-shock experiment put part of BtuE in the periplasm, but it has no signal sequence, and its reductants (thioredoxin A, glutathione) are cytoplasmic.
+  rationale: >-
+    GO's periplasm IDA rests on a portion of BtuE released by osmotic shock from maxicells, and the
+    sequence paper notes it lacks a signal sequence. The later biochemistry shows a peroxidase that
+    uses glutathione and, preferentially, thioredoxin A, both cytoplasmic, and the deletion mutant
+    has more cytoplasmic ROS. The model's cytoplasmic GTHPi and THIORDXi fit that. The periplasmic
+    location is weak and GO has no cytoplasmic row; a modern fractionation would settle it.
+  evidence:
+  - source: PMID:3528128
+    quote: "A portion of the BtuE protein was released from maxicells by osmotic shock or spheroplast formation."
+  - source: PMID:3528129
+    quote: "The btuE product (Mr 20,474) appears to have a periplasmic location. It has the mean hydropathy of a soluble protein but lacks an obvious signal sequence."
+  - source: PMID:20621065
+    quote: "BtuE also utilizes preferentially thioredoxin A to decompose hydrogen peroxide as well as cumene-, tert-butyl-, and linoleic acid hydroperoxides"
+  - source: PMID:21264338
+    quote: "They also exhibited increased levels of cytoplasmic reactive oxygen species, oxidized proteins, thiobarbituric acid reactive substances, and lipoperoxides."
+- gene: b3336
+  symbol: bfr
+  unsupported_compartments: [p]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: high
+  protein_location: Cytosol (GO IDA and HDA from cytosol proteomics); the ferroxidase centre sits inside the cytoplasmic BFR shell.
+  rationale: >-
+    FEROpp is a periplasmic ferroxidase with the rule "b0123 or b3336". b0123 is CueO, a Tat-exported
+    periplasmic multicopper oxidase with copper-dependent ferroxidase activity, so the periplasmic
+    reaction belongs to CueO. Bacterioferritin oxidises Fe(2+) inside its own shell in the
+    cytoplasm. iML1515 has no cytoplasmic BFR reaction, so bfr's real activity is missing and it
+    appears only on the periplasmic copy.
+  other_gene: b0123 (cueO, UniProtKB:P36649)
+  evidence:
+  - source: UniProtKB:P0ABD3 CC FUNCTION
+    quote: "Iron-storage protein, whose ferroxidase center binds Fe(2+), oxidizes it using dioxygen to Fe(3+), and participates in the subsequent Fe(3+) oxide mineral core formation within the central cavity of the BFR protein shell."
+  - source: UniProtKB:P36649 CC FUNCTION
+    quote: "Is responsible for the oxidation of Cu(+) to the less harmful Cu(2+) in the periplasm, thereby preventing Cu(+) from entering the cytoplasm"
+  - source: UniProtKB:P36649 CC FUNCTION
+    quote: "Fe(2+) is an excellent substrate in the presence of excess Cu(2+), but is inactive in the absence of Cu(2+)"
+- gene: b3551
+  symbol: bisC
+  unsupported_compartments: [c]
+  verdict: ANNOTATION_GAP
+  confidence: low
+  protein_location: Probably cytoplasm. No signal peptide, and its N-terminus is needed for activity; GO's only location is an IBA to outer membrane-bounded periplasmic space.
+  rationale: >-
+    BisC is in the DMSO reductase family, whose characterised members (TorA, DmsA) are Tat-exported
+    to the periplasm, which is where the IBA comes from. BisC itself has no Tat or Sec signal (it
+    begins MANSSSRYSVLTAAHW...), and the N-terminal 39 residues are needed for activity, which a
+    cleaved signal peptide would not be. Its job is assimilating oxidised biotin and free Met-S-SO,
+    which the model imports into the cytoplasm (METSOX1abcpp). The model's cytoplasmic reactions
+    are probably right, and the IBA is probably an over-propagation. No localisation experiment
+    was found.
+  evidence:
+  - source: UniProtKB:P20099 CC DOMAIN
+    quote: "The N-terminal 39 residues are essential for activity."
+  - source: PMID:15601707
+    quote: "Hence, this study shows that BisC has an essential role in assimilation of oxidized methionines."

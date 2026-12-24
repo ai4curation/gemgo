@@ -1,0 +1,318 @@
+model: iMM904
+pool_size: 22
+seed: handcheck-iMM904
+compartment_codes:
+  c:
+    id: GO:0005829
+    label: cytosol
+  e:
+    id: GO:0005576
+    label: extracellular region
+  g:
+    id: GO:0005794
+    label: Golgi apparatus
+  m:
+    id: GO:0005739
+    label: mitochondrion
+  n:
+    id: GO:0005634
+    label: nucleus
+  r:
+    id: GO:0005783
+    label: endoplasmic reticulum
+  v:
+    id: GO:0005773
+    label: vacuole
+  x:
+    id: GO:0005777
+    label: peroxisome
+genes:
+- gene: YBR029C
+  symbol: CDS1
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: DASYNm_SC
+    name: CDP Diacylglycerol synthetase  yeast specific  mitochondrial
+    equation: ctp_m + h_m + pa_SC_m -> cdpdag_SC_m + ppi_m
+    rule: YBR029C
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - HDA
+      - IDA
+    GO:0005789:
+      label: endoplasmic reticulum membrane
+      evidence:
+      - IBA
+      - IEA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IBA
+      - IDA
+      - IEA
+      - RCA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YDR035W
+  symbol: ARO3
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: DDPAm
+    name: 2 deoxy D arabino heptulosonate 7 phosphate synthetase  mitochondrial
+    equation: e4p_m + h2o_m + pep_m -> 2dda7p_m + pi_m
+    rule: YDR035W
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - HDA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IBA
+      - IDA
+      - IEA
+      - RCA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YER070W
+  symbol: RNR1
+  model_compartments:
+  - c
+  - n
+  unsupported_compartments:
+  - n
+  unsupported_reactions:
+  - id: RNDR1n
+    name: Ribonucleoside diphosphate reductase  nuclear
+    equation: adp_n + trdrd_n -> dadp_n + h2o_n + trdox_n
+    rule: ((YGR180C and YIL066C) and YLR043C) or ((YGR180C and YIL066C) and YGR209C) or ((YER070W and YGR180C) and YLR043C) or ((YER070W and YGR180C) and YGR209C)
+  - id: RNDR2n
+    name: Ribonucleoside diphosphate reductase  GDP   nuclear
+    equation: gdp_n + trdrd_n -> dgdp_n + h2o_n + trdox_n
+    rule: ((YER070W and YGR180C) and YLR043C) or ((YER070W and YGR180C) and YGR209C)
+  - id: RNDR3n
+    name: Ribonucleoside diphosphate reductase  CDP   nuclear
+    equation: cdp_n + trdrd_n -> dcdp_n + h2o_n + trdox_n
+    rule: ((YER070W and YGR180C) and YLR043C) or ((YER070W and YGR180C) and YGR209C)
+  - id: RNDR4n
+    name: Ribonucleoside diphosphate reductase  UDP   nuclear
+    equation: trdrd_n + udp_n -> dudp_n + h2o_n + trdox_n
+    rule: ((YER070W and YGR180C) and YLR043C) or ((YER070W and YGR180C) and YGR209C)
+  annotated_all_evidence:
+    GO:0005971:
+      label: ribonucleoside-diphosphate reductase complex
+      evidence:
+      - IBA
+      - IDA
+      - IPI
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YFL055W
+  symbol: AGP3
+  model_compartments:
+  - c
+  - e
+  unsupported_compartments:
+  - c
+  - e
+  unsupported_reactions:
+  - id: ASPt2r
+    name: L aspartate reversible transport via proton symport
+    equation: asp__L_e + h_e -> asp__L_c + h_c
+    rule: YFL055W or YKR039W or YPL265W
+  - id: GLUt2r
+    name: L glutamate transport via proton symport  reversible
+    equation: glu__L_e + h_e -> glu__L_c + h_c
+    rule: YFL055W or YDR536W or YKR039W or YCL025C or YPL265W
+  - id: SERt2r
+    name: L serine reversible transport via proton symport
+    equation: h_e + ser__L_e -> h_c + ser__L_c
+    rule: YFL055W or YCL025C or YDR508C or YKR039W or YPL265W
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YGL037C
+  symbol: PNC1
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: NNAMrm
+    name: Nicotinamidase  reversible  mitochondrial
+    equation: h2o_m + ncam_m -> nac_m + nh4_m
+    rule: YGL037C
+  annotated_all_evidence:
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - ECO:0000269
+      - IBA
+      - IDA
+      - IEA
+    GO:0005777:
+      label: peroxisome
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IDA
+      - IEA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IBA
+      - IEA
+      - IMP
+      - RCA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YKL150W
+  symbol: MCR1
+  model_compartments:
+  - c
+  - r
+  unsupported_compartments:
+  - r
+  unsupported_reactions:
+  - id: SQLErx
+    name: 'Squalene epoxidase  endoplasmic reticular  NAD '
+    equation: h_r + nadh_r + o2_r + sql_r -> Ssq23epx_r + h2o_r + nad_r
+    rule: (YIL043C and YNL111C and YGR175C) or (YNL111C and YGR175C and YKL150W)
+  annotated_all_evidence:
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - HDA
+      - IBA
+    GO:0005741:
+      label: mitochondrial outer membrane
+      evidence:
+      - HDA
+      - IDA
+      - IEA
+    GO:0005758:
+      label: mitochondrial intermembrane space
+      evidence:
+      - ECO:0000269
+      - EXP
+      - IDA
+      - IEA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YLR043C
+  symbol: TRX1
+  model_compartments:
+  - c
+  - n
+  - x
+  unsupported_compartments:
+  - x
+  unsupported_reactions:
+  - id: THIORDXp
+    name: Hydrogen peroxide reductase  thioredoxin   peroxisomal
+    equation: h2o2_x + trdrd_x -> h2o_x + trdox_x
+    rule: (YLR109W and YLR043C) or (YLR109W and YGR209C)
+  annotated_all_evidence:
+    GO:0000324:
+      label: fungal-type vacuole
+      evidence:
+      - NAS
+    GO:0005634:
+      label: nucleus
+      evidence:
+      - ECO:0000269
+      - EXP
+      - HDA
+      - IEA
+    GO:0005739:
+      label: mitochondrion
+      evidence:
+      - HDA
+    GO:0005758:
+      label: mitochondrial intermembrane space
+      evidence:
+      - ECO:0000269
+      - IDA
+      - IEA
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - HDA
+      - IBA
+      - IDA
+      - IPI
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YLR109W
+  symbol: AHP1
+  model_compartments:
+  - x
+  unsupported_compartments:
+  - x
+  unsupported_reactions:
+  - id: THIORDXp
+    name: Hydrogen peroxide reductase  thioredoxin   peroxisomal
+    equation: h2o2_x + trdrd_x -> h2o_x + trdox_x
+    rule: (YLR109W and YLR043C) or (YLR109W and YGR209C)
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YLR209C
+  symbol: PNP1
+  model_compartments:
+  - c
+  - m
+  unsupported_compartments:
+  - m
+  unsupported_reactions:
+  - id: PUNP1m
+    name: Purine nucleoside phosphorylase  Adenosine   mitochondrial
+    equation: adn_m + pi_m -> ade_m + r1p_m
+    rule: YLR209C
+  - id: PUNP3m
+    name: Purine nucleoside phosphorylase  Guanosine   mitochondrial
+    equation: gsn_m + pi_m -> gua_m + r1p_m
+    rule: YLR209C
+  annotated_all_evidence:
+    GO:0005829:
+      label: cytosol
+      evidence:
+      - IBA
+      - IDA
+      - IEA
+      - IMP
+      - RCA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED
+- gene: YNR056C
+  symbol: BIO5
+  model_compartments:
+  - c
+  - e
+  unsupported_compartments:
+  - c
+  - e
+  unsupported_reactions:
+  - id: 8AONNt2
+    name: 8 Amino 7 oxononanoate reversible transport via proton symport
+    equation: 8aonn_e + h_e -> 8aonn_c + h_c
+    rule: YNR056C
+  annotated_all_evidence:
+    GO:0005783:
+      label: endoplasmic reticulum
+      evidence:
+      - HDA
+  experimental_category: MODEL_LOCATION_UNSUPPORTED

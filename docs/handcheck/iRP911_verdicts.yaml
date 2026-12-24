@@ -1,0 +1,196 @@
+model: iRP911
+notes:
+- >-
+  Census, not a sample: every MODEL_LOCATION_UNSUPPORTED gene under all_evidence in the gemgo
+  compartments run at 939c482 (out/aigr_export), of both kinds. amn and galM are specific (p);
+  the other nine are default_only (c). No iRP911 gene has an experimental GO location, so every
+  annotation behind these rows is electronic. UniProt text from rest.uniprot.org; model reactions
+  from the iRP911 supplementary tables in the download cache.
+- >-
+  iRP911 writes a metabolite without a compartment suffix for the cytosol, and gemgo reads it so.
+  The electron carriers (cytochrome c, amicyanin) never carry a suffix, so a reaction among
+  carriers alone, such as R-1025, is read as cytosolic.
+genes:
+- gene: META1_0535
+  symbol: amn
+  unsupported_compartments: [p]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Cytoplasm, by homology to E. coli Amn (cytosol in E. coli proteomics); no signal peptide in UniProt.
+  rationale: >-
+    R-0582 puts AMP nucleosidase in the periplasm, as amn's only reaction. AMP nucleosidase is the
+    cytoplasmic enzyme of AMP catabolism in E. coli, regulated by the intracellular ATP/Pi ratio,
+    and META1_0535 is its HAMAP-family ortholog with no signal peptide. Nothing supports a
+    periplasmic AMP nucleosidase. The reaction belongs in c.
+  evidence:
+  - source: UniProtKB:C5AU86 DR PANTHER
+    quote: "PTHR43691:SF6; AMP NUCLEOSIDASE; 1."
+  - source: PMID:7000783
+    quote: "The kinetic properties of the purified enzyme indicate that regulation occurs by the intracellular MgATP2- /Pi ratio and the concentration of AMP."
+- gene: META1_1079
+  symbol: null
+  unsupported_compartments: [c]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: low
+  protein_location: Unknown. Its family (Esterase_PHB, NCBIfam e_dPHAscl_type1) is named for extracellular PHB depolymerases, which is where GO's extracellular-region IEA comes from, but UniProt predicts no signal peptide.
+  rationale: >-
+    R-0026, depolymerisation of intracellular PHB granules, carries a five-gene OR rule. Two of the
+    genes (META1_0419 and META1_4597) are PhaZ-family intracellular depolymerases, presumably the
+    depA and depB that Korotkova and Lidstrom describe. The other three (META1_1079, META1_1376,
+    META1_4189) belong to a different family, the esterases of extracellular depolymerases, acetyl
+    xylan esterases and feruloyl esterases. Nothing shows that they act on granule PHB. Where the
+    protein is remains open; its attachment to the intracellular reaction is the problem.
+  other_gene: META1_0419 and META1_4597 (PhaZ family, IPR010915)
+  evidence:
+  - source: UniProtKB:C5AXC9 DR NCBIfam
+    quote: "NF050058; e_dPHAscl_type1; 1."
+  - source: InterPro NF050058 name
+    quote: "extracellular catalytic domain type 1 short-chain-length polyhydroxyalkanoate depolymerase"
+  - source: InterPro IPR010915 description
+    quote: "This entry represents an intracellular depolymerase for polyhydroxyalkanoate (PHA)"
+  - source: PMID:11208803
+    quote: "Genes involved in PHB degradation include two unlinked genes predicted to encode intracellular PHB depolymerases (depA and depB)."
+- gene: META1_1376
+  symbol: null
+  unsupported_compartments: [c]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: low
+  protein_location: Unknown; same family and evidence as META1_1079 (no predicted signal peptide).
+  rationale: >-
+    As for META1_1079: an Esterase_PHB family member on the five-gene OR rule of the intracellular
+    PHB depolymerase reaction R-0026, beside the two PhaZ-family genes that are the predicted
+    intracellular depolymerases.
+  other_gene: META1_0419 and META1_4597 (PhaZ family, IPR010915)
+  evidence:
+  - source: UniProtKB:C5AZA4 DR NCBIfam
+    quote: "NF050058; e_dPHAscl_type1; 1."
+  - source: PMID:11208803
+    quote: "Genes involved in PHB degradation include two unlinked genes predicted to encode intracellular PHB depolymerases (depA and depB)."
+- gene: META1_2770
+  symbol: mauB
+  unsupported_compartments: [c]
+  verdict: MODEL_ERROR
+  confidence: high
+  protein_location: Periplasm (methylamine dehydrogenase heavy chain; Sec signal peptide 1-35).
+  rationale: >-
+    R-1025 (amicyanin oxidation by cytochrome c) has only carrier species, none with a compartment
+    suffix, so it reads as cytosolic. In the cell the whole MADH-amicyanin-cytochrome chain is
+    periplasmic. The rule also names the whole mau cluster (eight genes), though only amicyanin
+    (mauC) and its cytochrome take part; the MADH subunits and MauG do not. The same carriers make
+    R-0675 and R-1024 read as c plus p, but those are supported through p.
+  evidence:
+  - source: PMID:8021187
+    quote: "The mauB, mauA, and mauC genes encode the periplasmic methylamine dehydrogenase (MADH) large and small subunit polypeptides and amicyanin, respectively."
+  - source: UniProtKB:Q49124 CC SUBCELLULAR LOCATION
+    quote: "Periplasm."
+- gene: META1_2773
+  symbol: mauA
+  unsupported_compartments: [c]
+  verdict: MODEL_ERROR
+  confidence: high
+  protein_location: Periplasm (methylamine dehydrogenase light chain; Tat signal peptide 1-57).
+  rationale: >-
+    As for mauB: the cytosolic reading of R-1025 comes from untagged carrier species, and the
+    light chain does not oxidise amicyanin in any case.
+  evidence:
+  - source: PMID:8021187
+    quote: "The mauB, mauA, and mauC genes encode the periplasmic methylamine dehydrogenase (MADH) large and small subunit polypeptides and amicyanin, respectively."
+  - source: UniProtKB:P00372 FT SIGNAL
+    quote: "/note=\"Tat-type signal\""
+- gene: META1_2774
+  symbol: mauC
+  unsupported_compartments: [c]
+  verdict: MODEL_ERROR
+  confidence: high
+  protein_location: Periplasm (amicyanin; signal peptide 1-20 confirmed by protein sequencing).
+  rationale: >-
+    Amicyanin is the one mau product that R-1025 is about, and it is periplasmic. The reaction is
+    read as cytosolic only because iRP911 gives its carrier species no compartment.
+  evidence:
+  - source: PMID:8021187
+    quote: "The mauB, mauA, and mauC genes encode the periplasmic methylamine dehydrogenase (MADH) large and small subunit polypeptides and amicyanin, respectively."
+  - source: UniProtKB:P04172 CC SUBCELLULAR LOCATION
+    quote: "Periplasm."
+- gene: META1_2776
+  symbol: mauG
+  unsupported_compartments: [c]
+  verdict: MODEL_ERROR
+  confidence: high
+  protein_location: Periplasm (predicted; signal peptide 1-23).
+  rationale: >-
+    As for mauB. MauG is the di-heme enzyme that matures the MADH tryptophan tryptophylquinone
+    cofactor; it does not oxidise amicyanin, and it is periplasmic.
+  evidence:
+  - source: PMID:8021187
+    quote: "The products of mauD, mauG, mauL, and mauM were also predicted to be periplasmic."
+  - source: PMID:7601147
+    quote: "These results clearly show that MauG is essential for the maturation of the beta subunit of MADH, presumably via a step in the biosynthesis of tryptophan tryptophylquinone, the cofactor of MADH."
+- gene: META1_3078
+  symbol: galM
+  unsupported_compartments: [p]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Cytoplasm, by homology (GO IEA from TreeGrafter); no signal peptide in UniProt.
+  rationale: >-
+    Like iML1515's GALM2pp, R-0146 puts galactose mutarotation in the periplasm as galM's only
+    reaction. META1_3078 is a galactose mutarotase-family protein with no signal peptide, like
+    E. coli GalM, which is cytoplasmic. Nothing supports a periplasmic copy.
+  evidence:
+  - source: UniProtKB:C5AVZ0 DR PANTHER
+    quote: "PTHR10091:SF0; GALACTOSE MUTAROTASE; 1."
+  - source: UniProtKB:P0A9C3 CC SUBCELLULAR LOCATION
+    quote: "Cytoplasm {ECO:0000305}."
+- gene: META1_3918
+  symbol: null
+  unsupported_compartments: [c]
+  verdict: MODEL_ERROR
+  confidence: medium
+  protein_location: Periplasm, probably (AmiC-type amidase, Amidase_3 with an AMIN domain; SignalP signal peptide 1-34; GO IEA outer membrane-bounded periplasmic space).
+  rationale: >-
+    R-0788 is the AmpD step of peptidoglycan recycling: cleavage of internalised
+    GlcNAc-anhMurNAc-peptide in the cytoplasm. In E. coli this is AmpD, a cytoplasmic Amidase_2
+    enzyme. META1_3918 is instead an Amidase_3/AMIN cell-wall amidase with a signal peptide, the
+    kind that splits septal peptidoglycan in the periplasm. The only Amidase_2 protein in the
+    proteome (META1_0715) is AmiD-like, with a peptidoglycan-binding domain and an outer-membrane
+    IEA, so no cytoplasmic AmpD gene is evident for the model's reaction.
+  evidence:
+  - source: UniProtKB:C5B0L5 FT SIGNAL
+    quote: "SIGNAL          1..34"
+  - source: UniProtKB:C5B0L5 DR Pfam
+    quote: "PF01520; Amidase_3; 1."
+  - source: PMID:19309146
+    quote: "an enzyme that removes the peptide from the disaccharide scaffold in the early cytoplasmic phase of cell wall turnover"
+- gene: META1_4189
+  symbol: null
+  unsupported_compartments: [c]
+  verdict: GPR_OVERASSIGNMENT
+  confidence: low
+  protein_location: Unknown; same family and evidence as META1_1079 (no predicted signal peptide).
+  rationale: >-
+    As for META1_1079: an Esterase_PHB family member on the five-gene OR rule of the intracellular
+    PHB depolymerase reaction R-0026.
+  other_gene: META1_0419 and META1_4597 (PhaZ family, IPR010915)
+  evidence:
+  - source: UniProtKB:C5B213 DR NCBIfam
+    quote: "NF050058; e_dPHAscl_type1; 1."
+  - source: PMID:11208803
+    quote: "Genes involved in PHB degradation include two unlinked genes predicted to encode intracellular PHB depolymerases (depA and depB)."
+- gene: META1_4881
+  symbol: cls
+  unsupported_compartments: [c]
+  verdict: ANNOTATION_GAP
+  confidence: medium
+  protein_location: Inner membrane, by homology to E. coli ClsA (two predicted N-terminal TM helices, 19-37 and 44-66).
+  rationale: >-
+    The cardiolipin synthase reactions are lipid reactions that the model, like most GEMs, writes
+    in the cytosol; a plasma-membrane location would be consistent with them. GO's only location
+    is extracellular region, from UniProt's ARBA-predicted "Secreted", which is wrong for a
+    PLD-family cardiolipin synthase with two N-terminal TM helices. The gap is GO's missing
+    plasma-membrane row.
+  evidence:
+  - source: UniProtKB:C5ASM7 CC SUBCELLULAR LOCATION
+    quote: "Secreted {ECO:0000256|ARBA:ARBA00004613}."
+  - source: UniProtKB:C5ASM7 FT TRANSMEM
+    quote: "TRANSMEM        19..37"
+  - source: UniProtKB:P0A6H8 CC SUBCELLULAR LOCATION
+    quote: "Cell inner membrane"
