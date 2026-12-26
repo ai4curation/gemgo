@@ -43,12 +43,24 @@ $ uv sync
 $ uv run gemgo --help
 ```
 
+To use the checkout's `gemgo` from any directory, install it as a uv tool:
+
+```console
+$ just install-local
+$ gemgo --help
+```
+
+This runs `uv tool install --editable --force .`, so the command follows
+edits to the source without reinstalling; rerun it after changing
+dependencies or entry points. `uv tool uninstall gemgo` removes it.
+
 `uv sync` installs the runtime dependencies and the development group
 (pytest, ruff, mypy, linkml, mkdocs-material, mkdocstrings). The `just`
 targets wrap the common tasks:
 
 | target | what it does |
 |---|---|
+| `just install-local` | install the checkout's `gemgo` command, editable, for use from any directory |
 | `just test` | pytest, doctests, ruff and mypy |
 | `just test-slow` | the regression tests against the ai-gene-review summary (see [Reproducibility](reproducibility.md)) |
 | `just docs-build` | regenerate the schema and CLI reference pages, then `mkdocs build --strict` |

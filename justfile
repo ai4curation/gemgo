@@ -1,6 +1,10 @@
 default:
     @just --list
 
+# Install the gemgo command from this checkout, editable, so `gemgo` works from any directory
+install-local:
+    uv tool install --editable --force .
+
 test: pytest doctest lint mypy
 
 pytest:
