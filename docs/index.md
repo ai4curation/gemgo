@@ -48,6 +48,7 @@ GOA, so it works for organisms that aigr does not cover.
 ## Quick start
 
 ```console
+$ uv tool install gemgo
 $ gemgo fetch --model iML1515
 $ gemgo build-genefunctions --taxon 83333 -o ecoli.yaml
 $ gemgo validate-genefunctions ecoli.yaml
@@ -55,12 +56,12 @@ $ gemgo align --model iML1515 --genefunctions ecoli.yaml --out-dir out
 $ gemgo compartments --model iML1515 --genefunctions ecoli.yaml --out-dir out
 ```
 
-The [tutorial](tutorial.md) runs these five commands on *E. coli* iML1515 and
+The [tutorial](tutorial.md) runs the five gemgo commands on *E. coli* iML1515 and
 reads their output.
 
 ## Where to go next
 
-- [Installation](installation.md): uv, the download cache and provenance.
+- [Installation](installation.md): installing from PyPI, development setup, the download cache and provenance.
 - [Tutorial](tutorial.md): an end-to-end run on iML1515.
 - [Data model](data-model.md): the `GeneFunctionSet` record and source views.
 - [Reaction matching](matching.md): how a model reaction is matched to an

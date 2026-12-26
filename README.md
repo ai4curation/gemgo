@@ -11,13 +11,13 @@ LinkML schema owned by gemgo and written by ai-gene-review, or built by gemgo
 from UniProt and GOA.
 
 ```console
-$ uv sync
-$ uv run gemgo build-genefunctions --taxon 83333 -o ecoli.yaml
-$ uv run gemgo align --model iML1515 --genefunctions ecoli.yaml --out-dir out
+$ uv tool install gemgo        # or: pip install gemgo
+$ gemgo build-genefunctions --taxon 83333 -o ecoli.yaml
+$ gemgo align --model iML1515 --genefunctions ecoli.yaml --out-dir out
 ```
 
 Documentation: the `docs/` folder, built with mkdocs (`just docs-serve`). Start
 with `docs/index.md` and the iML1515 tutorial in `docs/tutorial.md`.
 
-Development: `just test` (pytest, doctests, ruff, mypy), `just test-slow`
+Development: clone the repository, `uv sync`, then `just test` (pytest, doctests, ruff, mypy), `just test-slow`
 (regression against the ai-gene-review results), `just docs-build`.
