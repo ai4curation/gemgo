@@ -6,3 +6,4 @@ out/
 docs/schema/
 site/
 figures/tikz/build/
+dist/

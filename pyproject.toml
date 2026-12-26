@@ -6,6 +6,25 @@ readme = "README.md"
 authors = [
     { name = "Chris Mungall", email = "cjm@berkeleybop.org" }
 ]
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+keywords = [
+    "genome-scale metabolic model",
+    "gene ontology",
+    "curation",
+    "rhea",
+    "cobrapy",
+    "linkml",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 requires-python = ">=3.12"
 dependencies = [
     "cobra>=0.32.1",
@@ -14,6 +33,11 @@ dependencies = [
     "pyyaml>=6.0.5",
     "typer>=0.29.5",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ai4curation/gemgo"
+Repository = "https://github.com/ai4curation/gemgo"
+Issues = "https://github.com/ai4curation/gemgo/issues"
 
 [project.scripts]
 gemgo = "gemgo:main"
