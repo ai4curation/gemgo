@@ -5,6 +5,11 @@ default:
 install-local:
     uv tool install --editable --force .
 
+# Build the sdist and wheel into dist/
+build:
+    rm -rf dist
+    uv build
+
 test: pytest doctest lint mypy
 
 pytest:

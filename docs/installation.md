@@ -67,6 +67,21 @@ targets wrap the common tasks:
 | `just docs-serve` | serve the documentation locally |
 | `just gen-python` | regenerate the pydantic data model from the LinkML schema |
 | `just figures` | redraw the documentation figures |
+| `just build` | build the sdist and wheel into `dist/` |
+
+## Release to PyPI
+
+Releases are published by the `Publish to PyPI` workflow
+(`.github/workflows/publish.yml`) through PyPI trusted publishing; no token is
+stored in the repository.
+
+1. Set the new version: `uv version --bump minor` (or `patch`, `major`), and
+   merge that change to `main`.
+2. Check the package locally: `just build` writes the sdist and wheel to
+   `dist/`.
+3. Create a GitHub release whose tag is `v` followed by the version, for
+   example `v0.2.0`. Publishing the release runs the workflow, which checks
+   that the tag matches the version, runs `just test`, builds and uploads.
 
 ## The download cache
 
