@@ -357,9 +357,10 @@ FLYBASE_BASE = (
 )
 
 
-def fetch_flybase(cache: Cache, table: str) -> Path:
-    """A gene table of the pinned FlyBase release, such as ``fbgn_annotation_ID``."""
+def fetch_flybase(cache: Cache, table: str, folder: str = "genes") -> Path:
+    """A table of the pinned FlyBase release, such as ``fbgn_annotation_ID`` (in
+    ``genes``) or ``fb_synonym`` (in ``synonyms``)."""
     name = f"{table}_fb_{FLYBASE_RELEASE}.tsv.gz"
     return cache.fetch(
-        f"{FLYBASE_BASE}/genes/{name}", "fly", f"flybase_{FLYBASE_RELEASE}", name
+        f"{FLYBASE_BASE}/{folder}/{name}", "fly", f"flybase_{FLYBASE_RELEASE}", name
     )

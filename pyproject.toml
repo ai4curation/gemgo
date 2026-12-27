@@ -31,6 +31,7 @@ dependencies = [
     "linkml-runtime>=1.12.2",
     "openpyxl>=3.1.5",
     "pyyaml>=6.0.5",
+    "scipy>=1.18.1",
     "typer>=0.29.5",
 ]
 

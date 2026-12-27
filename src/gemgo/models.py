@@ -8,8 +8,8 @@ compartment codes; and, for each model gene, the identifiers
 gene function records.
 
 Supported models: BiGG JSON (iML1515, iMM904, Recon3D), the iRP911
-supplementary spreadsheets, pomGEM (SBML) and iDrosophila1 (JSON plus its
-annotation workbook).
+supplementary spreadsheets, pomGEM (SBML), iDrosophila1 (JSON plus its
+annotation workbook) and Fruitfly3 (RAVEN MATLAB structs).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import gzip
 import hashlib
 import json
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter, defaultdict
@@ -26,6 +27,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 from gemgo import fetch
 from gemgo.chem import Reference, Signature, ec_full, make_signature, neutral_formula
@@ -790,6 +793,302 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
 
 
 # ---------------------------------------------------------------------------
+# Fruitfly3 (Moon et al. 2026, FlyTissueGEMs), RAVEN MATLAB structs
+
+# Tag v1.0.0 of sunjjmoon/FlyTissueGEMs, the release archived as Zenodo
+# record 17684286 (DOI 10.5281/zenodo.17684286) and cited by the paper.
+FLYTISSUE_SHA = "ec0d34104e0268b7502fe5dad13b778bfd74b082"
+FLYTISSUE_BASE = (
+    f"https://raw.githubusercontent.com/sunjjmoon/FlyTissueGEMs/{FLYTISSUE_SHA}"
+)
+FLYTISSUE_FOLDER = ("fly", "flytissuegems_ec0d341")
+
+
+def greek_to_ascii(symbol: str) -> str:
+    """Spell out Greek letters as FlyBase's tables do.
+
+    >>> greek_to_ascii("ATPsynγ"), greek_to_ascii("OstΔ"), greek_to_ascii("Pgk")
+    ('ATPsyngamma', 'OstDelta', 'Pgk')
+    """
+    out = []
+    for ch in symbol:
+        name = unicodedata.name(ch, "")
+        if name.startswith("GREEK SMALL LETTER "):
+            out.append(name.removeprefix("GREEK SMALL LETTER ").lower())
+        elif name.startswith("GREEK CAPITAL LETTER "):
+            out.append(name.removeprefix("GREEK CAPITAL LETTER ").capitalize())
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+class FlySymbols:
+    """FlyBase genes by symbol, annotation id and symbol synonym, from one
+    FlyBase release (*D. melanogaster* genes only)."""
+
+    def __init__(self, cache: Cache) -> None:
+        self.symbol: dict[str, set[str]] = defaultdict(set)
+        self.annotation_id: dict[str, set[str]] = defaultdict(set)
+        self.synonym: dict[str, set[str]] = defaultdict(set)
+        with gzip.open(fetch.fetch_flybase(cache, "fbgn_annotation_ID"), "rt") as fh:
+            for line in fh:
+                if line.startswith("#") or not line.strip():
+                    continue
+                cols = line.rstrip("\n").split("\t")
+                if cols[1] != "Dmel":
+                    continue
+                self.symbol[cols[0]].add(cols[2])
+                for a in filter(None, [cols[4], *cols[5].split(",")]):
+                    self.annotation_id[a].add(cols[2])
+        syn = fetch.fetch_flybase(cache, "fb_synonym", "synonyms")
+        with gzip.open(syn, "rt") as fh:
+            for line in fh:
+                if line.startswith("#") or not line.strip():
+                    continue
+                cols = line.rstrip("\n").split("\t")
+                if cols[1] != "Dmel" or not cols[0].startswith("FBgn"):
+                    continue
+                for s in filter(None, cols[5].split("|")):
+                    self.synonym[s].add(cols[0])
+
+    def resolve(self, symbol: str) -> tuple[str | None, str]:
+        """A model gene symbol as one current FBgn, with how it was resolved.
+
+        Tried in order: the current symbol, the same with Greek letters spelled
+        out, the annotation id (CG number), then a symbol synonym. A name that
+        matches several genes at the first level where it matches at all is
+        left unresolved as ``ambiguous``.
+        """
+        ascii_symbol = greek_to_ascii(symbol)
+        tries = [
+            ("symbol", self.symbol, symbol),
+            ("symbol_greek_spelled_out", self.symbol, ascii_symbol),
+            ("annotation_id", self.annotation_id, symbol),
+            ("synonym", self.synonym, symbol),
+            ("synonym", self.synonym, ascii_symbol),
+        ]
+        for how, table, key in tries:
+            hits = table.get(key, set())
+            if len(hits) == 1:
+                return next(iter(hits)), how
+            if hits:
+                return None, f"ambiguous_{how}"
+        return None, "unknown"
+
+
+def mat_text(values: Any) -> list[str]:
+    """A MATLAB cell array of strings, with empty cells as ``""``.
+
+    ``loadmat`` gives an empty cell as an empty array and a one-element cell
+    array as a bare string.
+
+    >>> mat_text(np.array(["a", np.array([]), "b"], dtype=object))
+    ['a', '', 'b']
+    >>> mat_text("a")
+    ['a']
+    """
+    return [str(v) if isinstance(v, str) else "" for v in np.atleast_1d(values)]
+
+
+def load_mat_struct(path: Path) -> dict[str, Any]:
+    """The one model struct saved in a RAVEN ``.mat`` file."""
+    import scipy.io
+
+    data = scipy.io.loadmat(path, simplify_cells=True)
+    (name,) = [k for k in data if not k.startswith("__")]
+    struct: dict[str, Any] = data[name]
+    return struct
+
+
+def load_fruitfly3(cache: Cache, ref: Reference) -> ModelData:
+    """Fruitfly3, the parent model of the FlyTissueGEMs tissue models.
+
+    Fruitfly3 is Fruitfly1 (Fruitfly-GEM, Metabolic Atlas ``MAM``/``MAR``
+    ids) with 36 genes and 654 EC numbers added, but it no longer carries
+    Fruitfly1's cross-references. They are taken from ``fruitfly1.mat`` in the
+    same repository commit, by reaction id and by compound id without its
+    compartment code. Gene rules name FlyBase gene symbols, resolved to FBgns
+    with :class:`FlySymbols`. Reactions touching the boundary compartment
+    ``b`` (RAVEN's exchange metabolites) are boundary reactions.
+    """
+    model_id = "Fruitfly3"
+    f3 = load_mat_struct(
+        cache.fetch(
+            f"{FLYTISSUE_BASE}/Models/fruitfly3.mat", *FLYTISSUE_FOLDER, "fruitfly3.mat"
+        )
+    )
+    f1 = load_mat_struct(
+        cache.fetch(
+            f"{FLYTISSUE_BASE}/1_Gene_EC_annotataion_update/models/fruitfly1.mat",
+            *FLYTISSUE_FOLDER,
+            "fruitfly1.mat",
+        )
+    )
+
+    def base_ids(struct: dict[str, Any]) -> list[tuple[str, str]]:
+        """(compound id without compartment code, compartment code) per metabolite."""
+        comps = mat_text(struct["comps"])
+        out = []
+        for mid, ci in zip(mat_text(struct["mets"]), np.atleast_1d(struct["metComps"])):
+            code = comps[int(ci) - 1]
+            if not mid.endswith(code):
+                raise ValueError(f"{model_id}: {mid} does not end in its code {code}")
+            out.append((mid[: -len(code)], code))
+        return out
+
+    met_xrefs: dict[str, dict[str, list[str]]] = {}
+    fields = {
+        "chebi": "metChEBIID",
+        "kegg": "metKEGGID",
+        "mnx": "metMetaNetXID",
+        "bigg": "metBiGGID",
+    }
+    columns = {k: mat_text(f1[v]) for k, v in fields.items()}
+    for i, (base, _) in enumerate(base_ids(f1)):
+        met_xrefs.setdefault(base, {k: split_ids(c[i]) for k, c in columns.items()})
+    mnx_chem_ids = set(ref.chem.values()) | set(ref.formula)
+
+    names, formulas = mat_text(f3["metNames"]), mat_text(f3["metFormulas"])
+    charges = np.atleast_1d(f3["metCharges"])
+    species: list[tuple[str, str]] = []
+    route: Counter[str] = Counter()
+    without_fruitfly1 = 0
+    for i, (base, code) in enumerate(base_ids(f3)):
+        x = met_xrefs.get(base)
+        if x is None:
+            without_fruitfly1 += 1
+            x = {k: [] for k in fields}
+        chebis = [
+            "CHEBI:" + c.split(":")[-1]
+            for c in x["chebi"]
+            if c.split(":")[-1].isdigit()
+        ]
+        xrefs = [f"chebi:{c.split(':')[1]}" for c in chebis]
+        xrefs += [f"kegg.compound:{k}" for k in x["kegg"]]
+        for v in x["mnx"]:
+            # MetaNetX ids are kept only where MetaNetX 4.5 still has them.
+            if v in mnx_chem_ids:
+                ref.chem[f"metanetx.chemical:{v}"] = v
+                xrefs.append(f"metanetx.chemical:{v}")
+        xrefs += [f"bigg.metabolite:{b}" for b in x["bigg"]]
+        mnxm = ref.resolve_compound(
+            xrefs,
+            name=names[i],
+            formula=neutral_formula(formulas[i], str(int(charges[i]))),
+            fallback_id=f"{model_id}:{base}",
+        )
+        ref.add_chebi(mnxm, chebis)
+        ref.mapping[ref.last_resolution] += 1
+        if ref.last_resolution == "xref":
+            hit = next(x for x in xrefs if ref.chem.get(x) == mnxm)
+            route[hit.split(":")[0]] += 1
+        else:
+            route[ref.last_resolution] += 1
+        species.append((mnxm, code))
+
+    rxn_ids = mat_text(f3["rxns"])
+    f1_index = {rid: j for j, rid in enumerate(mat_text(f1["rxns"]))}
+    f1_names = mat_text(f1["rxnNames"])
+    f1_mnx, f1_kegg = mat_text(f1["rxnMetaNetXID"]), mat_text(f1["rxnKEGGID"])
+    f1_bigg, f1_rhea = mat_text(f1["rxnBiGGID"]), mat_text(f1["rxnRheaID"])
+    rules, ecs = mat_text(f3["grRules"]), mat_text(f3["eccodes"])
+    met_ids = mat_text(f3["mets"])
+    stoich = f3["S"].tocsc()
+    out: list[ModelReaction] = []
+    mnxr_route: Counter[str] = Counter()
+    boundary_compartment = 0
+    for j, rid in enumerate(rxn_ids):
+        lo, hi = stoich.indptr[j], stoich.indptr[j + 1]
+        terms = list(zip(stoich.indices[lo:hi], stoich.data[lo:hi]))
+        left = [species[i] for i, c in terms if c < 0]
+        right = [species[i] for i, c in terms if c > 0]
+        rule = rules[j].strip()
+        if any(code == "b" for _, code in left + right):
+            boundary_compartment += 1
+            continue
+        if is_boundary(rid, len(left), len(right)) or not rule:
+            continue
+        tree = parse_gpr(rule)
+        k = f1_index.get(rid)
+        model_mnxr = [
+            v
+            for v in split_ids(f1_mnx[k] if k is not None else "")
+            if v in ref.mnxr_ids
+        ]
+        kegg = [
+            ref.kegg_mnxr[v]
+            for v in split_ids(f1_kegg[k] if k is not None else "")
+            if v in ref.kegg_mnxr
+        ]
+        bigg = [
+            ref.bigg_mnxr[v]
+            for v in split_ids(f1_bigg[k] if k is not None else "")
+            if v in ref.bigg_mnxr
+        ]
+        mnxr: str | None
+        if model_mnxr:
+            mnxr, how = model_mnxr[0], "model_metanetx"
+        elif kegg:
+            mnxr, how = kegg[0], "kegg_reaction"
+        elif bigg:
+            mnxr, how = bigg[0], "bigg_id"
+        else:
+            mnxr, how = None, "none"
+        mnxr_route[how] += 1
+        eq = " + ".join(met_ids[i] for i, c in terms if c < 0)
+        eq += " -> " + " + ".join(met_ids[i] for i, c in terms if c > 0)
+        out.append(
+            ModelReaction(
+                id=rid,
+                name=f1_names[k] if k is not None else "",
+                genes=gpr_genes(tree),
+                gpr=tree,
+                rule=rule,
+                ecs=ec_full(split_ids(ecs[j])),
+                rheas={
+                    ref.norm_rhea(x)
+                    for x in split_ids(f1_rhea[k] if k is not None else "")
+                },
+                mnxr=mnxr,
+                signature=mark_comparable(
+                    make_signature(left, right, ref.ignored), model_id, ref
+                ),
+                equation=eq,
+                compartments=frozenset(c for _, c in left + right),
+            )
+        )
+
+    fly = FlySymbols(cache)
+    resolution: Counter[str] = Counter()
+    unresolved: dict[str, str] = {}
+    keys: dict[str, list[str]] = {}
+    by_fbgn: dict[str, list[str]] = defaultdict(list)
+    for g in sorted({g for r in out for g in r.genes}):
+        fb, how = fly.resolve(g)
+        resolution[how] += 1
+        keys[g] = [f"FlyBase:{fb}"] if fb else []
+        if fb:
+            by_fbgn[fb].append(g)
+        else:
+            unresolved[g] = how
+    return ModelData(
+        out,
+        keys,
+        {
+            "gene_id_resolution": dict(sorted(resolution.items())),
+            "gene_symbols_unresolved": unresolved,
+            "gene_symbols_sharing_an_fbgn": {
+                fb: gs for fb, gs in sorted(by_fbgn.items()) if len(gs) > 1
+            },
+            "boundary_compartment_reactions": boundary_compartment,
+            "compounds_without_fruitfly1_entry": without_fruitfly1,
+            "compound_mapping_by_xref": dict(sorted(route.items())),
+            "reaction_mnxr_route": dict(sorted(mnxr_route.items())),
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
 # Registry
 
 
@@ -824,6 +1123,9 @@ MODELS = {
     ),
     "iDrosophila1": ModelConfig(
         "iDrosophila1", "Drosophila melanogaster", 7227, "DROME", load_idrosophila1
+    ),
+    "Fruitfly3": ModelConfig(
+        "Fruitfly3", "Drosophila melanogaster", 7227, "DROME", load_fruitfly3
     ),
 }
 # The four models of the original alignment, in its order.
