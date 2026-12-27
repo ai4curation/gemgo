@@ -1,0 +1,148 @@
+id: https://github.com/cmungall/gemgo/schema/repairs
+name: repairs
+title: Model repairs and medium corrections for knockout scoring
+description: >-
+  Edits to a metabolic model that gemgo phenotypes applies before scoring
+  single-gene knockouts against mutant phenotypes. Medium corrections make the
+  simulated medium match the one the mutants were grown on; repairs change
+  gene rules where gene reviews or annotations show the rule is wrong. Each
+  edit names the genes whose knockout it is expected to change and quotes its
+  evidence. One file per model (src/gemgo/data/repairs/<model>.yaml).
+license: MIT
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  gemgo: https://github.com/cmungall/gemgo/schema/
+default_prefix: gemgo
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  RepairSet:
+    tree_root: true
+    description: The medium corrections and repairs for one model.
+    attributes:
+      model:
+        required: true
+        description: The model id, as gemgo names it (for example pomGEM).
+      gene_id_scheme:
+        description: >-
+          How genes are written in rules in this file (for example PomBase
+          systematic ids); the loader maps them to the model's own gene ids.
+      notes:
+        multivalued: true
+      medium_corrections:
+        range: MediumCorrection
+        multivalued: true
+        inlined_as_list: true
+      repairs:
+        range: Repair
+        multivalued: true
+        inlined_as_list: true
+
+  MediumCorrection:
+    description: >-
+      A change to the simulated medium: open the uptake of a compound, and add
+      a transport reaction when the model has none.
+    attributes:
+      id:
+        identifier: true
+      exchange:
+        required: true
+        description: The model's exchange reaction id.
+      lower_bound:
+        range: float
+        required: true
+        description: The new lower bound (negative for uptake).
+      transport:
+        description: >-
+          A transport reaction to add, in COBRApy reaction-string form, when
+          the model has no route from the exchanged compound into the cell.
+      transport_rule:
+        description: The gene rule of the added transport reaction, if a gene is known.
+      rationale:
+        required: true
+      evidence:
+        range: Evidence
+        multivalued: true
+        inlined_as_list: true
+        required: true
+
+  Repair:
+    description: A change to the gene rules of one or more reactions.
+    attributes:
+      id:
+        identifier: true
+      kind:
+        range: RepairKindEnum
+        required: true
+      basis:
+        range: BasisEnum
+        required: true
+      edits:
+        range: RuleEdit
+        multivalued: true
+        inlined_as_list: true
+        required: true
+      genes:
+        multivalued: true
+        required: true
+        description: Genes whose knockout prediction the repair is expected to change.
+      rationale:
+        required: true
+      reviews:
+        multivalued: true
+        description: >-
+          Gene reviews the repair rests on, as paths in ai-gene-review
+          (genes/<ORG>/<GENE>/<GENE>-ai-review.yaml).
+      evidence:
+        range: Evidence
+        multivalued: true
+        inlined_as_list: true
+        required: true
+
+  RuleEdit:
+    description: The new gene rule of one reaction.
+    attributes:
+      reaction:
+        required: true
+        description: The model's reaction id.
+      rule:
+        required: true
+        description: The new rule, written in the file's gene id scheme.
+
+  Evidence:
+    description: A source, with a verbatim quote where one was retrieved.
+    attributes:
+      source:
+        required: true
+        description: >-
+          A PMID, a UniProt section (UniProtKB:P12345 CC SUBUNIT), or a named
+          file.
+      quote:
+        description: The source text, verbatim. Omitted when only the citation was checked.
+      note:
+        description: A remark on the source.
+
+enums:
+  RepairKindEnum:
+    permissible_values:
+      MISSING_PARALOG:
+        description: A gene that carries out the reaction is absent from the rule.
+      WRONG_ALTERNATIVE:
+        description: >-
+          The rule lists a gene as an alternative that does not carry out the
+          reaction.
+      COMPLEX_AS_ALTERNATIVES:
+        description: >-
+          Subunits that act together are joined by or, as though each were
+          sufficient.
+  BasisEnum:
+    permissible_values:
+      REVIEW:
+        description: The repair rests on one or more gene reviews.
+      ANNOTATION:
+        description: >-
+          The repair rests on curated annotation (UniProt, GO) of genes that
+          have no gene review yet.

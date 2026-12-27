@@ -1,0 +1,165 @@
+model: pomGEM
+gene_id_scheme: PomBase systematic ids (pomGEM writes SPAC1F7.05 as SPAC1F7_05)
+notes:
+  - >-
+    The base medium is YES as defined in the pomGEM supplement
+    (data/Figure1/YES_medium_updated.txt), with every other exchange closed to
+    uptake, as in the authors' knockout script (data/Figure1/Fig1_singleGeneKOs.py).
+  - >-
+    Repairs were found by scoring knockouts against PomBase viability and
+    reading the rules of the genes whose prediction was wrong; each was then
+    checked against UniProt and, where one exists, the gene review.
+
+medium_corrections:
+  - id: uracil_uptake
+    exchange: EX_ura_e
+    lower_bound: -1.0
+    transport: ura_e + h_e --> ura_c + h_c
+    transport_rule: SPAC1399.03
+    rationale: >-
+      YES is supplemented with uracil, but the supplement's medium file closes
+      uracil uptake and the model has no uracil transporter, so every
+      pyrimidine auxotroph is predicted lethal. Fur4 is the uracil transporter.
+    evidence:
+      - source: PMID:2005825
+        note: Moreno, Klar and Nurse 1991, the standard recipe for YES with supplements; citation checked, text not retrieved.
+      - source: PMID:26536126
+        quote: Fur4 was necessary for the utilization of extracellular uracil, cytosine, or UMP.
+  - id: adenine_uptake
+    exchange: EX_ade_e
+    lower_bound: -1.0
+    transport: ade_e + h_e --> ade_c + h_c
+    rationale: >-
+      YES is supplemented with adenine, but the supplement's medium file closes
+      adenine uptake and the model has no adenine transporter, so every purine
+      auxotroph is predicted lethal. No fission yeast adenine transporter has
+      experimental support (GO has only predictions), so the reaction has no gene.
+    evidence:
+      - source: PMID:2005825
+        note: Moreno, Klar and Nurse 1991, the standard recipe for YES with supplements; citation checked, text not retrieved.
+
+repairs:
+  - id: gapdh_gpd3
+    kind: MISSING_PARALOG
+    basis: REVIEW
+    edits:
+      - reaction: GAPD
+        rule: SPBC32F12.11 or SPBC354.12
+    genes: [SPBC32F12.11, SPBC354.12]
+    rationale: >-
+      The model gives glyceraldehyde-3-phosphate dehydrogenase to tdh1 alone;
+      gpd3, the second GAPDH, is not in the model, so a tdh1 deletion is
+      predicted lethal. tdh1 deletions are viable because of gpd3.
+    reviews:
+      - genes/SCHPO/gpd3/gpd3-ai-review.yaml
+      - genes/SCHPO/tdh1/tdh1-ai-review.yaml
+    evidence:
+      - source: PMID:18406331
+        quote: >-
+          Haploid Δ tdh1 cells were viable in the glucose growth media, because
+          S. pombe has gpd3 + , a second GAPDH gene expressed at a much lower
+          level than tdh1 +
+  - id: enolase_eno102
+    kind: MISSING_PARALOG
+    basis: REVIEW
+    edits:
+      - reaction: ENO
+        rule: SPBC1815.01 or SPBPB21E7.01c
+    genes: [SPBC1815.01, SPBPB21E7.01c]
+    rationale: >-
+      The model gives enolase to eno101 alone; eno102 is not in the model, so
+      an eno101 deletion is predicted lethal. The case for eno102 rests on
+      sequence: it has not been characterised experimentally.
+    reviews:
+      - genes/SCHPO/eno102/eno102-ai-review.yaml
+    evidence:
+      - source: file:genes/SCHPO/eno102/eno102-ai-review.yaml
+        quote: >-
+          conserves all catalytic, substrate-binding and Mg2+-binding residues,
+          so by sequence it is expected to be an active Mg2+-dependent dimeric
+          phosphopyruvate hydratase
+  - id: dahp_synthase_paralog
+    kind: MISSING_PARALOG
+    basis: REVIEW
+    edits:
+      - reaction: DDPA
+        rule: SPAC24H6.10c or SPAP8A3.07c
+    genes: [SPAC24H6.10c, SPAP8A3.07c]
+    rationale: >-
+      The model gives cytosolic DAHP synthase to SPAC24H6.10c alone; the
+      second class-I DAHP synthase, SPAP8A3.07c, is not in the model, so a
+      SPAC24H6.10c deletion is predicted lethal. PomBase and UniProt give the
+      symbol aro4 to different members of this pair, so they are named here by
+      systematic id.
+    reviews:
+      - genes/SCHPO/aro4/aro4-ai-review.yaml
+      - genes/SCHPO/aro3/aro3-ai-review.yaml
+    evidence:
+      - source: file:genes/SCHPO/aro4/aro4-ai-review.yaml
+        quote: >-
+          one of two class-I DAHP synthase paralogs in fission yeast together
+          with aro3 (Q9UT09)
+      - source: UniProtKB:Q9UT09 CC FUNCTION
+        quote: >-
+          Stereospecific condensation of phosphoenolpyruvate (PEP) and
+          D-erythrose-4-phosphate (E4P) giving rise to 3-deoxy-D-arabino-heptulosonate-7-phosphate
+          (DAHP).
+        note: By similarity (ECO:0000250).
+  - id: heme_a_synthase_chain
+    kind: COMPLEX_AS_ALTERNATIVES
+    basis: REVIEW
+    edits:
+      - reaction: HEMEOMOm
+        rule: SPAC22E12.10c and SPBC3B8.01c
+    genes: [SPAC22E12.10c]
+    rationale: >-
+      Heme A synthesis is given to etp1 or arh1. Etp1 is the heme A synthase
+      fused to a ferredoxin, and Arh1 is the reductase that supplies it with
+      electrons, so both are needed.
+    reviews:
+      - genes/SCHPO/arh1/arh1-ai-review.yaml
+    evidence:
+      - source: UniProtKB:O59710 CC FUNCTION
+        quote: >-
+          Involved in the electron transfer to heme A synthase etp1(cd), a heme
+          protein that catalyzes the conversion of heme O to heme A.
+  - id: pgm_gpm1_only
+    kind: WRONG_ALTERNATIVE
+    basis: REVIEW
+    edits:
+      - reaction: PGM
+        rule: SPAC26F1.06
+    genes: [SPAC26F1.06]
+    rationale: >-
+      Phosphoglycerate mutase is given to gpm1 or SPAC1687.21. Gpm1 is the
+      phosphoglycerate mutase; SPAC1687.21 is a probable phosphatase of the
+      same superfamily with no evidence of mutase activity.
+    reviews:
+      - genes/SCHPO/gpm1/gpm1-ai-review.yaml
+    evidence:
+      - source: file:genes/SCHPO/gpm1/gpm1-ai-review.yaml
+        quote: >-
+          Gpm1 (SPAC26F1.06) is the phosphoglycerate mutase of the fission
+          yeast Schizosaccharomyces pombe
+      - source: UniProtKB:O94461 DE
+        quote: Probable phosphatase C1687.21 (EC 3.1.3.-)
+        note: A protein name, so weak evidence; SPAC1687.21 has no gene review.
+  - id: ribonucleotide_reductase_subunits
+    kind: COMPLEX_AS_ALTERNATIVES
+    basis: ANNOTATION
+    edits:
+      - {reaction: RNDR1, rule: SPAC1F7.05 and SPBC25D12.04}
+      - {reaction: RNDR2, rule: SPAC1F7.05 and SPBC25D12.04}
+      - {reaction: RNDR3, rule: SPAC1F7.05 and SPBC25D12.04}
+      - {reaction: RNDR1n, rule: SPAC1F7.05 and SPBC25D12.04}
+      - {reaction: RNDR2n, rule: SPAC1F7.05 and SPBC25D12.04}
+      - {reaction: RNDR3n, rule: SPAC1F7.05 and SPBC25D12.04}
+    genes: [SPAC1F7.05, SPBC25D12.04]
+    rationale: >-
+      Ribonucleotide reductase is given to cdc22 or suc22, the large and small
+      subunits of one heterodimeric enzyme.
+    evidence:
+      - source: UniProtKB:P36602 CC SUBUNIT
+        quote: Heterodimer of a large and a small subunit.
+      - source: UniProtKB:P36603 CC SUBUNIT
+        quote: Heterodimer of a large and a small subunit.

@@ -1,6 +1,6 @@
 """Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``handcheck-sample``, ``build-genefunctions``,
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``, ``build-genefunctions``,
 ``validate-genefunctions`` and ``fetch``.
 """
 
@@ -297,6 +297,39 @@ def compartments(
         {"provenance": provenance, "models": summaries},
         out_dir / "compartments_summary.yaml",
     )
+
+
+@app.command()
+def phenotypes(
+    model_id: str = typer.Option(
+        "pomGEM", "--model", help="Model (only pomGEM is set up)."
+    ),
+    cache_dir: Path = CACHE_OPT,
+    out_dir: Path = typer.Option(Path("out/phenotypes"), help="Output directory."),
+) -> None:
+    """Score single-gene knockouts against mutant viability, before and after repairs.
+
+    Writes <out-dir>/<model>_phenotypes_summary.yaml (agreement at each stage
+    and the genes each stage changes) and <out-dir>/<model>_phenotypes.yaml
+    (the original and final call for each gene, and its observed phenotype).
+    """
+    from gemgo.phenotypes import SETUPS, score_stages
+
+    if model_id not in SETUPS:
+        raise typer.BadParameter(
+            f"{model_id}: no phenotype setup (have {', '.join(SETUPS)})"
+        )
+    cache = Cache(cache_dir)
+    res = score_stages(cache, model_id)
+    provenance = {
+        "repairs": f"gemgo/data/repairs/{model_id}.yaml",
+        "files": cache.provenance(),
+    }
+    dump_yaml(
+        {"provenance": provenance, "model": model_id, "stages": res["stages"]},
+        out_dir / f"{model_id}_phenotypes_summary.yaml",
+    )
+    dump_yaml(res["genes"], out_dir / f"{model_id}_phenotypes.yaml")
 
 
 @app.command("handcheck-sample")
