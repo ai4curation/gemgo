@@ -133,7 +133,9 @@ def align(
         TABLE_SOURCES,
         "--source",
         help=f"Sources to compare with: {', '.join(VIEWS)}. The last three need "
-        "--genefunctions; aigr can come from --reviews-dir instead.",
+        "--genefunctions; aigr can come from --reviews-dir instead. gocam also "
+        "compares the chemicals each GO-CAM activity states (has_input, "
+        "has_output) with model reactions.",
     ),
     reviews_dir: Path | None = typer.Option(
         None,

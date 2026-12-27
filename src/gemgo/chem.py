@@ -223,6 +223,27 @@ class Signature:
         return self.left | self.right | self.transported
 
 
+@dataclass(frozen=True)
+class Participants:
+    """The chemicals a source states for an activity, as ChEBI CURIEs.
+
+    GO-CAM states them with has_input and has_output. A chemical that is both
+    an input and an output is transported.
+
+    >>> Participants(frozenset({"CHEBI:2", "CHEBI:1"}), frozenset({"CHEBI:3"})).label()
+    'CHEBI:1 + CHEBI:2 -> CHEBI:3'
+    """
+
+    inputs: frozenset[str]
+    outputs: frozenset[str]
+
+    def label(self) -> str:
+        """The participants as an equation, inputs first."""
+        return " -> ".join(
+            " + ".join(sorted(side)) for side in (self.inputs, self.outputs)
+        )
+
+
 def make_signature(
     left: Sequence[tuple[str | None, str]],
     right: Sequence[tuple[str | None, str]],
@@ -250,7 +271,10 @@ def make_signature(
 
 
 def pair_sides(
-    xs: Iterable[str], ys: Iterable[str], relation: Callable[[str, str], str | None]
+    xs: Iterable[str],
+    ys: Iterable[str],
+    relation: Callable[[str, str], str | None],
+    cover: bool = False,
 ) -> set[str] | None:
     """Pair the compounds of two reaction sides one to one.
 
@@ -275,6 +299,16 @@ def pair_sides(
     True
     >>> sorted(pair_sides({"glc"}, {"a-glc", "b-glc"}, rel))
     ['ISOMER']
+
+    With ``cover``, ``xs`` is a partial list: each of its groups must pair
+    with a different group of ``ys``, and ``ys`` may have more.
+
+    >>> sorted(pair_sides({"A"}, {"A", "B"}, rel, cover=True))
+    ['SAME']
+    >>> pair_sides({"A", "B"}, {"A"}, rel, cover=True) is None
+    True
+    >>> pair_sides({"PA16", "PA18"}, {"lipid", "B"}, rel, cover=True) is None
+    True
     """
 
     forms = ("SAME", "ISOMER")
@@ -302,7 +336,7 @@ def pair_sides(
 
     xs, ys = list(xs), list(ys)
     gx, gy = groups(xs, ys), groups(ys, xs)
-    if len(gx) != len(gy):
+    if len(gx) > len(gy) or (len(gx) < len(gy) and not cover):
         return None
     rels: dict[tuple[int, int], list[str]] = {
         (i, j): [r for r in (relation(x, y) for x in a for y in b) if r]
@@ -483,6 +517,7 @@ class Reference(RheaIndex):
                             self.rhea_mnxr[rid] = mnxr
                         self.rhea_eq[rid] = desc.split("||")[-1]
         self._rhea_sig: dict[str, Signature] = {}
+        self._participant_sig: dict[Participants, Signature] = {}
 
     def start_model(self) -> None:
         """Discard what the previous model added, so results do not depend on
@@ -738,6 +773,70 @@ class Reference(RheaIndex):
             if anchored and best is None:
                 best = "CHEMICAL_LOOSE"
         return best
+
+    def participant_signature(self, p: Participants) -> Signature:
+        """The signature of stated participants: inputs on the left, outputs on
+        the right, and a chemical on both sides transported.
+
+        Chemicals are mapped to MetaNetX as Rhea's are. The signature is
+        incomplete if one of them has no MetaNetX compound.
+        """
+        if p in self._participant_sig:
+            return self._participant_sig[p]
+
+        def side(chebis: frozenset[str], where: str) -> list[tuple[str | None, str]]:
+            return [
+                (self._base_chem.get(f"chebi:{c.split(':')[-1]}"), where)
+                for c in sorted(chebis)
+            ]
+
+        sig = make_signature(
+            side(p.inputs, "input"), side(p.outputs, "output"), self.ignored
+        )
+        self._participant_sig[p] = sig
+        return sig
+
+    def participants_usable(self, p: Participants) -> bool:
+        """Whether stated participants say enough to be compared with a reaction.
+
+        They must all map, and name a non-currency compound on each side of a
+        conversion, or a non-currency compound that is transported. A list of
+        inputs only, or one that names a currency compound and nothing else on
+        a side, is not used: it would match too many reactions.
+        """
+        sig = self.participant_signature(p)
+        if not sig.complete:
+            return False
+        converted = bool(sig.left - self.currency) and bool(sig.right - self.currency)
+        return converted or bool(sig.transported - self.currency)
+
+    def participant_match(self, a: Signature, p: Participants) -> bool:
+        """Whether a model reaction ``a`` has the stated participants.
+
+        Each participant must pair one to one with a compound of the model
+        reaction, inputs with one side and outputs with the other (in either
+        direction), transported compounds with transported ones, as SAME,
+        ISOMER or CLASS (:meth:`relation`). The model reaction may have more
+        compounds than are stated, but the participants must be usable
+        (:meth:`participants_usable`).
+        """
+        if not a.complete or not self.participants_usable(p):
+            return False
+        b = self.participant_signature(p)
+
+        def relation(x: str, y: str) -> str | None:
+            rel = self.relation(x, y)
+            return rel if rel in ("SAME", "ISOMER", "CLASS") else None
+
+        for al, ar in ((a.left, a.right), (a.right, a.left)):
+            parts = [
+                pair_sides(b.left, al, relation, cover=True),
+                pair_sides(b.right, ar, relation, cover=True),
+                pair_sides(b.transported, a.transported, relation, cover=True),
+            ]
+            if all(x is not None for x in parts):
+                return True
+        return False
 
     def comparable_rhea(self, rid: str) -> bool:
         """Whether a Rhea reaction can be compared other than by cross-reference:
