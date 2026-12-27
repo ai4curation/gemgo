@@ -456,15 +456,18 @@ def activity_participants(act: Activity) -> list[Participants]:
     ...     Participant(chemical="CHEBI:57292", role="INPUT"),
     ...     Participant(chemical="CHEBI:30031", role="OUTPUT"),
     ...     Participant(chemical="CHEBI:1", role="UNSPECIFIED")])
-    >>> [p.label() for p in activity_participants(act)]
-    ['CHEBI:57292 -> CHEBI:30031']
+    >>> for p in activity_participants(act):
+    ...     print(p.label())
+    CHEBI:57292 -> CHEBI:30031
     >>> ndk = Activity(participants=[
     ...     Participant(chemical="CHEBI:UDP", role="INPUT", record="m/a1"),
     ...     Participant(chemical="CHEBI:UTP", role="OUTPUT", record="m/a1"),
     ...     Participant(chemical="CHEBI:CDP", role="INPUT", record="m/a2"),
     ...     Participant(chemical="CHEBI:CTP", role="OUTPUT", record="m/a2")])
-    >>> sorted(p.label() for p in activity_participants(ndk))
-    ['CHEBI:CDP -> CHEBI:CTP', 'CHEBI:UDP -> CHEBI:UTP']
+    >>> for label in sorted(p.label() for p in activity_participants(ndk)):
+    ...     print(label)
+    CHEBI:CDP -> CHEBI:CTP
+    CHEBI:UDP -> CHEBI:UTP
     >>> activity_participants(Activity(reactions=["RHEA:10096"]))
     []
     """
