@@ -12,8 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import openpyxl
 import pytest
+import scipy.io
+import scipy.sparse
 from mini_cache import (
     number_compounds,
     sides,
@@ -182,6 +185,83 @@ def idrosophila1(root: Path, mp: pytest.MonkeyPatch) -> None:
     )
 
 
+def fruitfly3(root: Path, mp: pytest.MonkeyPatch) -> None:
+    """Fruitfly3 and the Fruitfly1 it takes its cross-references from.
+
+    Each model compound is ``MAM<number><code>``; Fruitfly1 has them in other
+    compartments, so they are joined without the code. The exchange reaction
+    touches the boundary code ``b`` and is dropped although it has genes.
+    """
+    folder = root / "fly" / "flytissuegems_ec0d341"
+    folder.mkdir(parents=True)
+
+    def cells(values: list[str]) -> np.ndarray:
+        return np.array(values, dtype=object)
+
+    comps = ["c", "p", "b"]
+    mets = [*SPECIES, ("a", "b")]
+    ids = [f"MAM{NUMBER[n]:05}{c}" for n, c in mets]
+    left, right = sides(R1)
+    columns = [
+        {ids[mets.index(s)]: -1 for s in left} | {ids[mets.index(s)]: 1 for s in right},
+        {ids[0]: -1, ids[-1]: 1},  # exchange through the boundary
+        {ids[0]: -1, ids[1]: 1},  # no gene
+    ]
+    matrix = scipy.sparse.csc_array(
+        np.array([[col.get(m, 0) for col in columns] for m in ids], dtype=float)
+    )
+    rule = "Pgk and ATPsynγ or CG0001 or E or Sudx"
+    fruitfly3 = {
+        "id": "Fruitfly3",
+        "rxns": cells(["R1", "EX_a", "R3"]),
+        "mets": cells(ids),
+        "S": matrix,
+        "comps": cells(comps),
+        "metComps": np.array([comps.index(c) + 1 for _, c in mets], dtype=float),
+        "metNames": cells([n for n, _ in mets]),
+        "metFormulas": cells(["" for _ in mets]),
+        "metCharges": np.zeros(len(mets)),
+        "grRules": cells([rule, rule, ""]),
+        "eccodes": cells([f"{EC};2.7.1.-", "", ""]),
+    }
+    # Fruitfly1: one compartment per compound, and the reaction cross-references.
+    f1_mets = ["a", "b", "atp", "adp"]
+    fruitfly1 = {
+        "rxns": cells(["R1", "EX_a", "R3"]),
+        "rxnNames": cells(["kinase", "", ""]),
+        "mets": cells([f"MAM{NUMBER[n]:05}c" for n in f1_mets]),
+        "comps": cells(["c"]),
+        "metComps": np.ones(len(f1_mets)),
+        "metChEBIID": cells([f"CHEBI:{NUMBER['a']}", "", "", ""]),
+        "metKEGGID": cells(["", "", "", ""]),
+        "metMetaNetXID": cells(["", f"MNXM{NUMBER['b']}", "", ""]),
+        "metBiGGID": cells(["", "", "atp", "adp"]),
+        "rxnMetaNetXID": cells([f"MNXR{RHEA_ID}", "", ""]),
+        "rxnKEGGID": cells(["", "", ""]),
+        "rxnBiGGID": cells(["", "", ""]),
+        "rxnRheaID": cells([str(RHEA_ID + 1), "", ""]),
+    }
+    scipy.io.savemat(folder / "fruitfly3.mat", {"fruitfly3": fruitfly3})
+    scipy.io.savemat(folder / "fruitfly1.mat", {"fruitflyGEM": fruitfly1})
+    flybase = root / "fly/flybase_2026_04"
+    write_table(
+        flybase / "fbgn_annotation_ID_fb_2026_04.tsv.gz",
+        ["##gene_symbol", "organism", "primary_FBgn#", "secondary_FBgn#(s)"]
+        + ["annotation_ID", "secondary_annotation_ID(s)"],
+        ["Pgk", "Dmel", "FBgn0000001", "", "CG3127", ""],
+        ["ATPsyngamma", "Dmel", "FBgn0000002", "", "CG7610", ""],
+        ["Named", "Dmel", "FBgn0000003", "", "CG0002", "CG0001"],
+        ["Pgk", "Dsim", "FBgn0000009", "", "GD1", ""],
+    )
+    write_table(
+        flybase / "fb_synonym_fb_2026_04.tsv.gz",
+        ["##primary_FBid", "organism_abbreviation", "current_symbol"]
+        + ["current_fullname", "fullname_synonym(s)", "symbol_synonym(s)"],
+        ["FBgn0000004", "Dmel", "E(z)", "", "", "E|Enhancer"],
+        ["FBgn0000005", "Dmel", "E(spl)", "", "", "E"],
+    )
+
+
 # model: (writes its files, the join keys of its genes)
 FORMATS: dict[
     str, tuple[Callable[[Path, pytest.MonkeyPatch], None], dict[str, list[str]]]
@@ -211,6 +291,16 @@ FORMATS: dict[
             "FBgn0000005": [],  # another species
         },
     ),
+    "Fruitfly3": (
+        fruitfly3,
+        {
+            "Pgk": ["FlyBase:FBgn0000001"],  # the D. melanogaster gene
+            "ATPsynγ": ["FlyBase:FBgn0000002"],  # Greek letter spelled out
+            "CG0001": ["FlyBase:FBgn0000003"],  # a secondary annotation id
+            "E": [],  # a synonym of two genes
+            "Sudx": [],  # not a FlyBase name
+        },
+    ),
 }
 
 
@@ -233,8 +323,33 @@ def test_loader(model: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert rxn.genes == set(gene_keys)
     assert data.gene_keys == gene_keys
     assert rxn.rheas == (
-        {str(RHEA_ID)} if model in ("Recon3D", "iDrosophila1") else set()
+        {str(RHEA_ID)} if model in ("Recon3D", "iDrosophila1", "Fruitfly3") else set()
     )
     assert rxn.mnxr == (
-        f"MNXR{RHEA_ID}" if model in ("pomGEM", "iDrosophila1") else None
+        f"MNXR{RHEA_ID}" if model in ("pomGEM", "iDrosophila1", "Fruitfly3") else None
     )
+
+
+def test_fruitfly3_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """How each gene symbol resolved, and the boundary reaction left out."""
+    write_rhea(tmp_path, [RHEA_ID], {}, {})
+    write_metanetx(tmp_path, NUMBER, {R1: RHEA_ID}, {})
+    write_chebi(tmp_path, NUMBER)
+    fruitfly3(tmp_path, monkeypatch)
+    monkeypatch.setattr("urllib.request.urlopen", None)
+    cache = Cache(tmp_path)
+    extra = MODELS["Fruitfly3"].load(cache, Reference(cache)).extra
+    assert extra["gene_id_resolution"] == {
+        "ambiguous_synonym": 1,
+        "annotation_id": 1,
+        "symbol": 1,
+        "symbol_greek_spelled_out": 1,
+        "unknown": 1,
+    }
+    assert extra["gene_symbols_unresolved"] == {
+        "E": "ambiguous_synonym",
+        "Sudx": "unknown",
+    }
+    assert extra["boundary_compartment_reactions"] == 1
+    assert extra["compounds_without_fruitfly1_entry"] == 0
+    assert extra["reaction_mnxr_route"] == {"model_metanetx": 1}

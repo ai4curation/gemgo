@@ -2,8 +2,8 @@
 
 Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``, ``build-genefunctions``,
-``validate-genefunctions`` and ``fetch``.
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``,
+``requirements``, ``build-genefunctions``, ``validate-genefunctions`` and ``fetch``.
 
 **Usage**:
 
@@ -23,6 +23,7 @@ $ gemgo [OPTIONS] COMMAND [ARGS]...
 * `fetch`: Download the reference data, models and...
 * `compartments`: Compare model reaction compartments with...
 * `phenotypes`: Score single-gene knockouts against mutant...
+* `requirements`: Check a model against known dietary...
 * `handcheck-sample`: Draw a seeded sample of specific...
 
 ## `gemgo align`
@@ -41,7 +42,7 @@ $ gemgo align [OPTIONS]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out]
 * `--genefunctions <list[Path]>`: GeneFunctionSet files (YAML or JSON), one per organism. Without them, UniProt and GOA are read from the cached tables.
-* `--source <list[str]>`: Sources to compare with: uniprot, go, go_independent, gocam, aigr, reconciled. The last three need --genefunctions; aigr can come from --reviews-dir instead. gocam also compares the chemicals each GO-CAM activity states (has_input, has_output) with model reactions.  [default: uniprot, go, go_independent]
+* `--source <list[str]>`: Sources to compare with: uniprot, go, go_independent, go_experimental, go_electronic, gocam, aigr, reconciled. All but uniprot, go, go_independent need --genefunctions; aigr can come from --reviews-dir instead. gocam also compares the chemicals each GO-CAM activity states (has_input, has_output) with model reactions.  [default: uniprot, go, go_independent]
 * `--reviews-dir <path>`: An ai-gene-review genes/ folder; adds the aigr source from its reviews.
 * `--refresh / --no-refresh`: Re-download every source instead of reusing cached copies.  [default: no-refresh]
 * `--help`: Show this message and exit.
@@ -94,7 +95,7 @@ $ gemgo fetch [OPTIONS]
 
 **Options**:
 
-* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1]
+* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1, Fruitfly3]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--refresh / --no-refresh`: Re-download cached files.  [default: no-refresh]
 * `--help`: Show this message and exit.
@@ -111,7 +112,7 @@ $ gemgo compartments [OPTIONS]
 
 **Options**:
 
-* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1]
+* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1, Fruitfly3]
 * `--genefunctions <list[Path]>`: GeneFunctionSet files, one per organism.  [required]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out]
@@ -137,6 +138,29 @@ $ gemgo phenotypes [OPTIONS]
 * `--model <str>`: Model (only pomGEM is set up).  [default: pomGEM]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out/phenotypes]
+* `--help`: Show this message and exit.
+
+## `gemgo requirements`
+
+Check a model against known dietary requirements, by single-nutrient drop-outs.
+
+Writes &lt;out-dir&gt;/&lt;model&gt;_requirements.yaml: for each stage (the published
+model with and without the nutrients its authors added to the diet, then
+with the biomass corrections), growth on the full diet, a call for
+dropping each component, and agreement with the requirements in
+gemgo/data/requirements/&lt;model&gt;.yaml.
+
+**Usage**:
+
+```console
+$ gemgo requirements [OPTIONS]
+```
+
+**Options**:
+
+* `--model <str>`: Model (only iDrosophila1 is set up).  [default: iDrosophila1]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--out-dir <path>`: Output directory.  [default: out/requirements]
 * `--help`: Show this message and exit.
 
 ## `gemgo handcheck-sample`

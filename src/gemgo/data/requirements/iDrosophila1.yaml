@@ -1,0 +1,108 @@
+model: iDrosophila1
+diet:
+  name: Holidic diet (Schönborn et al. 2019), as matched to iDrosophila1 by its authors
+  url: https://raw.githubusercontent.com/SysBioGTU/iDrosophila/72bcc4599b94d430e5940ce50ddb09f6379d5ea0/Example%20Growth%20Simulation/Holidic_diet.xlsx
+  notes:
+    - >-
+      The sheet lists each diet component with the model metabolite it is
+      matched to. Four rows are marked "Additional vitamin" (vitamin A, two
+      forms of vitamin E, and vitamin B12a): the iDrosophila1 authors added
+      them to the diet; they are not in the holidic medium that flies are
+      reared on (Piper et al. 2014, Table 1). gemgo scores the diet without
+      them.
+  bulk:
+    # taken up without limit; every other component is limited to 1
+    - H2O
+    - O2
+    - Pi
+    - sulfate
+    - Na+
+    - K+
+    - Ca2+
+    - Fe2+
+    - zinc
+requirements:
+  # What the literature says about dropping each diet component. Only
+  # components with evidence are scored.
+  - components: [arginine, histidine, lysine, methionine, phenylalanine, threonine, tryptophan, valine]
+    required: true
+    evidence:
+      - source: PMID:24240321
+        note: Table 1 lists these eight under "Essential amino acid stock solution".
+        quote: Essential amino acid stock solution
+      - source: PMID:24240321
+        quote: >-
+          omitting cholesterol, vitamins, amino acids or only the single
+          essential amino acid arginine or isoleucine shortened lifespan by
+          30-70% and egg-laying by at least 30%
+  - components: [isoleucine]
+    required: true
+    evidence:
+      - source: PMID:24240321
+        quote: >-
+          omitting cholesterol, vitamins, amino acids or only the single
+          essential amino acid arginine or isoleucine shortened lifespan by
+          30-70% and egg-laying by at least 30%
+  - components: [leucine]
+    required: true
+    evidence:
+      - source: PMID:28273481
+        note: >-
+          Figure 1A lists the ten essential amino acids, leucine among them;
+          only the caption is quotable.
+        quote: The ten EAAs are listed first, followed by the non-essentials (gray text).
+  - components: [alanine, asparagine, aspartate, cysteine, glutamine, glycine, proline, serine]
+    required: false
+    evidence:
+      - source: PMID:24240321
+        quote: >-
+          a medium lacking all non-essential amino acids, except for glutamate
+          which was provided to replace the nitrogen lost by omitting
+          non-essential amino acids, had no detrimental effect on lifespan or
+          egg-laying
+  - components: [cholesterol]
+    required: true
+    evidence:
+      - source: PMID:24240321
+        quote: >-
+          omitting cholesterol, vitamins, amino acids or only the single
+          essential amino acid arginine or isoleucine shortened lifespan by
+          30-70% and egg-laying by at least 30%
+  - components: [folate]
+    required: true
+    evidence:
+      - source: PMID:24240321
+        quote: >-
+          Thus, Drosophila larvae require exogenous folic acid for development
+          and this demand can be met either from dietary sources or from
+          egg-associated microbes.
+  - components: [gamma-tocopherol, alpha-tocopherol, retinoate, aquacob(III)alamin]
+    required: false
+    evidence:
+      - source: PMID:24240321
+        note: >-
+          None of these is in the holidic medium (Table 1, whose vitamin
+          solution is thiamine, riboflavin, nicotinic acid, Ca pantothenate,
+          pyridoxine and biotin, with sodium folate separately), on which
+          flies were reared for eleven generations.
+        quote: >-
+          we have been able to rear Drosophila on the medium for eleven
+          successive generations with a stable developmental duration
+biomass_corrections:
+  - id: fly_cofactor_pool
+    reaction: cofactors_vitamins
+    remove: [cobamide-coenzyme, vitamin A derivatives, vitamin E derivatives]
+    add: [thiamin-PP, pyridoxal-phosphate]
+    rationale: >-
+      The cofactor pool of the biomass reaction comes from the human model and
+      requires cobalamin and vitamins A and E, so iDrosophila1 cannot grow on
+      the holidic medium that flies grow on; its authors added these vitamins
+      to the diet instead. The pool also omits thiamine diphosphate and
+      pyridoxal phosphate, so thiamine and pyridoxine, which are in the
+      medium, are not required. Added metabolites take the pool's smallest
+      coefficient.
+    evidence:
+      - source: PMID:24240321
+        quote: >-
+          we have been able to rear Drosophila on the medium for eleven
+          successive generations with a stable developmental duration

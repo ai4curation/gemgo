@@ -98,11 +98,11 @@ What goes into the cache:
 | Rhea | `rhea-directions.tsv`, `rhea2go.tsv`, `rhea2ec.tsv`, `rhea-relationships.tsv` |
 | ChEBI | `chebi_core.obo.gz`, `chebi_names.tsv.gz` |
 | GO | `go-basic.obo` |
-| models | `iML1515.json`, `iMM904.json`, `Recon3D.json` (BiGG), `irp911_xlsx/S2.xlsx` and `S3.xlsx` (Peyraud et al. 2011 supplements), `pomgem_zenodo_6513463/` (pomGEM SBML from Zenodo, checked by MD5), `fly/idrosophila1_72bcc45/` (iDrosophila1 at a pinned commit) |
+| models | `iML1515.json`, `iMM904.json`, `Recon3D.json` (BiGG), `irp911_xlsx/S2.xlsx` and `S3.xlsx` (Peyraud et al. 2011 supplements), `pomgem_zenodo_6513463/` (pomGEM SBML from Zenodo, checked by MD5), `fly/idrosophila1_72bcc45/` (iDrosophila1 at a pinned commit), `fly/flytissuegems_ec0d341/` (Fruitfly3 and Fruitfly1 at the FlyTissueGEMs v1.0.0 commit) |
 | annotations | `uniprot_<taxon>*.tsv` from the UniProt REST stream; `goa_<taxon>_mf_with.tsv` and `goa_<taxon>_cc_with.tsv` from QuickGO |
-| FlyBase | `fly/flybase_2026_04/` (gene ids and FlyBase's UniProt table) |
+| FlyBase | `fly/flybase_2026_04/` (gene ids, symbol synonyms and FlyBase's UniProt table) |
 
-The whole cache for the six models is about 1 GB on disk.
+The whole cache for the seven models is about 1 GB on disk.
 
 `gemgo fetch` downloads (or confirms) everything a set of models needs and
 prints each file with its source URL:

@@ -68,6 +68,6 @@ reads their output.
   annotated one, and how genes are categorised.
 - [Compartments](compartments.md): model compartments against annotated
   locations.
-- [Models](models.md): the six supported models and how to add one.
+- [Models](models.md): the seven supported models and how to add one.
 - [Command line](cli.md) and [Python API](api.md) reference.
 - [Reproducibility](reproducibility.md): regression fixtures and determinism.

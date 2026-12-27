@@ -38,6 +38,8 @@ by filtering supports:
 | `uniprot` | supports from `UNIPROT_CATALYTIC_ACTIVITY` |
 | `go` | supports from `GOA` |
 | `go_independent` | `GOA` supports with `derived_from_uniprot: false` |
+| `go_experimental` | `GOA` supports with an experimental evidence code (EXP, IDA, IPI, IMP, IGI, IEP and the high-throughput codes) |
+| `go_electronic` | `GOA` supports with evidence code IEA |
 | `gocam` | supports from `GOCAM` |
 | `aigr` | supports from `AIGR_REVIEW` (the review's kept terms and core functions) |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
@@ -48,7 +50,7 @@ by filtering supports:
 |---|---|
 | `gemgo.fetch` | downloads with atomic writes and provenance sidecars |
 | `gemgo.chem` | Rhea, MetaNetX and ChEBI reference; compound relations; one-to-one side pairing |
-| `gemgo.models` | loaders to a common `ModelReaction` form: BiGG JSON, SBML, iRP911 spreadsheets, iDrosophila1 JSON |
+| `gemgo.models` | loaders to a common `ModelReaction` form: BiGG JSON, SBML, iRP911 spreadsheets, iDrosophila1 JSON, Fruitfly3 RAVEN `.mat` |
 | `gemgo.genefunction` | read and validate `GeneFunctionSet`; source views; the UniProt/GOA fallback builder |
 | `gemgo.align` | reaction matching ladder, complex handling, gene categories |
 | `gemgo.compartments` | model compartment codes to GO cellular component; per-gene compartment comparison; the hand-check sampler |
@@ -86,6 +88,7 @@ takes every `GeneFunction` whose `gene_ids` contains one of them:
 | Recon3D | `NCBIGene:<entrez id>` (transcript suffix dropped) |
 | pomGEM | `ORF:<PomBase systematic id>` (UniProt ORF name) |
 | iDrosophila1 | `FlyBase:<current FBgn>` (secondary FBgns resolved with FlyBase) |
+| Fruitfly3 | `FlyBase:<FBgn>` (gene symbols resolved with FlyBase) |
 
 Records may carry other prefixes too (`ENSEMBL:`, `SGD:`, `PomBase:`,
 `symbol:`); the models above do not join on them.

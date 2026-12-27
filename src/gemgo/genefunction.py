@@ -426,6 +426,14 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
     "go_independent": lambda a: any(
         str(s.source) == "GOA" and not s.derived_from_uniprot for s in a.support or []
     ),
+    "go_experimental": lambda a: any(
+        str(s.source) == "GOA" and str(s.evidence_code) in EXPERIMENTAL_CODES
+        for s in a.support or []
+    ),
+    "go_electronic": lambda a: any(
+        str(s.source) == "GOA" and str(s.evidence_code) == "IEA"
+        for s in a.support or []
+    ),
     "gocam": lambda a: "GOCAM" in _sources(a),
     "aigr": review_keeps,
     "reconciled": lambda a: str(a.status) in ("ASSERTED", "NON_CORE"),
