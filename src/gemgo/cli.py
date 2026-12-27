@@ -1,7 +1,7 @@
 """Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``, ``build-genefunctions``,
-``validate-genefunctions`` and ``fetch``.
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``,
+``requirements``, ``build-genefunctions``, ``validate-genefunctions`` and ``fetch``.
 """
 
 from __future__ import annotations
@@ -330,6 +330,39 @@ def phenotypes(
         out_dir / f"{model_id}_phenotypes_summary.yaml",
     )
     dump_yaml(res["genes"], out_dir / f"{model_id}_phenotypes.yaml")
+
+
+@app.command()
+def requirements(
+    model_id: str = typer.Option(
+        "iDrosophila1", "--model", help="Model (only iDrosophila1 is set up)."
+    ),
+    cache_dir: Path = CACHE_OPT,
+    out_dir: Path = typer.Option(Path("out/requirements"), help="Output directory."),
+) -> None:
+    """Check a model against known dietary requirements, by single-nutrient drop-outs.
+
+    Writes <out-dir>/<model>_requirements.yaml: for each stage (the published
+    model with and without the nutrients its authors added to the diet, then
+    with the biomass corrections), growth on the full diet, a call for
+    dropping each component, and agreement with the requirements in
+    gemgo/data/requirements/<model>.yaml.
+    """
+    from gemgo.requirements import LOADERS, check_requirements
+
+    if model_id not in LOADERS:
+        raise typer.BadParameter(
+            f"{model_id}: no requirements setup (have {', '.join(LOADERS)})"
+        )
+    cache = Cache(cache_dir)
+    res = check_requirements(cache, model_id)
+    provenance = {
+        "requirements": f"gemgo/data/requirements/{model_id}.yaml",
+        "files": cache.provenance(),
+    }
+    dump_yaml(
+        {"provenance": provenance, **res}, out_dir / f"{model_id}_requirements.yaml"
+    )
 
 
 @app.command("handcheck-sample")

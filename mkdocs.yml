@@ -21,6 +21,7 @@ nav:
       - Models: models.md
       - COBRApy layer: cobra.md
       - Knockout phenotypes: phenotypes.md
+      - Dietary requirements: requirements.md
   - Reference:
       - Command line: cli.md
       - Python API: api.md
