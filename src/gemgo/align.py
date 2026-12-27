@@ -20,6 +20,11 @@ levels that succeeds:
 ``CHEMICAL_CLASS`` and ``CHEMICAL_LOOSE``
     as CHEMICAL, but some compounds pair only through a ChEBI class or only
     by formula (see :meth:`gemgo.chem.Reference.chem_match`).
+``PARTICIPANTS``
+    no annotated Rhea reaction matches, but the model reaction has the
+    chemicals that the source states for an activity (GO-CAM has_input and
+    has_output; see
+    :meth:`gemgo.chem.Reference.participant_match`).
 ``CHEMICAL_PARTIAL``
     at least half of the non-currency compounds are shared (Jaccard >= 0.5).
 ``EC``
@@ -27,7 +32,7 @@ levels that succeeds:
 ``NONE``
     nothing matches.
 
-The levels down to CHEMICAL_LOOSE count as a match.
+The levels down to PARTICIPANTS count as a match.
 """
 
 from __future__ import annotations
@@ -36,7 +41,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from typing import Any
 
-from gemgo.chem import Reference, Signature
+from gemgo.chem import Participants, Reference, Signature
 from gemgo.genefunction import GeneAnnotation
 from gemgo.models import ModelConfig, ModelData, ModelReaction, complex_partners
 
@@ -46,12 +51,20 @@ MATCH_LEVELS = [
     "CHEMICAL",
     "CHEMICAL_CLASS",
     "CHEMICAL_LOOSE",
+    "PARTICIPANTS",
     "CHEMICAL_PARTIAL",
     "EC",
     "NONE",
     "UNMAPPED",
 ]
-MATCHED = {"RHEA", "MNXR", "CHEMICAL", "CHEMICAL_CLASS", "CHEMICAL_LOOSE"}
+MATCHED = {
+    "RHEA",
+    "MNXR",
+    "CHEMICAL",
+    "CHEMICAL_CLASS",
+    "CHEMICAL_LOOSE",
+    "PARTICIPANTS",
+}
 AGREEING = {"AGREE", "AGREE_WHERE_COMPARABLE"}
 SOURCES = ["uniprot", "go", "go_independent", "aigr"]
 
@@ -81,14 +94,27 @@ def ec_category(model_ecs: set[str], uniprot_ecs: set[str]) -> str:
     return "CLASS_CHANGE"
 
 
+def curie(annotated: str) -> str:
+    """An annotated reaction as written in the output: a Rhea CURIE, or stated
+    participants as they are.
+
+    >>> curie("10840"), curie("CHEBI:1 -> CHEBI:2")
+    ('RHEA:10840', 'CHEBI:1 -> CHEBI:2')
+    """
+    return annotated if ":" in annotated else f"RHEA:{annotated}"
+
+
 def match_reaction(
     rxn: ModelReaction,
     rheas: set[str],
     ecs: set[str],
     ref: Reference,
+    participants: Iterable[Participants] = (),
 ) -> tuple[str, str | None]:
-    """Best match level of a model reaction against annotated Rhea reactions."""
-    if not rheas and not ecs:
+    """Best match level of a model reaction against annotated Rhea reactions,
+    then against stated participants (usable ones only)."""
+    participants = sorted(participants, key=Participants.label)
+    if not rheas and not ecs and not participants:
         return "NONE", None
     for r in sorted(rxn.rheas):
         if r in rheas:
@@ -121,6 +147,9 @@ def match_reaction(
                 best_partial = (j, r)
     if weaker is not None:
         return weaker
+    for p in participants:
+        if ref.participant_match(rxn.signature, p):
+            return "PARTICIPANTS", p.label()
     if best_partial[0] >= 0.5:
         return "CHEMICAL_PARTIAL", best_partial[1]
     if rxn.ecs & ecs:
@@ -129,7 +158,10 @@ def match_reaction(
 
 
 def covers_as_parts(
-    rxn: ModelReaction, own: set[str], pooled: set[str], ref: Reference
+    rxn: ModelReaction,
+    own: Iterable[Signature],
+    pooled: Iterable[Signature],
+    ref: Reference,
 ) -> bool:
     """Whether a lumped complex reaction is the sum of its subunits' partial reactions.
 
@@ -140,7 +172,9 @@ def covers_as_parts(
     dehydrogenase or 2-oxoglutarate dehydrogenase modelled as one reaction under
     an ``and`` rule, while each subunit is annotated with its own step. Partial
     reactions must be of the same kind as the lumped one (transport or not),
-    apart from ATP hydrolysis.
+    apart from ATP hydrolysis. ``own`` and ``pooled`` are the signatures of the
+    annotated reactions (and stated participants) of the gene and of the gene
+    with its partners.
     """
     if not rxn.signature.complete:
         return False
@@ -150,15 +184,12 @@ def covers_as_parts(
 
     is_transport = bool(rxn.signature.transported)
 
-    def compounds(rids: set[str]) -> set[str]:
+    def compounds(sigs: Iterable[Signature]) -> set[str]:
         # Only partial reactions of the same kind count: a transporter is the
         # sum of transport and ATP-hydrolysis steps, never of a chemical
         # conversion (rbsD's pyranase inside the ribose ABC transporter rule).
         out: set[str] = set()
-        for r in rids:
-            sig = ref.rhea_signature(r)
-            if sig is None:
-                continue
+        for sig in sigs:
             currency_only = not (sig.compounds() - ref.currency)
             if currency_only or bool(sig.transported) == is_transport:
                 out |= sig.compounds()
@@ -184,34 +215,56 @@ def best_level(levels: Iterable[str]) -> str:
     return min(levels, key=MATCH_LEVELS.index) if levels else "NONE"
 
 
+def annotated_signatures(
+    rheas: Iterable[str], participants: Iterable[Participants], ref: Reference
+) -> list[Signature]:
+    """Signatures of annotated Rhea reactions (those MetaNetX has an equation
+    for) and of stated participants."""
+    sigs = [ref.rhea_signature(r) for r in sorted(rheas)]
+    sigs += [ref.participant_signature(p) for p in participants]
+    return [s for s in sigs if s is not None]
+
+
 def classify_gene(
     gene: str,
     rxns: list[ModelReaction],
     ann: dict[str, GeneAnnotation],
     source: str,
     ref: Reference,
-    model_index: dict[str, list[ModelReaction]],
+    model_index: ModelIndex,
 ) -> dict[str, Any] | None:
-    """The gene's category for one source, with per-reaction match levels."""
+    """The gene's category for one source, with per-reaction match levels.
+
+    Stated participants that are usable
+    (:meth:`gemgo.chem.Reference.participants_usable`) count as annotated
+    reactions, keyed by their label.
+    """
     a = ann[gene]
     if source not in a.rheas:
         return None
     rheas = a.rheas[source]
     ecs = set().union(*(ref.rhea_ec.get(r, set()) for r in rheas)) if rheas else set()
     ecs = ecs | a.ecs.get(source, set())
-    if not rheas:
+
+    def usable(g: GeneAnnotation) -> set[Participants]:
+        return {p for p in g.participants.get(source, ()) if ref.participants_usable(p)}
+
+    parts = usable(a)
+    if not rheas and not parts:
         return {"category": "NO_ANNOTATED_REACTION"}
 
     reactions = []
     for rxn in rxns:
-        level, via = match_reaction(rxn, rheas, ecs, ref)
+        level, via = match_reaction(rxn, rheas, ecs, ref, parts)
         explained_by = None
         if level not in MATCHED:
             for partner in sorted(complex_partners(rxn.gpr, gene)):
                 pa = ann.get(partner)
                 if not pa or source not in pa.rheas:
                     continue
-                plevel, _ = match_reaction(rxn, pa.rheas[source], set(), ref)
+                plevel, _ = match_reaction(
+                    rxn, pa.rheas[source], set(), ref, usable(pa)
+                )
                 if plevel in MATCHED:
                     explained_by = partner
                     break
@@ -220,11 +273,18 @@ def classify_gene(
             partners = complex_partners(rxn.gpr, gene)
             if partners:
                 pooled = set(rheas)
+                pooled_parts = set(parts)
                 for partner in partners:
                     pa = ann.get(partner)
                     if pa and source in pa.rheas:
                         pooled |= pa.rheas[source]
-                complex_sum = covers_as_parts(rxn, rheas, pooled, ref)
+                        pooled_parts |= usable(pa)
+                complex_sum = covers_as_parts(
+                    rxn,
+                    annotated_signatures(rheas, parts, ref),
+                    annotated_signatures(pooled, pooled_parts, ref),
+                    ref,
+                )
         if (
             level not in MATCHED
             and not rxn.signature.complete
@@ -256,6 +316,12 @@ def classify_gene(
             continue
         elsewhere = [m for m in model_index.get(r, []) if gene not in m.genes]
         covered[r] = "IN_MODEL_OTHER_GENES" if elsewhere else "NOT_IN_MODEL"
+    for p in sorted(parts, key=Participants.label):
+        if any(ref.participant_match(rxn.signature, p) for rxn in rxns):
+            covered[p.label()] = "ON_GENE"
+            continue
+        elsewhere = [m for m in model_index.participant_hits(p) if gene not in m.genes]
+        covered[p.label()] = "IN_MODEL_OTHER_GENES" if elsewhere else "NOT_IN_MODEL"
 
     unexplained = [
         x
@@ -279,7 +345,7 @@ def classify_gene(
     # Annotated reactions with neither a MetaNetX reaction nor a parsable
     # equation (respiratory complexes, reactions on proteins) cannot be compared
     # except through a model cross-reference.
-    comparable_annotation = any(ref.comparable_rhea(r) for r in rheas)
+    comparable_annotation = bool(parts) or any(ref.comparable_rhea(r) for r in rheas)
     if (unmapped and not unexplained and not explained_any) or (
         not explained_any and not comparable_annotation
     ):
@@ -299,7 +365,7 @@ def classify_gene(
     return {"category": category, "reactions": reactions, "annotated": covered}
 
 
-class _ModelIndex(dict):
+class ModelIndex(dict):
     """Rhea id -> model reactions that match it, computed on first lookup."""
 
     def __init__(self, rxns: list[ModelReaction], ref: Reference) -> None:
@@ -309,6 +375,7 @@ class _ModelIndex(dict):
         self.by_class: dict[str, list[ModelReaction]] = defaultdict(list)
         self.by_mnxr: dict[str, list[ModelReaction]] = defaultdict(list)
         self.by_rhea: dict[str, list[ModelReaction]] = defaultdict(list)
+        self.by_participants: dict[Participants, list[ModelReaction]] = {}
         # reactions of currency compounds only, which have no key above
         self.by_currency: dict[Any, list[ModelReaction]] = defaultdict(list)
         for rxn in rxns:
@@ -356,30 +423,42 @@ class _ModelIndex(dict):
         sig = ref.rhea_signature(r)
         if sig is not None and sig.complete:
             seen = {id(x) for x in hits}
-            own = self.own_keys(sig)
-            candidates = [x for k in own for x in self.by_compound.get(k, [])]
-            candidates += [x for k in own for x in self.by_class.get(k, [])]
-            candidates += [
-                x for k in self.class_keys(sig) for x in self.by_compound.get(k, [])
-            ]
-            if self.currency_only(sig):
-                candidates += self.by_currency.get(sig.key(), [])
-            for rxn in candidates:
+            for rxn in self.candidates(sig):
                 if id(rxn) not in seen and ref.chem_match(rxn.signature, sig):
                     hits.append(rxn)
                     seen.add(id(rxn))
         self[r] = hits
         return hits
 
+    def candidates(self, sig: Signature) -> list[ModelReaction]:
+        """Model reactions that share a compound, a formula or a ChEBI class
+        with a signature, or that have its currency compounds only."""
+        own = self.own_keys(sig)
+        found = [x for k in own for x in self.by_compound.get(k, [])]
+        found += [x for k in own for x in self.by_class.get(k, [])]
+        found += [x for k in self.class_keys(sig) for x in self.by_compound.get(k, [])]
+        if self.currency_only(sig):
+            found += self.by_currency.get(sig.key(), [])
+        return found
+
+    def participant_hits(self, p: Participants) -> list[ModelReaction]:
+        """Model reactions that have stated participants
+        (:meth:`gemgo.chem.Reference.participant_match`)."""
+        if p not in self.by_participants:
+            hits: dict[int, ModelReaction] = {}
+            for rxn in self.candidates(self.ref.participant_signature(p)):
+                if self.ref.participant_match(rxn.signature, p):
+                    hits.setdefault(id(rxn), rxn)
+            self.by_participants[p] = list(hits.values())
+        return self.by_participants[p]
+
     def get(self, r: str, default: Any = None) -> list[ModelReaction]:  # type: ignore[override]
         return self[r]
 
 
-def index_model_by_rhea(
-    rxns: list[ModelReaction], ref: Reference
-) -> dict[str, list[ModelReaction]]:
+def index_model_by_rhea(rxns: list[ModelReaction], ref: Reference) -> ModelIndex:
     """Rhea id -> model reactions that match it (cross-reference, MNXR or chemistry)."""
-    return _ModelIndex(rxns, ref)
+    return ModelIndex(rxns, ref)
 
 
 def compact(res: dict[str, Any], rxns: list[ModelReaction]) -> dict[str, Any]:
@@ -393,7 +472,7 @@ def compact(res: dict[str, Any], rxns: list[ModelReaction]) -> dict[str, Any]:
     # The annotated reaction each matched model reaction paired with, so that a
     # chemical or class-level pairing can be inspected.
     matched = {
-        x["id"]: f"{x['level']} RHEA:{x['via_rhea']}"
+        x["id"]: f"{x['level']} {curie(x['via_rhea'])}"
         for x in res["reactions"]
         if x["level"] in MATCHED
     }
@@ -431,10 +510,10 @@ def compact(res: dict[str, Any], rxns: list[ModelReaction]) -> dict[str, Any]:
         r for r, v in res["annotated"].items() if v == "IN_MODEL_OTHER_GENES"
     )
     if elsewhere:
-        out["annotated_reactions_on_other_genes"] = [f"RHEA:{r}" for r in elsewhere]
+        out["annotated_reactions_on_other_genes"] = [curie(r) for r in elsewhere]
     missing = sorted(r for r, v in res["annotated"].items() if v == "NOT_IN_MODEL")
     if missing and res["category"] in ("DISJOINT", "EC_ONLY"):
-        out["annotated_reactions_not_in_model"] = [f"RHEA:{r}" for r in missing]
+        out["annotated_reactions_not_in_model"] = [curie(r) for r in missing]
     return out
 
 

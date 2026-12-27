@@ -22,7 +22,7 @@ through ChEBI is_a, so the reactions match at the class level.*
 ## The ladder
 
 Each model reaction is matched at the first of these levels that succeeds.
-The first five count as a match.
+The first six count as a match.
 
 | level | meaning |
 |---|---|
@@ -31,6 +31,7 @@ The first five count as a match.
 | `CHEMICAL` | the same compounds on each side, up to protonation state, tautomer and stereo or anomer variant, ignoring H+, water, compartments, stoichiometric coefficients and direction; transported compounds must agree too |
 | `CHEMICAL_CLASS` | as CHEMICAL, but some compounds pair only through a ChEBI class |
 | `CHEMICAL_LOOSE` | some compounds pair only by neutral formula (ring and open-chain sugars) or as unresolved generics on both sides, provided the match is anchored |
+| `PARTICIPANTS` | no annotated Rhea reaction matches, but the model reaction has every chemical the source states for one of the gene's activities (the `gocam` source only; see [stated participants](#stated-participants-go-cam)) |
 | `CHEMICAL_PARTIAL` | at least half of the non-currency compounds shared (Jaccard index of 0.5 or more) |
 | `EC` | no reaction-level match, but a full four-part EC number is shared |
 | `NONE` | nothing matches |
@@ -130,6 +131,66 @@ Those forms are listed in `data/same_compound.yaml` and are not told apart, so
 pomGEM's glucose-6-phosphate isomerase, transaldolase and transketolase keep
 their Rhea match, and so does iDrosophila1's L-iditol 2-dehydrogenase. Add a
 group there only with evidence that the ids are one compound.
+
+## Stated participants (GO-CAM)
+
+A GO-CAM activity often carries a broad molecular function term, such as a
+transferase or a transporter of some class, while its has_input and
+has_output name the actual chemicals. GeneFunctionSet records keep them as
+the activity's `participants`, and the `gocam` source compares them with
+model reactions as well as the Rhea reactions of the activity's GO term.
+No other source uses them, so the other sources' results do not change.
+
+The participants become a reaction signature like a Rhea reaction's
+(`Reference.participant_signature`): each ChEBI id is mapped to a MetaNetX
+compound as Rhea's are, inputs go on one side and outputs on the other, a
+chemical that is both an input and an output is transported, and H+ and
+water are dropped. A model reaction has the participants
+(`Reference.participant_match`) when:
+
+- every participant pairs one to one with a compound on the matching side of
+  the model reaction, in either direction, transported ones with transported
+  ones ([one-to-one pairing](#one-to-one-side-pairing), with the model side
+  allowed to have more compounds than are stated);
+- every pairing is `SAME`, `ISOMER` or `CLASS`: formula and unresolved
+  pairings are too weak for a partial list;
+- the participants are usable: all of them map to MetaNetX, and they name a
+  non-currency compound on each side, or a non-currency compound that is
+  transported. Inputs only, outputs only, or a side with only currency
+  compounds ("ATP -> ADP") are not used, so a single shared currency
+  compound can never make a match. A transporter of a currency compound
+  (CoA, phosphate) is not used either.
+
+The level comes after the Rhea levels: a model reaction that matches one of
+the activity's Rhea reactions keeps that level, and `PARTICIPANTS` only
+records matches that the Rhea reactions miss, typically because the Rhea
+reaction cannot be compared (aminoacyl-tRNA synthetases, whose Rhea reactions
+have a tRNA) or differs from the model's in a cofactor. Each usable set of
+participants also counts as an annotated reaction, written as an equation of
+ChEBI ids, and is `ON_GENE`, `IN_MODEL_OTHER_GENES` or `NOT_IN_MODEL` like a
+Rhea reaction. An activity with both a Rhea reaction and participants
+therefore counts twice among the annotated reactions.
+
+pomGEM's methylenetetrahydrofolate reductase met11 (SPAC343.10) is an
+example. Its GO-CAM activity has the term GO:0004489
+(methylenetetrahydrofolate reductase [NAD(P)H] activity) and no Rhea
+reaction, and states 5,10-methylenetetrahydrofolate as input and
+5-methyltetrahydrofolate as output. pomGEM's MTHFR3 has both, so met11 agrees:
+
+```yaml
+SPAC343.10:
+  symbol: met11
+  ...
+  sources:
+    gocam:
+      category: AGREE
+      model_reaction_levels:
+        PARTICIPANTS: 1
+      matched_reactions:
+        MTHFR3: PARTICIPANTS CHEBI:15636 -> CHEBI:18608
+      annotated_reactions:
+        ON_GENE: 1
+```
 
 ## One-to-one side pairing
 

@@ -21,7 +21,7 @@ from mini_cache import (
 )
 from typer.testing import CliRunner
 
-from gemgo.chem import Reference, Signature, make_signature
+from gemgo.chem import Participants, Reference, Signature, make_signature
 from gemgo.cli import app
 from gemgo.fetch import Cache
 
@@ -446,3 +446,115 @@ def test_chem_match(
         return make_signature(left, right, ref.ignored)
 
     assert ref.chem_match(signature(model), signature(rhea)) == level
+
+
+def participants(text: str, number: dict[str, int]) -> Participants:
+    """Stated participants written as "a1 + b1 -> c1" (an empty side allowed)."""
+    inputs, outputs = (
+        frozenset(f"CHEBI:{number[n.strip()]}" for n in side.split("+") if n.strip())
+        for side in text.split("->")
+    )
+    return Participants(inputs, outputs)
+
+
+@pytest.mark.parametrize(
+    "model,stated,found",
+    [
+        ("a8 + b8 = c8", "a8 -> c8", True),
+        ("a8 + b8 = c8", "c8 -> b8", True),  # either direction
+        ("a8 + b8 = c8", "a8 + c8 -> b8", False),  # wrong sides
+        ("a8 + b8 = c8", "a8 -> d8", False),
+        # partial lists: inputs only, or a currency compound alone on a side
+        ("a8 + b8 = c8", "a8 + b8 -> ", False),
+        ("a9 + atp = b9 + adp", "atp -> adp", False),
+        ("a9 + atp = b9 + adp", "a9 + atp -> adp", False),
+        ("a9 + atp = b9 + adp", "a9 + atp -> b9", True),
+        # a chemical that is input and output is transported
+        ("a6 = a6[p]", "a6 -> a6", True),
+        ("a7 + b7 = c7", "a7 -> a7", False),
+        # classes and conjugates pair, formulas do not
+        ("lipid16 = lipid16[p]", "lipid -> lipid", True),
+        ("lipid16 + lipid18 = a1", "lipid -> a1", True),
+        ("a22 + b22 = salt + lipid18", "a22 -> acid", True),
+        ("ring = closed", "chain -> open", False),
+    ],
+)
+def test_participant_match(
+    model: str, stated: str, found: bool, cache_dir: Path, number: dict[str, int]
+) -> None:
+    ref = Reference(Cache(cache_dir))
+    left, right = (
+        [(f"MNXM{number[name]}", comp) for name, comp in side] for side in sides(model)
+    )
+    signature = make_signature(left, right, ref.ignored)
+    assert ref.participant_match(signature, participants(stated, number)) is found
+
+
+# GO-CAM activities for some genes of CASES: the chemicals stated (has_input ->
+# has_output), the Rhea reaction of the activity if it has one, then the match
+# level of each model reaction and the category for the gocam source. A Rhea
+# match comes first; the stated chemicals are compared when it fails.
+GOCAM = """
+less        | a8 -> c8                  |           | PARTICIPANTS   | AGREE
+transport   | a6 -> a6                  |           | PARTICIPANTS   | AGREE
+flippase    | lipid -> lipid            |           | PARTICIPANTS   | AGREE
+step1       | a22 -> acid               |           | PARTICIPANTS   | AGREE
+half        | a7 -> d7                  |           | NONE           | DISJOINT
+both        | a14 -> b14; a12 -> b12    |           | PARTICIPANTS NONE | PARTIAL_OVERLAP
+rhea        | a1 ->                     |           |                | NO_ANNOTATED_REACTION
+currency    | a9 + atp -> adp           |           |                | NO_ANNOTATED_REACTION
+isozyme2    | a20 -> b20                | c20 = d20 | PARTICIPANTS   | AGREE
+isozyme1    | c20 -> d20                | a20 = b20 | CHEMICAL       | AGREE
+"""
+
+
+def test_gocam_participants(
+    cache_dir: Path, genefunctions: Path, number: dict[str, int], tmp_path: Path
+) -> None:
+    """GO-CAM's stated chemicals are compared only for the gocam source: the
+    go source selects the same activities and is unchanged."""
+    doc = yaml.safe_load(genefunctions.read_text())
+    records = {g["symbol"].lower(): g for g in doc["genes"]}
+    for gene, (stated, reaction, _, _) in table(GOCAM).items():
+        for text in items(stated):
+            p = participants(text, number)
+            act: dict = {
+                "participants": [
+                    {"chemical": c, "role": role}
+                    for role, side in (("INPUT", p.inputs), ("OUTPUT", p.outputs))
+                    for c in sorted(side)
+                ],
+                # also in GOA, so that the go source selects it too
+                "support": [
+                    {"source": "GOCAM", "record": "gomodel:1/1"},
+                    {"source": "GOA", "evidence_code": "IDA", "reference": "PMID:1"},
+                ],
+            }
+            if reaction:
+                act["reactions"] = [f"RHEA:{RHEA[reaction]}"]
+            records[gene].setdefault("activities", []).append(act)
+    path = tmp_path / "gocam.yaml"
+    path.write_text(yaml.safe_dump(doc))
+    args = ["--model", "iML1515", "--genefunctions", path, "--out-dir", tmp_path]
+    run(cache_dir, "align", *args, "--source", "go", "--source", "gocam")
+    genes = yaml.safe_load((tmp_path / "iML1515_genes.yaml").read_text())
+    for gene, case in GENES.items():
+        go = genes[gene]["sources"]["go"]
+        assert go["category"] == case.category, gene
+    expected = table(GOCAM)
+    for gene, result in genes.items():
+        _, _, levels, category = expected.get(gene, ["", "", "", ""])
+        gocam = result["sources"].get("gocam", {"category": ""})
+        if gene not in expected:
+            assert gocam["category"] in ("NO_ANNOTATED_REACTION", ""), gene
+            continue
+        assert gocam["category"] == category, gene
+        assert gocam.get("model_reaction_levels", {}) == Counter(levels.split()), gene
+    label = participants("a12 -> b12", number).label()
+    assert genes["both"]["sources"]["gocam"]["annotated_reactions_on_other_genes"] == [
+        label
+    ]
+    matched = genes["less"]["sources"]["gocam"]["matched_reactions"]
+    assert matched == {
+        "a8 + b8 = c8": "PARTICIPANTS " + participants("a8 -> c8", number).label()
+    }

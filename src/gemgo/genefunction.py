@@ -36,7 +36,7 @@ import yaml
 from linkml_runtime.loaders import json_loader, yaml_loader
 
 from gemgo import __version__, fetch
-from gemgo.chem import RheaIndex, ec_full
+from gemgo.chem import Participants, RheaIndex, ec_full
 from gemgo.datamodel.gene_function import Activity, GeneFunction, GeneFunctionSet
 from gemgo.fetch import Cache
 from gemgo.go import GoGraph
@@ -99,6 +99,9 @@ class GeneAnnotation:
     symbol: str = ""
     rheas: dict[str, set[str]] = field(default_factory=dict)
     ecs: dict[str, set[str]] = field(default_factory=dict)
+    # Chemicals the source states for its activities (only for the views in
+    # PARTICIPANT_VIEWS).
+    participants: dict[str, set[Participants]] = field(default_factory=dict)
     review: str | None = None
     # Complete EC numbers from UniProt, for the EC-string comparison. They are
     # read whether or not ``uniprot`` is one of the sources.
@@ -436,6 +439,58 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
     "reconciled": lambda a: str(a.status) in ("ASSERTED", "NON_CORE"),
 }
 
+# Views whose activities' stated participants are compared with model
+# reactions. Only GO-CAM states participants (has_input, has_output).
+PARTICIPANT_VIEWS = {"gocam"}
+
+
+def activity_participants(act: Activity) -> list[Participants]:
+    """The chemicals an activity states, one set per source activity.
+
+    An exported activity can merge several source activities with the same GO
+    term (one GO-CAM activity per reaction a curator modelled); each
+    participant's ``record`` names the one it came from, and each record gives
+    its own set, so chemicals of different reactions are never pooled.
+    Participants without a record form one set.
+
+    They are used whether or not the activity has Rhea reactions: those come
+    from its GO term, and may be a reaction that cannot be compared (one with a
+    tRNA or a protein) or that differs from the model's in a cofactor, while
+    the stated chemicals still can. Participants without a role cannot be
+    placed on a side and are left out.
+
+    >>> from gemgo.datamodel.gene_function import Participant
+    >>> act = Activity(participants=[
+    ...     Participant(chemical="CHEBI:57292", role="INPUT"),
+    ...     Participant(chemical="CHEBI:30031", role="OUTPUT"),
+    ...     Participant(chemical="CHEBI:1", role="UNSPECIFIED")])
+    >>> for p in activity_participants(act):
+    ...     print(p.label())
+    CHEBI:57292 -> CHEBI:30031
+    >>> ndk = Activity(participants=[
+    ...     Participant(chemical="CHEBI:UDP", role="INPUT", record="m/a1"),
+    ...     Participant(chemical="CHEBI:UTP", role="OUTPUT", record="m/a1"),
+    ...     Participant(chemical="CHEBI:CDP", role="INPUT", record="m/a2"),
+    ...     Participant(chemical="CHEBI:CTP", role="OUTPUT", record="m/a2")])
+    >>> for label in sorted(p.label() for p in activity_participants(ndk)):
+    ...     print(label)
+    CHEBI:CDP -> CHEBI:CTP
+    CHEBI:UDP -> CHEBI:UTP
+    >>> activity_participants(Activity(reactions=["RHEA:10096"]))
+    []
+    """
+    groups: dict[str | None, list[Any]] = {}
+    for p in act.participants or []:
+        groups.setdefault(p.record, []).append(p)
+
+    def role(parts: list[Any], r: str) -> frozenset[str]:
+        return frozenset(p.chemical for p in parts if str(p.role) == r)
+
+    return [
+        Participants(role(parts, "INPUT"), role(parts, "OUTPUT"))
+        for _, parts in sorted(groups.items(), key=lambda kv: kv[0] or "")
+    ]
+
 
 def reviewed(gene: GeneFunction) -> bool:
     """Whether an AI Gene Review contributed to the record.
@@ -528,6 +583,10 @@ def annotations_from_set(
             acts = [a for r in recs for a in view_activities(r, v)]
             ann.rheas[v] = {rhea.norm_rhea(x) for a in acts for x in a.reactions or []}
             ann.ecs[v] = activity_ecs(acts)
+            if v in PARTICIPANT_VIEWS:
+                ann.participants[v] = {
+                    p for a in acts for p in activity_participants(a)
+                }
         out[gene] = ann
     return out
 

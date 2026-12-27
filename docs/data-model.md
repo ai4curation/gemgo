@@ -116,7 +116,7 @@ complete EC numbers.
 | `go_independent` | `GOA` supports with `derived_from_uniprot: false`: drops rows derived from UniProt's own annotations (GO_REF:0000003 EC2GO, GO_REF:0000116 Rhea2GO, GO_REF:0000043 keywords, GO_REF:0000044 subcellular locations, and GO_REF:0000120 merged rows whose with/from sources are all EC numbers, Rhea reactions, UniProt subcellular locations or keywords) |
 | `go_experimental` | `GOA` supports with an experimental evidence code (EXP, IDA, IPI, IMP, IGI, IEP and the high-throughput codes) |
 | `go_electronic` | `GOA` supports with evidence code IEA |
-| `gocam` | supports from `GOCAM` |
+| `gocam` | supports from `GOCAM`; their stated chemical participants are compared too (see [stated participants](matching.md#stated-participants-go-cam)) |
 | `aigr` | supports from `AIGR_REVIEW`, without the statements the review rejects (status `REMOVED` or `OVER_ANNOTATED`, or a `review_action` such as `REMOVE`); only genes a review contributed to |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
 
