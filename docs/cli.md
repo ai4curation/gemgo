@@ -2,8 +2,8 @@
 
 Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``, ``build-genefunctions``,
-``validate-genefunctions`` and ``fetch``.
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``,
+``requirements``, ``build-genefunctions``, ``validate-genefunctions`` and ``fetch``.
 
 **Usage**:
 
@@ -23,6 +23,7 @@ $ gemgo [OPTIONS] COMMAND [ARGS]...
 * `fetch`: Download the reference data, models and...
 * `compartments`: Compare model reaction compartments with...
 * `phenotypes`: Score single-gene knockouts against mutant...
+* `requirements`: Check a model against known dietary...
 * `handcheck-sample`: Draw a seeded sample of specific...
 
 ## `gemgo align`
@@ -137,6 +138,29 @@ $ gemgo phenotypes [OPTIONS]
 * `--model <str>`: Model (only pomGEM is set up).  [default: pomGEM]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out/phenotypes]
+* `--help`: Show this message and exit.
+
+## `gemgo requirements`
+
+Check a model against known dietary requirements, by single-nutrient drop-outs.
+
+Writes &lt;out-dir&gt;/&lt;model&gt;_requirements.yaml: for each stage (the published
+model with and without the nutrients its authors added to the diet, then
+with the biomass corrections), growth on the full diet, a call for
+dropping each component, and agreement with the requirements in
+gemgo/data/requirements/&lt;model&gt;.yaml.
+
+**Usage**:
+
+```console
+$ gemgo requirements [OPTIONS]
+```
+
+**Options**:
+
+* `--model <str>`: Model (only iDrosophila1 is set up).  [default: iDrosophila1]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--out-dir <path>`: Output directory.  [default: out/requirements]
 * `--help`: Show this message and exit.
 
 ## `gemgo handcheck-sample`

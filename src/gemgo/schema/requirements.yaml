@@ -1,0 +1,107 @@
+id: https://github.com/ai4curation/gemgo/schema/requirements
+name: requirements
+title: Dietary requirements for checking a metabolic model
+description: >-
+  A defined diet, what the literature says about dropping each of its
+  components, and corrections to the model's biomass reaction, for gemgo
+  requirements. One file per model (src/gemgo/data/requirements/<model>.yaml).
+license: BSD-3-Clause
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  gemgo: https://github.com/ai4curation/gemgo/schema/
+default_prefix: gemgo
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  RequirementSet:
+    tree_root: true
+    description: The diet, requirements and biomass corrections for one model.
+    attributes:
+      model:
+        required: true
+        description: The model id, as gemgo names it (for example iDrosophila1).
+      diet:
+        range: Diet
+        required: true
+        inlined: true
+      requirements:
+        range: Requirement
+        multivalued: true
+        inlined_as_list: true
+      biomass_corrections:
+        range: BiomassCorrection
+        multivalued: true
+        inlined_as_list: true
+
+  Diet:
+    description: >-
+      Where the diet comes from. The diet sheet lists each component and the
+      model metabolite it is matched to.
+    attributes:
+      name:
+        required: true
+      url:
+        required: true
+        range: uri
+        description: The diet sheet, at a fixed revision.
+      notes:
+        multivalued: true
+      bulk:
+        multivalued: true
+        description: >-
+          Model metabolite names taken up without limit (water, oxygen, ions);
+          every other component is limited to 1.
+
+  Requirement:
+    description: >-
+      Whether the organism needs each of a group of diet components, by the
+      cited evidence.
+    attributes:
+      components:
+        multivalued: true
+        required: true
+        description: Model metabolite names, as in the diet sheet.
+      required:
+        range: boolean
+        required: true
+      evidence:
+        range: Evidence
+        multivalued: true
+        required: true
+        inlined_as_list: true
+
+  BiomassCorrection:
+    description: >-
+      Metabolites to remove from and add to a sub-reaction of the biomass
+      reaction. Added metabolites take the reaction's smallest substrate
+      coefficient.
+    attributes:
+      id:
+        identifier: true
+      reaction:
+        required: true
+      remove:
+        multivalued: true
+      add:
+        multivalued: true
+      rationale:
+        required: true
+      evidence:
+        range: Evidence
+        multivalued: true
+        required: true
+        inlined_as_list: true
+
+  Evidence:
+    attributes:
+      source:
+        required: true
+        description: A CURIE such as PMID:24240321.
+        pattern: "^[A-Za-z]+:\\S+$"
+      quote:
+        description: Verbatim text from the source.
+      note:
+        description: What the quote supports, where that is not plain from it.
