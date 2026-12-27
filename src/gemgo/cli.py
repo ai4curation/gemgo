@@ -132,8 +132,9 @@ def align(
     views: list[str] = typer.Option(
         TABLE_SOURCES,
         "--source",
-        help=f"Sources to compare with: {', '.join(VIEWS)}. The last three need "
-        "--genefunctions; aigr can come from --reviews-dir instead.",
+        help=f"Sources to compare with: {', '.join(VIEWS)}. All but "
+        f"{', '.join(TABLE_SOURCES)} need --genefunctions; aigr can come from "
+        "--reviews-dir instead.",
     ),
     reviews_dir: Path | None = typer.Option(
         None,
