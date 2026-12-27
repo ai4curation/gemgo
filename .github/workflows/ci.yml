@@ -13,6 +13,16 @@ jobs:
       - uses: extractions/setup-just@v3
       - name: Install
         run: uv sync --group dev
+      # go-basic (32 MB) for the check of the GO labels in compartments.yaml,
+      # downloaded again in the first run of each month
+      - id: month
+        run: echo "value=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/gem-reaction-alignment
+          key: go-basic-${{ steps.month.outputs.value }}
+      - name: Get go-basic
+        run: uv run python -c "from gemgo.fetch import Cache, fetch_go_basic; fetch_go_basic(Cache('~/.cache/gem-reaction-alignment'))"
       - name: Test
         run: just test
       - name: Build docs

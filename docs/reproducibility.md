@@ -125,7 +125,8 @@ cache-heavy regression. It includes:
   (`tests/mini_cache.py`). `tests/test_alignment.py` has a gene for every match
   level and every gene category;
 - a check that every GO id and label in `compartments.yaml` matches go-basic,
-  when go-basic is cached;
+  when go-basic is cached. GitHub Actions downloads it once a month, so a term
+  that GO renames shows up there as a failed check;
 - a check that `docs/cli.md` is the reference typer generates for the current
   command line.
 
