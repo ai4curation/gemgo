@@ -38,6 +38,8 @@ by filtering supports:
 | `uniprot` | supports from `UNIPROT_CATALYTIC_ACTIVITY` |
 | `go` | supports from `GOA` |
 | `go_independent` | `GOA` supports with `derived_from_uniprot: false` |
+| `go_experimental` | `GOA` supports with an experimental evidence code (EXP, IDA, IPI, IMP, IGI, IEP and the high-throughput codes) |
+| `go_electronic` | `GOA` supports with evidence code IEA |
 | `gocam` | supports from `GOCAM` |
 | `aigr` | supports from `AIGR_REVIEW` (the review's kept terms and core functions) |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |

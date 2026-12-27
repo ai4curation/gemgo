@@ -211,3 +211,28 @@ def test_invalid_record_is_rejected(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError):
         load_gene_function_set(path)
+
+
+@pytest.mark.parametrize(
+    ("codes", "experimental", "electronic"),
+    [
+        (["IDA"], True, False),
+        (["ECO:0000314"], True, False),  # ECO form of IDA
+        (["HDA"], True, False),  # high throughput counts as experimental
+        (["IEA"], False, True),
+        (["IBA", "ISS"], False, False),
+        (["IEA", "IMP"], True, True),
+    ],
+)
+def test_evidence_views(codes: list[str], experimental: bool, electronic: bool) -> None:
+    """go_experimental and go_electronic select GOA supports by evidence code."""
+    from gemgo.datamodel.gene_function import Activity, Support
+    from gemgo.genefunction import VIEWS
+
+    act = Activity(
+        reactions=["RHEA:14729"],
+        support=[Support(source="GOA", evidence_code=c) for c in codes]
+        + [Support(source="GOCAM", evidence_code="IDA")],
+    )
+    assert VIEWS["go_experimental"](act) is experimental
+    assert VIEWS["go_electronic"](act) is electronic
