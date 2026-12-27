@@ -20,6 +20,7 @@ nav:
       - Compartments: compartments.md
       - Models: models.md
       - COBRApy layer: cobra.md
+      - Knockout phenotypes: phenotypes.md
   - Reference:
       - Command line: cli.md
       - Python API: api.md

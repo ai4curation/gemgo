@@ -2,7 +2,7 @@
 
 Compare genome-scale metabolic models with curated gene function.
 
-Commands: ``align``, ``compartments``, ``handcheck-sample``, ``build-genefunctions``,
+Commands: ``align``, ``compartments``, ``handcheck-sample``, ``phenotypes``, ``build-genefunctions``,
 ``validate-genefunctions`` and ``fetch``.
 
 **Usage**:
@@ -22,6 +22,7 @@ $ gemgo [OPTIONS] COMMAND [ARGS]...
 * `validate-genefunctions`: Validate GeneFunctionSet files against the...
 * `fetch`: Download the reference data, models and...
 * `compartments`: Compare model reaction compartments with...
+* `phenotypes`: Score single-gene knockouts against mutant...
 * `handcheck-sample`: Draw a seeded sample of specific...
 
 ## `gemgo align`
@@ -115,6 +116,27 @@ $ gemgo compartments [OPTIONS]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out]
 * `--cases <path>`: YAML mapping each model to a list of gene symbol regexes; matching genes are listed under cases in the summary.
+* `--help`: Show this message and exit.
+
+## `gemgo phenotypes`
+
+Score single-gene knockouts against mutant viability, before and after repairs.
+
+Writes &lt;out-dir&gt;/&lt;model&gt;_phenotypes_summary.yaml (agreement at each stage
+and the genes each stage changes) and &lt;out-dir&gt;/&lt;model&gt;_phenotypes.yaml
+(the original and final call for each gene, and its observed phenotype).
+
+**Usage**:
+
+```console
+$ gemgo phenotypes [OPTIONS]
+```
+
+**Options**:
+
+* `--model <str>`: Model (only pomGEM is set up).  [default: pomGEM]
+* `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
+* `--out-dir <path>`: Output directory.  [default: out/phenotypes]
 * `--help`: Show this message and exit.
 
 ## `gemgo handcheck-sample`
