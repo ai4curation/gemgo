@@ -436,8 +436,14 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
 PARTICIPANT_VIEWS = {"gocam"}
 
 
-def activity_participants(act: Activity) -> Participants | None:
-    """The chemicals an activity states, if any.
+def activity_participants(act: Activity) -> list[Participants]:
+    """The chemicals an activity states, one set per source activity.
+
+    An exported activity can merge several source activities with the same GO
+    term (one GO-CAM activity per reaction a curator modelled); each
+    participant's ``record`` names the one it came from, and each record gives
+    its own set, so chemicals of different reactions are never pooled.
+    Participants without a record form one set.
 
     They are used whether or not the activity has Rhea reactions: those come
     from its GO term, and may be a reaction that cannot be compared (one with a
@@ -450,18 +456,29 @@ def activity_participants(act: Activity) -> Participants | None:
     ...     Participant(chemical="CHEBI:57292", role="INPUT"),
     ...     Participant(chemical="CHEBI:30031", role="OUTPUT"),
     ...     Participant(chemical="CHEBI:1", role="UNSPECIFIED")])
-    >>> activity_participants(act).label()
-    'CHEBI:57292 -> CHEBI:30031'
-    >>> activity_participants(Activity(reactions=["RHEA:10096"])) is None
-    True
+    >>> [p.label() for p in activity_participants(act)]
+    ['CHEBI:57292 -> CHEBI:30031']
+    >>> ndk = Activity(participants=[
+    ...     Participant(chemical="CHEBI:UDP", role="INPUT", record="m/a1"),
+    ...     Participant(chemical="CHEBI:UTP", role="OUTPUT", record="m/a1"),
+    ...     Participant(chemical="CHEBI:CDP", role="INPUT", record="m/a2"),
+    ...     Participant(chemical="CHEBI:CTP", role="OUTPUT", record="m/a2")])
+    >>> sorted(p.label() for p in activity_participants(ndk))
+    ['CHEBI:CDP -> CHEBI:CTP', 'CHEBI:UDP -> CHEBI:UTP']
+    >>> activity_participants(Activity(reactions=["RHEA:10096"]))
+    []
     """
-    if not act.participants:
-        return None
+    groups: dict[str | None, list[Any]] = {}
+    for p in act.participants or []:
+        groups.setdefault(p.record, []).append(p)
 
-    def role(r: str) -> frozenset[str]:
-        return frozenset(p.chemical for p in act.participants or [] if str(p.role) == r)
+    def role(parts: list[Any], r: str) -> frozenset[str]:
+        return frozenset(p.chemical for p in parts if str(p.role) == r)
 
-    return Participants(role("INPUT"), role("OUTPUT"))
+    return [
+        Participants(role(parts, "INPUT"), role(parts, "OUTPUT"))
+        for _, parts in sorted(groups.items(), key=lambda kv: kv[0] or "")
+    ]
 
 
 def reviewed(gene: GeneFunction) -> bool:
@@ -556,8 +573,9 @@ def annotations_from_set(
             ann.rheas[v] = {rhea.norm_rhea(x) for a in acts for x in a.reactions or []}
             ann.ecs[v] = activity_ecs(acts)
             if v in PARTICIPANT_VIEWS:
-                parts = {activity_participants(a) for a in acts}
-                ann.participants[v] = {p for p in parts if p is not None}
+                ann.participants[v] = {
+                    p for a in acts for p in activity_participants(a)
+                }
         out[gene] = ann
     return out
 

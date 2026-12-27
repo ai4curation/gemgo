@@ -177,7 +177,7 @@ class Activity(ConfiguredBaseModel):
     reactions: Optional[list[str]] = Field(default=None, description="""Rhea reaction CURIEs, as master (undirected) identifiers. Rhea compound identifiers (RHEA-COMP) are not reactions and never belong here.""")
     ec_numbers: Optional[list[str]] = Field(default=None, description="""EC numbers as CURIEs, such as EC:4.2.3.1 or EC:4.1.1.-.""")
     qualifier: Optional[ActivityQualifierEnum] = Field(default=None, description="""Whether the gene product carries out the activity itself or only as part of a complex.""")
-    participants: Optional[list[Participant]] = Field(default=None, description="""Chemical participants stated by the source (GO-CAM has_input and has_output). Participants of a Rhea reaction are not repeated here.""")
+    participants: Optional[list[Participant]] = Field(default=None, description="""Chemical participants stated by the source (GO-CAM has_input and has_output), as the source states them; they may repeat chemicals of the activity's Rhea reactions. When several source activities merge into one activity, each participant names the source activity it came from in ``record``, so that a consumer can rebuild each one.""")
     occurs_in: Optional[list[Term]] = Field(default=None, description="""GO cellular component terms where this activity occurs.""")
     status: Optional[CurationStatusEnum] = Field(default=None, description="""The reconciled judgement of the activity.""")
     support: Optional[list[Support]] = Field(default=None)
@@ -213,6 +213,7 @@ class Participant(ConfiguredBaseModel):
     chemical: str = Field(default=..., description="""ChEBI CURIE.""")
     label: Optional[str] = Field(default=None)
     role: Optional[ParticipantRoleEnum] = Field(default=None)
+    record: Optional[str] = Field(default=None, description="""The source activity that states this participant (for GO-CAM, the model and activity id, as in Support.record). Participants with the same record belong to one reaction; participants without a record are taken as one group.""")
 
 
 class Location(ConfiguredBaseModel):
