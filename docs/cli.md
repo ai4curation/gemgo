@@ -95,7 +95,7 @@ $ gemgo fetch [OPTIONS]
 
 **Options**:
 
-* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1]
+* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1, Fruitfly3]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--refresh / --no-refresh`: Re-download cached files.  [default: no-refresh]
 * `--help`: Show this message and exit.
@@ -112,7 +112,7 @@ $ gemgo compartments [OPTIONS]
 
 **Options**:
 
-* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1]
+* `--model <list[str]>`: Models.  [default: iML1515, iMM904, Recon3D, iRP911, pomGEM, iDrosophila1, Fruitfly3]
 * `--genefunctions <list[Path]>`: GeneFunctionSet files, one per organism.  [required]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out]

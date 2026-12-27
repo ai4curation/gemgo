@@ -50,7 +50,7 @@ by filtering supports:
 |---|---|
 | `gemgo.fetch` | downloads with atomic writes and provenance sidecars |
 | `gemgo.chem` | Rhea, MetaNetX and ChEBI reference; compound relations; one-to-one side pairing |
-| `gemgo.models` | loaders to a common `ModelReaction` form: BiGG JSON, SBML, iRP911 spreadsheets, iDrosophila1 JSON |
+| `gemgo.models` | loaders to a common `ModelReaction` form: BiGG JSON, SBML, iRP911 spreadsheets, iDrosophila1 JSON, Fruitfly3 RAVEN `.mat` |
 | `gemgo.genefunction` | read and validate `GeneFunctionSet`; source views; the UniProt/GOA fallback builder |
 | `gemgo.align` | reaction matching ladder, complex handling, gene categories |
 | `gemgo.compartments` | model compartment codes to GO cellular component; per-gene compartment comparison; the hand-check sampler |
@@ -88,6 +88,7 @@ takes every `GeneFunction` whose `gene_ids` contains one of them:
 | Recon3D | `NCBIGene:<entrez id>` (transcript suffix dropped) |
 | pomGEM | `ORF:<PomBase systematic id>` (UniProt ORF name) |
 | iDrosophila1 | `FlyBase:<current FBgn>` (secondary FBgns resolved with FlyBase) |
+| Fruitfly3 | `FlyBase:<FBgn>` (gene symbols resolved with FlyBase) |
 
 Records may carry other prefixes too (`ENSEMBL:`, `SGD:`, `PomBase:`,
 `symbol:`); the models above do not join on them.
