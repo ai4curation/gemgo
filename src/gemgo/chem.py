@@ -486,7 +486,12 @@ class Reference(RheaIndex):
 
     def start_model(self) -> None:
         """Discard what the previous model added, so results do not depend on
-        the order in which models are aligned."""
+        the order in which models are aligned.
+
+        Comparisons are remembered until the next call. They depend on the
+        formulas and ChEBI ids that a loader adds, so load the whole model
+        before comparing anything.
+        """
         self.chem: MutableMapping[str, str] = ChainMap({}, self._base_chem)
         self.formula: MutableMapping[str, str] = ChainMap({}, self._base_formula)
         self.mnx_chebi: MutableMapping[str, set[str]] = ChainMap({}, self._base_chebi)
@@ -494,6 +499,9 @@ class Reference(RheaIndex):
         self._up.clear()
         self.model_compounds: set[str] = set()
         self._in_model: dict[str, list[str]] = {}
+        # the answers of relation and chem_match so far
+        self._relations: dict[tuple[str, str], str | None] = {}
+        self._matches: dict[tuple[frozenset[str], ...], str | None] = {}
         self.mapping: Counter[str] = Counter()
         self.last_resolution = ""
 
@@ -635,6 +643,13 @@ class Reference(RheaIndex):
         representations), UNRESOLVED (neither has a formula or ChEBI link:
         generic proteins and polymers), or None.
         """
+        key = (a, b)
+        if key not in self._relations:
+            self._relations[key] = self._relation(a, b)
+        return self._relations[key]
+
+    def _relation(self, a: str, b: str) -> str | None:
+        """The comparison that :meth:`relation` remembers."""
         if form := self.form(a, b):
             return form
         if (self.equivalents(b) & self.ancestors(a)) or (
@@ -681,6 +696,13 @@ class Reference(RheaIndex):
         """
         if not (a.complete and b.complete):
             return None
+        key = (a.left, a.right, a.transported, b.left, b.right, b.transported)
+        if key not in self._matches:
+            self._matches[key] = self._chem_match(a, b)
+        return self._matches[key]
+
+    def _chem_match(self, a: Signature, b: Signature) -> str | None:
+        """The comparison that :meth:`chem_match` remembers."""
 
         def relation(x: str, y: str) -> str | None:
             rel = self.relation(x, y)

@@ -51,6 +51,6 @@ def test_reactions_of_currency_compounds_only(
         relation=lambda a, b: "SAME" if a == b else None,
         rhea_signature=lambda r: annotated,
     )
-    ref.chem_match = lambda a, b: Reference.chem_match(ref, a, b)
+    ref.chem_match = lambda a, b: Reference._chem_match(ref, a, b)
     rxn = ModelReaction("R", "", {"g"}, None, "g", set(), set(), None, in_model, "")
     assert index_model_by_rhea([rxn], ref)["1"] == ([rxn] if found else [])
