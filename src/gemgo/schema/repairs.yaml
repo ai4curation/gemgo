@@ -5,7 +5,7 @@ description: >-
   Edits to a metabolic model that gemgo phenotypes applies before scoring
   single-gene knockouts against mutant phenotypes. Medium corrections make the
   simulated medium match the one the mutants were grown on; repairs change
-  gene rules where gene reviews or annotations show the rule is wrong. Each
+  reactions and gene rules using evidence from reviews and annotations. Each
   edit names the genes whose knockout it is expected to change and quotes its
   evidence. One file per model (src/gemgo/data/repairs/<model>.yaml).
 license: MIT
@@ -70,7 +70,7 @@ classes:
         required: true
 
   Repair:
-    description: A change to the gene rules of one or more reactions.
+    description: A change to one or more reactions or their gene rules.
     attributes:
       id:
         identifier: true
@@ -103,14 +103,30 @@ classes:
         required: true
 
   RuleEdit:
-    description: The new gene rule of one reaction.
+    description: A reaction edit. Omitting action replaces the gene rule.
     attributes:
-      reaction:
-        required: true
-        description: The model's reaction id.
-      rule:
-        required: true
-        description: The new rule, written in the file's gene id scheme.
+      reaction: {required: true}
+      action: {range: EditAction}
+      rule: {description: Gene rule in the file's declared gene ID scheme.}
+      equation: {description: COBRA reaction equation for add or replace.}
+      metabolites:
+        range: NewMetabolite
+        multivalued: true
+        inlined_as_list: true
+        description: Metabolites introduced by an added reaction.
+    any_of:
+      - slot_conditions: {action: {equals_string: set_rule}, rule: {required: true}}
+      - slot_conditions: {action: {equals_string: remove, required: true}}
+      - slot_conditions: {action: {equals_string: add, required: true}, equation: {required: true}}
+      - slot_conditions: {action: {equals_string: replace, required: true}, equation: {required: true}}
+
+  NewMetabolite:
+    attributes:
+      id: {identifier: true}
+      name: {required: true}
+      compartment: {required: true}
+      formula: {}
+      charge: {range: integer}
 
   Evidence:
     description: A source, with a verbatim quote where one was retrieved.
@@ -126,8 +142,12 @@ classes:
         description: A remark on the source.
 
 enums:
+  EditAction:
+    permissible_values: {set_rule: {}, add: {}, replace: {}, remove: {}}
   RepairKindEnum:
     permissible_values:
+      REACTION_CHEMISTRY:
+        description: Add, remove or replace a reaction to reflect its evidence-backed chemistry.
       MISSING_PARALOG:
         description: A gene that carries out the reaction is absent from the rule.
       WRONG_ALTERNATIVE:

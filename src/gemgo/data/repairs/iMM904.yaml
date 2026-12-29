@@ -1,0 +1,40 @@
+model: iMM904
+gene_id_scheme: Yeast systematic ORF identifiers
+repairs:
+  - id: gpd_isozymes
+    kind: MISSING_PARALOG
+    basis: REVIEW
+    genes: [YDL022W, YOL059W]
+    edits:
+      - {reaction: G3PD1ir, rule: YDL022W or YOL059W}
+    reviews: [genes/yeast/GPD1/GPD1-ai-review.yaml, genes/yeast/GPD2/GPD2-ai-review.yaml]
+    rationale: Both isozymes reduce dihydroxyacetone phosphate.
+    evidence:
+      - source: UniProtKB:P41911 CC FUNCTION
+        quote: Catalyzes the production of glycerol under anaerobic growth conditions.
+  - id: dal3_lyase
+    kind: REACTION_CHEMISTRY
+    basis: REVIEW
+    genes: [YIR032C, YBR208C]
+    edits:
+      - {action: replace, reaction: UGLYCH, equation: 'urdglyc_c --> glx_c + urea_c'}
+    reviews: [genes/yeast/DAL3/DAL3-ai-review.yaml]
+    rationale: Dal3 releases urea, which requires Dur1,2 for use as nitrogen.
+    evidence:
+      - source: UniProtKB:P32459 CC CATALYTIC ACTIVITY
+        quote: (S)-ureidoglycolate = urea + glyoxylate
+  - id: bna7_formamidase
+    kind: REACTION_CHEMISTRY
+    basis: REVIEW
+    genes: [YJL060W, YDR428C]
+    edits:
+      - {action: remove, reaction: ASPOcm}
+      - {action: remove, reaction: QULNS}
+      - {reaction: FKYNH, rule: YDR428C}
+    reviews: [genes/yeast/BNA3/BNA3-ai-review.yaml, genes/yeast/BNA7/BNA7-ai-review.yaml]
+    rationale: Remove the prokaryotic quinolinate bypass and assign kynurenine formamidase to BNA7.
+    evidence:
+      - source: UniProtKB:Q04066 CC CATALYTIC ACTIVITY
+        quote: N-formyl-L-kynurenine + H2O = L-kynurenine + formate + H(+)
+      - source: DOI:10.1016/S0014-5793(02)02585-1
+        quote: Also, we show that under anaerobic conditions S. cerevisiae is a nicotinic acid auxotroph.

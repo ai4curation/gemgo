@@ -1,61 +1,71 @@
 # Knockout phenotypes
 
-`gemgo phenotypes` scores a model's single-gene knockouts against observed
-deletion phenotypes, before and after a set of edits recorded as data. Only
-pomGEM is set up so far, scored against PomBase's viability calls for the
-fission yeast deletion collection.
+Run a packaged phenotype experiment with `gemgo phenotypes --model MODEL`.
+The command writes two YAML files to `--out-dir` (default
+`out/phenotypes`). It downloads the model and observed data through the
+gemgo cache and records file provenance in the summary.
 
-```bash
-gemgo phenotypes --model pomGEM --out-dir out/phenotypes
-```
+| Model | Experiments |
+| --- | --- |
+| pomGEM (default) | Single-gene viability on YES medium against the PomBase deletion collection |
+| iMM904 | Anaerobic glycerol secretion, growth on allantoin as sole nitrogen source, aerobic and anaerobic de novo NAD⁺ precursor flux |
+| iML1515 | Growth on ribose as sole carbon source |
 
-## What it does
+## Viability screen
 
-1. Loads the model on the medium its knockouts should be simulated on. For
-   pomGEM this is YES, from the authors' Zenodo supplement, with every other
-   exchange closed to uptake, as in their own knockout script. Our calls on
-   this setup reproduce the supplement's lethal and viable calls for all 724
-   genes.
-2. Knocks out each gene in turn and calls it `lethal` (growth below 1% of
-   wild type), `reduced` (below 95%) or `normal`.
-3. Compares the calls with the observed phenotypes. Agreement counts only
-   genes with a `viable` or `inviable` call, and only the published model's
-   genes, so that genes a repair adds do not inflate it.
-4. Repeats this after the medium corrections, then after each repair in turn,
-   and lists the genes whose call each step changes.
+The pomGEM setup closes exchange reactions to uptake and applies YES bounds
+from the model authors' supplement. The original model reproduces their calls
+for all 724 genes. Each single knockout is called lethal below 1% of
+wild-type growth, reduced below 95%, or normal. The screen repeats after
+medium correction and after each successive repair.
 
-## Repairs as data
+`<model>_phenotypes_summary.yaml` records wild-type growth, agreement,
+confusion counts and changed predictions at each stage. Agreement counts
+published-model genes with viable or inviable observations.
+`<model>_phenotypes.yaml` gives original, final and observed calls by gene.
+PomBase updates its unversioned viability file. Reuse the archived cache to
+repeat a run with the same observations.
 
-Edits live in `src/gemgo/data/repairs/<model>.yaml` and are validated against
-the LinkML schema `src/gemgo/schema/repairs.yaml`. There are two kinds:
+## Targeted experiments
 
-- **Medium corrections** make the simulated medium match the one the mutants
-  were grown on: open an exchange, and add a transport reaction when the model
-  has none. YES is supplemented with adenine and uracil, but the supplement's
-  medium file closes both and pomGEM has no transporter for either, so every
-  purine and pyrimidine auxotroph was predicted lethal.
-- **Repairs** replace gene rules. Each names its kind (`MISSING_PARALOG`,
-  `WRONG_ALTERNATIVE`, `COMPLEX_AS_ALTERNATIVES`), whether it rests on a gene
-  review or on curated annotation alone, the genes whose knockout it should
-  change, and verbatim evidence.
+Each readout starts from the published model's medium and applies its listed
+uptake bounds. The runner measures every declared genotype on that medium,
+then with any listed bypasses closed, then with the named repair applied.
+Each experiment is independent. The summary lists sources, units and stages.
+The phenotype file gives values and qualitative agreement by experiment,
+stage and genotype.
 
-A repair is accepted on its evidence, not on whether it improves the score;
-the score shows what each one changes.
+- **Secretion** reports exchange flux from parsimonious FBA at optimal growth
+  and the corresponding growth rate in h⁻¹. The glycerol setup includes the
+  sterol and fatty-acid supplements and six reaction closures from the yeast
+  audit. The published model's baseline is recorded before closure.
+- **Growth** uses the model's biomass objective. A feasible zero optimum is
+  recorded as zero. An infeasible mutant has an absent growth call, a null
+  value and the solver status. The rbsD observation is impaired ribose use,
+  scored as a reduction relative to wild type.
+- **Production** maximizes the configured reaction flux. For de novo NAD⁺
+  synthesis the readout is NNDPR, the precursor step used in the yeast audit.
+  BNA7 has no reaction in published iMM904, so its original knockout equals
+  wild type.
 
-## Outputs
-
-- `<model>_phenotypes_summary.yaml`: provenance (including the PomBase file's
-  checksum, since PomBase updates it daily), and for each stage the wild-type
-  growth, agreement counts, the call-by-phenotype table and the changed genes.
-- `<model>_phenotypes.yaml`: for each gene, its original and final call and its
-  observed phenotype.
-
-PomBase publishes `FYPOviability.tsv` without versions. The cache keeps the
-copy used, and the summary records its retrieval time and checksum; to
-reproduce a published result, use the copy archived with it.
+The rbsD setup reconstructs the experiment from the review and iML1515.
+The transporter supplies a distinct cytosolic pyranose pool, and RbsD
+connects that pool to the ribose used by ribokinase. This makes the assumed
+dependence on enzymatic interconversion explicit.
 
 ## Adding a model
 
-Add a `PhenotypeSetup` to `gemgo.phenotypes.SETUPS`: how to load the model on
-the right medium, where the observed phenotypes come from, and how gene ids in
-the repair file and in the phenotype data map to the model's.
+Add `src/gemgo/data/phenotypes/<model>.yaml` with the loader, gene-ID
+mapping and either a viability table or targeted readouts. An empty
+`gene_id_scheme` uses native model IDs. Each targeted readout declares its
+medium changes, repair, measured quantity, genotypes and observation source.
+The LinkML schema is `src/gemgo/schema/phenotypes.yaml`.
+
+Define the edits in `src/gemgo/data/repairs/<model>.yaml`. An edit with
+`reaction` and `rule` updates the gene rule. An `add` or `replace` action
+uses a COBRA reaction equation whose arrow sets the bounds. Replacing an
+equation retains the existing gene rule unless a rule is supplied. An added
+reaction can declare new metabolites. A `remove` action removes the named
+reaction. Each repair records its biological rationale, affected genes and
+evidence. Run `just test` to validate all packaged setups and repair sets
+and exercise the runner on the toy model.

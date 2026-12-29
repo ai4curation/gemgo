@@ -1,0 +1,24 @@
+model: pomGEM
+default: true
+loader: zipped_sbml
+source:
+  url: https://zenodo.org/api/records/6513463/files/pombeModellingSupplements.zip/content
+  path: pomgem_zenodo_6513463/pombeModellingSupplements.zip
+  md5: 112f78af8fd916890fbf3291255c3371
+  member: models/pomGEM.xml
+drop_group_member: R_RXN00051
+gene_id_scheme:
+  to_model: {pattern: '^(.+)\.([^.]+)$', replacement: '\1_\2'}
+  from_model: {pattern: '^(SP[A-Z0-9]+)_(\d+c?)$', replacement: '\1.\2'}
+medium_table:
+  member: data/Figure1/YES_medium_updated.txt
+  reset_name_contains: exchange
+  reset_lower: 0
+  reset_upper: 1000
+  reaction_column: rid
+  reaction_prefix: R_
+  lower_column: LB
+  upper_column: UB
+viability:
+  url: https://www.pombase.org/data/annotations/Phenotype_annotations/FYPOviability.tsv
+  path: pombase/FYPOviability.tsv

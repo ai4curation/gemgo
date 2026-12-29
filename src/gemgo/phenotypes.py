@@ -1,43 +1,26 @@
-"""Score single-gene knockouts against mutant viability.
-
-A model's knockout predictions are compared with observed deletion
-phenotypes, before and after the edits in ``data/repairs/<model>.yaml``:
-medium corrections, which make the simulated medium match the one the mutants
-were grown on, and repairs, which change gene rules. Only pomGEM is set up so
-far, against PomBase's viability calls for the deletion collection.
-
-The examples use ``toy_model()`` from ``gemgo.cobra``: uptake of A limited to
-10, R1 (A -> B) with rule ``g1 or g2``, R2 (B -> C) with rule ``g3``, and
-export of C as the objective.
-"""
+"""Score configured mutant phenotypes before and after evidence-backed model edits."""
 
 from __future__ import annotations
 
 import csv
-import io
 import re
-import zipfile
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from functools import partial
 from importlib import resources
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from gemgo.cobra import single_gene_knockouts
 from gemgo.fetch import Cache
+from gemgo.phenotype_setup import load_model, load_setup, mapped_id
 
 if TYPE_CHECKING:
     import cobra
 
 LETHAL_FRACTION = 0.01
 REDUCED_FRACTION = 0.95
-
-POMBASE_VIABILITY_URL = (
-    "https://www.pombase.org/data/annotations/Phenotype_annotations/FYPOviability.tsv"
-)
 
 
 def load_repairs(model_id: str) -> dict[str, Any]:
@@ -119,7 +102,7 @@ def map_rule(rule: str, gene_id: Callable[[str], str]) -> str:
 def apply_repairs(
     model: cobra.Model, repairs: list[dict[str, Any]], gene_id: Callable[[str], str]
 ) -> None:
-    """Replace the gene rules the repairs name.
+    """Apply rule and reaction edits in declaration order.
 
     >>> from gemgo.cobra import toy_model
     >>> m = toy_model()
@@ -127,11 +110,32 @@ def apply_repairs(
     >>> knockout_calls(m)["calls"]
     {'g1': 'lethal', 'g2': 'lethal', 'g3': 'lethal'}
     """
+    from cobra import Metabolite, Reaction
+
     for rep in repairs:
-        for e in rep["edits"]:
-            model.reactions.get_by_id(e["reaction"]).gene_reaction_rule = map_rule(
-                e["rule"], gene_id
-            )
+        for edit in rep["edits"]:
+            kind = edit.get("action", "set_rule")
+            rid = edit["reaction"]
+            if kind == "remove":
+                model.remove_reactions([model.reactions.get_by_id(rid)])
+                continue
+            if kind == "add":
+                if rid in model.reactions:
+                    raise ValueError(f"Reaction {rid} already exists")
+                reaction = Reaction(rid)
+                model.add_reactions([reaction])
+                for spec in edit.get("metabolites", []):
+                    if spec["id"] in model.metabolites:
+                        raise ValueError(f"Metabolite {spec['id']} already exists")
+                    model.add_metabolites([Metabolite(**spec)])
+            else:
+                reaction = model.reactions.get_by_id(rid)
+            if kind in ("add", "replace"):
+                reaction.build_reaction_from_string(edit["equation"])
+            elif kind != "set_rule":
+                raise ValueError(f"Unknown edit action {kind}")
+            if kind == "set_rule" or "rule" in edit:
+                reaction.gene_reaction_rule = map_rule(edit["rule"], gene_id)
 
 
 def confusion(
@@ -172,102 +176,101 @@ def agreement(calls: dict[str, str], observed: dict[str, str]) -> dict[str, int]
     }
 
 
-# --- pomGEM ---------------------------------------------------------------
+def run_readout(
+    model: cobra.Model,
+    assay: dict[str, Any],
+    gene_id: Callable[[str], str],
+    *,
+    original_rules: bool = True,
+) -> dict:
+    """Measure each genotype on the current medium under the declared objective.
 
-POMGEM_YES_MEDIUM = "data/Figure1/YES_medium_updated.txt"
-# A group member that names a reaction the file does not define; COBRApy
-# refuses the whole file because of it.
-POMGEM_DANGLING_GROUP_MEMBER = "R_RXN00051"
-
-
-def pomgem_gene_id(systematic: str) -> str:
-    """pomGEM's gene id for a PomBase systematic id.
-
-    >>> pomgem_gene_id("SPAC1F7.05"), pomgem_gene_id("SPBPB21E7.01c")
-    ('SPAC1F7_05', 'SPBPB21E7_01c')
+    >>> from gemgo.cobra import toy_model
+    >>> assay = {"kind": "production", "reaction": "EX_C",
+    ...          "genotypes": [{"id": "double", "genes": ["g1", "g2"], "observed": "absent"}]}
+    >>> run_readout(toy_model(), assay, str)["double"]["value"]
+    0.0
     """
-    head, _, tail = systematic.rpartition(".")
-    return f"{head}_{tail}" if head else systematic
+    from cobra.flux_analysis import pfba
+
+    results = {}
+    for genotype in assay["genotypes"]:
+        with model:
+            for gene in genotype.get("genes", []):
+                gid = gene_id(gene)
+                if (
+                    original_rules
+                    and gid not in model.genes
+                    and gene in assay.get("absent_in_original", [])
+                ):
+                    continue
+                model.genes.get_by_id(gid).knock_out()
+            kind = assay["kind"]
+            if kind == "production":
+                model.objective = assay["reaction"]
+            solution = model.optimize()
+            if solution.status == "infeasible" and kind == "growth":
+                entry = {"value": None, "status": solution.status, "call": "absent"}
+                results[genotype["id"]] = entry
+                continue
+            if solution.status != "optimal":
+                raise ValueError(f"{genotype['id']}: solver status {solution.status}")
+            value = solution.objective_value
+            entry = {}
+            if kind == "secretion":
+                entry["growth"] = round(value, 6)
+                value = pfba(model).fluxes[assay["reaction"]]
+            call = "present" if value > model.tolerance else "absent"
+            entry.update(value=round(float(value), 6) or 0.0, call=call)
+            results[genotype["id"]] = entry
+    for genotype in assay["genotypes"]:
+        if observed := genotype.get("observed"):
+            entry = results[genotype["id"]]
+            agrees = observed == entry["call"]
+            if observed == "reduced":
+                reference = results[genotype["reduced_from"]]["value"]
+                if reference is None or reference <= model.tolerance:
+                    raise ValueError(
+                        "Reduced growth requires a growing reference genotype"
+                    )
+                agrees = (entry["value"] or 0.0) < reference - model.tolerance
+            entry.update(observed=observed, agrees=agrees)
+    return results
 
 
-def load_pomgem_cobra(cache: Cache) -> cobra.Model:
-    """pomGEM as a COBRApy model on YES medium, as in the authors' knockout scan.
-
-    Every exchange is closed to uptake, then the bounds of the supplement's
-    YES medium file are applied.
-    """
-    import tempfile
-
-    import cobra
-
-    from gemgo.models import POMGEM_RECORD, fetch_pomgem
-
-    sbml = fetch_pomgem(cache)
-    text = re.sub(
-        rf'<groups:member [^>]*groups:idRef="{POMGEM_DANGLING_GROUP_MEMBER}"[^>]*/>',
-        "",
-        sbml.read_text(),
-    )
-    with tempfile.NamedTemporaryFile("w", suffix=".xml") as f:
-        f.write(text)
-        f.flush()
-        model = cobra.io.read_sbml_model(f.name)
-    for r in model.reactions:
-        if "exchange" in (r.name or ""):
-            r.bounds = (0, 1000)
-    zpath = cache.path(
-        f"pomgem_zenodo_{POMGEM_RECORD}", "pombeModellingSupplements.zip"
-    )
-    with zipfile.ZipFile(zpath) as zf:
-        rows = list(csv.DictReader(io.TextIOWrapper(zf.open(POMGEM_YES_MEDIUM))))
-    for row in rows:
-        model.reactions.get_by_id(row["rid"].removeprefix("R_")).bounds = (
-            float(row["LB"]),
-            float(row["UB"]),
-        )
-    return model
-
-
-def read_pombase_viability(path: Path) -> dict[str, str]:
-    """PomBase's viability call for each gene, keyed by systematic id."""
-    with path.open() as fh:
-        return {
-            row[0]: row[1] for row in csv.reader(fh, delimiter="\t") if len(row) >= 2
-        }
-
-
-def pombase_viability(cache: Cache) -> dict[str, str]:
-    """PomBase viability calls from the download cache."""
-    path = cache.download(
-        POMBASE_VIABILITY_URL, cache.path("pombase", "FYPOviability.tsv")
-    )
-    return read_pombase_viability(path)
-
-
-@dataclass
-class PhenotypeSetup:
-    """How to load a model and the phenotypes its knockouts are scored against."""
-
-    load: Callable[[Cache], cobra.Model]
-    observed: Callable[[Cache], dict[str, str]]
-    gene_id: Callable[[str], str]
-    observed_id: Callable[[str], str]
-
-
-def _pomgem_observed_id(gene: str) -> str:
-    from gemgo.models import systematic_id
-
-    return systematic_id(gene) or gene
-
-
-SETUPS = {
-    "pomGEM": PhenotypeSetup(
-        load=load_pomgem_cobra,
-        observed=pombase_viability,
-        gene_id=pomgem_gene_id,
-        observed_id=_pomgem_observed_id,
-    )
-}
+def experiment_stages(
+    model: cobra.Model, setup: dict, edits: dict, gene_id: Callable[[str], str]
+) -> dict:
+    """Repeat each experiment independently on its stated medium."""
+    repairs = {r["id"]: r for r in edits["repairs"]}
+    experiments = {}
+    stages = []
+    for assay in setup["readouts"]:
+        with model:
+            for bound in assay.get("medium", []):
+                model.reactions.get_by_id(bound["reaction"]).lower_bound = bound[
+                    "lower"
+                ]
+            readings = {"original": run_readout(model, assay, gene_id)}
+            if blocked := assay.get("block", []):
+                for rid in blocked:
+                    model.reactions.get_by_id(rid).knock_out()
+                readings["bypasses_closed"] = run_readout(model, assay, gene_id)
+            repair = repairs[assay["repair"]]
+            apply_repairs(model, [repair], gene_id)
+            readings[repair["id"]] = run_readout(
+                model, assay, gene_id, original_rules=False
+            )
+            experiments[assay["id"]] = readings
+            stages.append(
+                {
+                    "experiment": assay["id"],
+                    "units": assay["units"],
+                    "source": assay["observed_source"],
+                    "stages": list(readings),
+                }
+            )
+    return {"stages": stages, "readouts": experiments}
 
 
 def score_stages(cache: Cache, model_id: str) -> dict[str, Any]:
@@ -276,10 +279,18 @@ def score_stages(cache: Cache, model_id: str) -> dict[str, Any]:
     Stages are cumulative: the published model on its stated medium, then
     with the medium corrections, then with each repair added in file order.
     """
-    setup = SETUPS[model_id]
+    setup = load_setup(model_id)
     edits = load_repairs(model_id)
-    observed_raw = setup.observed(cache)
-    model = setup.load(cache)
+    model = load_model(cache, setup)
+    scheme = setup["gene_id_scheme"]
+    gene_id = partial(mapped_id, mapping=scheme.get("to_model"))
+    if "readouts" in setup:
+        return experiment_stages(model, setup, edits, gene_id)
+    source = setup["viability"]
+    with cache.fetch(source["url"], source["path"]).open() as fh:
+        observed_raw = {
+            r[0]: r[1] for r in csv.reader(fh, delimiter="\t") if len(r) >= 2
+        }
     stages: list[tuple[str, Any]] = [("original", None), ("medium_corrected", "medium")]
     stages += [(rep["id"], rep) for rep in edits.get("repairs", [])]
 
@@ -289,12 +300,14 @@ def score_stages(cache: Cache, model_id: str) -> dict[str, Any]:
     for name, step in stages:
         if step == "medium":
             apply_medium_corrections(
-                model, edits.get("medium_corrections", []), setup.gene_id
+                model, edits.get("medium_corrections", []), gene_id
             )
         elif step is not None:
-            apply_repairs(model, [step], setup.gene_id)
+            apply_repairs(model, [step], gene_id)
         res = knockout_calls(model)
-        calls = {setup.observed_id(g): c for g, c in res["calls"].items()}
+        calls = {
+            mapped_id(g, scheme.get("from_model")): c for g, c in res["calls"].items()
+        }
         observed = {g: observed_raw[g] for g in calls if g in observed_raw}
         # Agreement counts only the published model's genes, so that genes a
         # repair adds do not inflate it; their calls are listed under changed.
