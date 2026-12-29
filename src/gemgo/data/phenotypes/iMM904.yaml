@@ -1,0 +1,60 @@
+model: iMM904
+loader: bigg_json
+gene_id_scheme: {}
+readouts:
+  - id: anaerobic_glycerol
+    repair: gpd_isozymes
+    kind: secretion
+    reaction: EX_glyc_e
+    units: mmol/gDW/h
+    observed_source: DOI:10.1093/emboj/16.9.2179
+    medium:
+      - {reaction: EX_glc__D_e, lower: -10}
+      - {reaction: EX_o2_e, lower: 0}
+      - {reaction: EX_ergst_e, lower: -0.05}
+      - {reaction: EX_zymst_e, lower: -0.05}
+      - {reaction: EX_hdcea_e, lower: -0.05}
+      - {reaction: EX_ocdca_e, lower: -0.05}
+      - {reaction: EX_ocdcea_e, lower: -0.05}
+      - {reaction: EX_ocdcya_e, lower: -0.05}
+    block: [GLYCDy, G3PDm, FRDcm, FRDm, GLUSx, THRA]
+    genotypes:
+      - {id: WT, observed: present}
+      - {id: gpd1, genes: [YDL022W], observed: present}
+      - {id: gpd2, genes: [YOL059W], observed: present}
+      - {id: gpd1_gpd2, genes: [YDL022W, YOL059W], observed: absent}
+  - id: allantoin_sole_nitrogen
+    repair: dal3_lyase
+    kind: growth
+    units: 1/h
+    observed_source: genes/yeast/DAL3/DAL3-ai-review.yaml
+    medium:
+      - {reaction: EX_nh4_e, lower: 0}
+      - {reaction: EX_alltn_e, lower: -10}
+    genotypes:
+      - {id: WT, observed: present}
+      - {id: 'dur1,2', genes: [YBR208C], observed: absent}
+      - {id: dal3, genes: [YIR032C]}
+  - id: aerobic_de_novo_NAD
+    repair: bna7_formamidase
+    kind: production
+    reaction: NNDPR
+    units: mmol/gDW/h
+    observed_source: DOI:10.1021/bi701172v
+    block: [ASPOcm, QULNS]
+    absent_in_original: [YDR428C]
+    genotypes:
+      - {id: WT, observed: present}
+      - {id: bna3, genes: [YJL060W], observed: present}
+      - {id: bna7, genes: [YDR428C], observed: absent}
+      - {id: bna3_bna7, genes: [YJL060W, YDR428C]}
+  - id: anaerobic_de_novo_NAD
+    repair: bna7_formamidase
+    kind: production
+    reaction: NNDPR
+    units: mmol/gDW/h
+    observed_source: DOI:10.1016/S0014-5793(02)02585-1
+    medium:
+      - {reaction: EX_o2_e, lower: 0}
+    genotypes:
+      - {id: WT, observed: absent}

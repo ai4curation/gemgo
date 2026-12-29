@@ -22,7 +22,7 @@ $ gemgo [OPTIONS] COMMAND [ARGS]...
 * `validate-genefunctions`: Validate GeneFunctionSet files against the...
 * `fetch`: Download the reference data, models and...
 * `compartments`: Compare model reaction compartments with...
-* `phenotypes`: Score single-gene knockouts against mutant...
+* `phenotypes`: Score configured knockout experiments...
 * `requirements`: Check a model against known dietary...
 * `handcheck-sample`: Draw a seeded sample of specific...
 
@@ -121,11 +121,9 @@ $ gemgo compartments [OPTIONS]
 
 ## `gemgo phenotypes`
 
-Score single-gene knockouts against mutant viability, before and after repairs.
+Score configured knockout experiments before and after model repairs.
 
-Writes &lt;out-dir&gt;/&lt;model&gt;_phenotypes_summary.yaml (agreement at each stage
-and the genes each stage changes) and &lt;out-dir&gt;/&lt;model&gt;_phenotypes.yaml
-(the original and final call for each gene, and its observed phenotype).
+Writes a phenotype summary and per-gene calls or quantitative readouts.
 
 **Usage**:
 
@@ -135,7 +133,7 @@ $ gemgo phenotypes [OPTIONS]
 
 **Options**:
 
-* `--model <str>`: Model (only pomGEM is set up).  [default: pomGEM]
+* `--model <str>`: Model with a packaged phenotype setup.
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out/phenotypes]
 * `--help`: Show this message and exit.

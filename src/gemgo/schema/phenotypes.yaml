@@ -1,0 +1,86 @@
+id: https://github.com/ai4curation/gemgo/schema/phenotypes
+name: phenotypes
+title: Model inputs, media, observed phenotypes and knockout assays
+prefixes:
+  linkml: https://w3id.org/linkml/
+  gemgo: https://github.com/ai4curation/gemgo/schema/
+default_prefix: gemgo
+imports: [linkml:types]
+classes:
+  PhenotypeSetup:
+    tree_root: true
+    exactly_one_of:
+      - slot_conditions: {viability: {required: true}}
+      - slot_conditions: {readouts: {required: true}}
+    attributes:
+      model: {required: true}
+      default: {range: boolean}
+      loader: {range: Loader, required: true}
+      source: {range: Archive}
+      drop_group_member:
+        description: Remove this invalid SBML Groups member before loading.
+      gene_id_scheme: {range: GeneIdScheme, required: true}
+      medium_table: {range: MediumTable}
+      viability: {range: Download, description: Two-column tab-separated gene and viability calls.}
+      readouts: {range: Readout, multivalued: true, inlined_as_list: true}
+  Download:
+    attributes:
+      url: {range: uri, required: true}
+      path: {required: true}
+  Archive:
+    is_a: Download
+    attributes:
+      member: {required: true}
+      md5: {}
+  GeneIdScheme:
+    description: An empty mapping uses model IDs directly.
+    attributes:
+      to_model: {range: Substitution}
+      from_model: {range: Substitution}
+  Substitution:
+    attributes:
+      pattern: {required: true}
+      replacement: {required: true}
+  MediumTable:
+    description: Reset selected reactions then apply bounds from a CSV in the model archive.
+    attributes:
+      member: {required: true}
+      reset_name_contains: {required: true}
+      reset_lower: {range: float, required: true}
+      reset_upper: {range: float, required: true}
+      reaction_column: {required: true}
+      reaction_prefix: {}
+      lower_column: {required: true}
+      upper_column: {required: true}
+  Readout:
+    any_of:
+      - slot_conditions: {kind: {equals_string: growth}}
+      - slot_conditions: {reaction: {required: true}}
+    attributes:
+      id: {identifier: true}
+      repair: {required: true}
+      kind: {range: ReadoutKind, required: true}
+      observed_source: {required: true}
+      units: {required: true}
+      reaction: {description: Exchange flux at parsimonious optimal growth or reaction to maximize.}
+      medium: {range: UptakeBound, multivalued: true, inlined_as_list: true}
+      block: {multivalued: true, description: Reactions closed after the published-model baseline.}
+      absent_in_original: {multivalued: true, description: Explicitly unrepresented genes whose original knockout equals wild type.}
+      genotypes: {range: Genotype, multivalued: true, inlined_as_list: true, required: true}
+  UptakeBound:
+    attributes:
+      reaction: {required: true}
+      lower: {range: float, required: true}
+  Genotype:
+    attributes:
+      id: {identifier: true}
+      genes: {multivalued: true}
+      observed: {range: Call}
+      reduced_from: {description: Reference genotype for an observed reduction in growth.}
+enums:
+  Loader:
+    permissible_values: {bigg_json: {}, zipped_sbml: {}}
+  ReadoutKind:
+    permissible_values: {secretion: {}, production: {}, growth: {}}
+  Call:
+    permissible_values: {present: {}, absent: {}, reduced: {}}

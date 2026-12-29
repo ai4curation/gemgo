@@ -1,0 +1,15 @@
+model: iML1515
+loader: bigg_json
+gene_id_scheme: {}
+readouts:
+  - id: ribose_sole_carbon
+    repair: rbsD_pyranase
+    kind: growth
+    units: 1/h
+    observed_source: DOI:10.1074/jbc.M402016200 (impaired ribose use, not a quantitative growth rate)
+    medium:
+      - {reaction: EX_glc__D_e, lower: 0}
+      - {reaction: EX_rib__D_e, lower: -10}
+    genotypes:
+      - {id: WT, observed: present}
+      - {id: rbsD, genes: [b3748], observed: reduced, reduced_from: WT}

@@ -303,23 +303,24 @@ def compartments(
 
 @app.command()
 def phenotypes(
-    model_id: str = typer.Option(
-        "pomGEM", "--model", help="Model (only pomGEM is set up)."
+    model_id: str | None = typer.Option(
+        None, "--model", help="Model with a packaged phenotype setup."
     ),
     cache_dir: Path = CACHE_OPT,
     out_dir: Path = typer.Option(Path("out/phenotypes"), help="Output directory."),
 ) -> None:
-    """Score single-gene knockouts against mutant viability, before and after repairs.
+    """Score configured knockout experiments before and after model repairs.
 
-    Writes <out-dir>/<model>_phenotypes_summary.yaml (agreement at each stage
-    and the genes each stage changes) and <out-dir>/<model>_phenotypes.yaml
-    (the original and final call for each gene, and its observed phenotype).
+    Writes a phenotype summary and per-gene calls or quantitative readouts.
     """
-    from gemgo.phenotypes import SETUPS, score_stages
+    from gemgo.phenotype_setup import default_setup, setup_ids
+    from gemgo.phenotypes import score_stages
 
-    if model_id not in SETUPS:
+    if model_id is None:
+        model_id = default_setup()
+    if model_id not in setup_ids():
         raise typer.BadParameter(
-            f"{model_id}: no phenotype setup (have {', '.join(SETUPS)})"
+            f"{model_id}: no phenotype setup (have {', '.join(setup_ids())})"
         )
     cache = Cache(cache_dir)
     res = score_stages(cache, model_id)
@@ -331,7 +332,10 @@ def phenotypes(
         {"provenance": provenance, "model": model_id, "stages": res["stages"]},
         out_dir / f"{model_id}_phenotypes_summary.yaml",
     )
-    dump_yaml(res["genes"], out_dir / f"{model_id}_phenotypes.yaml")
+    dump_yaml(
+        res["genes"] if "genes" in res else res["readouts"],
+        out_dir / f"{model_id}_phenotypes.yaml",
+    )
 
 
 @app.command()

@@ -1,0 +1,28 @@
+model: iML1515
+gene_id_scheme: E. coli locus tags
+repairs:
+  - id: rbsD_pyranase
+    kind: REACTION_CHEMISTRY
+    basis: REVIEW
+    genes: [b3748]
+    reviews: [genes/ECOLI/rbsD/rbsD-ai-review.yaml]
+    rationale: >-
+      Reconstruction of the reported repair. The published model lumps ribose
+      anomers. Split out the pyranose delivered by the ribose ABC transporter;
+      let pyranase supply the existing cytosolic ribose pool used by ribokinase.
+      RHEA_25432 and CHEBI_27476_c are local model identifiers for this edit.
+    edits:
+      - action: add
+        reaction: RHEA_25432
+        equation: CHEBI_27476_c <=> rib__D_c
+        rule: b3748
+        metabolites:
+          - {id: CHEBI_27476_c, name: beta-D-ribopyranose, compartment: c, formula: C5H10O5, charge: 0}
+      - action: replace
+        reaction: RIBabcpp
+        equation: atp_c + h2o_c + rib__D_p --> adp_c + h_c + pi_c + CHEBI_27476_c
+        rule: (b4230 and b4227 and b4485 and b4231) or (b3750 and b3751 and b3749) or (b4088 and b4086 and b4087)
+    evidence:
+      - source: UniProtKB:P04982 CC CATALYTIC ACTIVITY
+        quote: beta-D-ribopyranose = beta-D-ribofuranose
+        note: RHEA:25432 links CHEBI:27476 and CHEBI:47002.
