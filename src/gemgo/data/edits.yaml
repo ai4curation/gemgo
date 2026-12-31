@@ -26,19 +26,35 @@ max_genes_per_rhea: 10
 # taken away from the gene.
 removable_categories: [DISJOINT, MODEL_EXTRA, PARTIAL_OVERLAP]
 
-# Bounds of an added reaction. Rhea master equations are written in the
-# direction the enzyme usually catalyses, and a reversible added reaction can
-# run backwards in ways no enzyme does (an NADH oxidase making NADH from
-# hydrogen peroxide), so added reactions run left to right only.
+# Direction of an added reaction. Rhea master equations carry no direction:
+# a reversible added reaction can run backwards in ways no enzyme does (an
+# NADH oxidase making NADH from hydrogen peroxide), and the written direction
+# is not always the physiological one (methylglyoxal reductase is written
+# hydroxyacetone + NAD+ -> methylglyoxal + NADH). An added reaction runs in
+# the physiological direction(s) the gene's reviewed UniProt entries record;
+# with require_physiological_direction, one without a recorded direction is
+# not added. added_reaction_bounds apply only when no directions are given.
+require_physiological_direction: true
 added_reaction_bounds: [0.0, 1000.0]
 
-# Compounds left out of an added reaction. Rhea balances protons for the
-# major species at pH 7.3, while models write their own charge states, so a
-# Rhea proton can be one the model does not balance; in a compartment with a
-# proton gradient it then drives ATP synthase for free (oxaloacetate
-# decarboxylase, OAA + H+ -> pyruvate + CO2, alone raised the growth of
-# iDrosophila1 on its diet from 2.46 to 3.83).
+# Compounds left out of an added reaction before it is balanced. Rhea writes
+# protons for the major species at pH 7.3, while models write their own
+# charge states, so Rhea's protons are dropped and hydrogen is then balanced
+# with the compartment's proton from the model's own formulas; a reaction that
+# does not balance otherwise in those formulas is not added. Unbalanced
+# protons drive ATP synthase for free: oxaloacetate decarboxylase with Rhea's
+# proton (OAA + H+ -> pyruvate + CO2) alone raised the growth of iDrosophila1
+# on its diet from 2.46 to 3.83, and dropping protons without rebalancing
+# raised it further.
 added_reaction_ignored_compounds: ["chebi:15378"]  # H+
+
+# A gene the model has only as a subunit of complexes (every rule naming it
+# joins it to other genes with `and`) is given no attributions or added
+# reactions: either would let the subunit act alone. Rhea reactions are
+# annotated to each subunit of a complex (a FADH2 + NAD+ = FAD + NADH
+# reaction annotated to five complex I subunits of iDrosophila1, added under
+# each, let the fly model turn FADH2 into NADH for free).
+skip_complex_subunits: true
 
 # Which annotated locations restrict where a gene may act
 # (gemgo.compartments.annotated_locations variant). A gene without an

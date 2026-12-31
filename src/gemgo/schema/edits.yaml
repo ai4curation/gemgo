@@ -58,6 +58,12 @@ classes:
         description: The annotated Rhea reaction behind an attribution or addition.
       compartment:
         description: The model compartment code of an added reaction.
+      bounds:
+        description: >-
+          Lower and upper flux bounds of an added reaction, from the
+          physiological direction UniProt records for the gene.
+        range: float
+        multivalued: true
       metabolites:
         description: The stoichiometry of an added reaction, in model metabolite ids.
         range: Stoichiometry

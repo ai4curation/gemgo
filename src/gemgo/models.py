@@ -142,9 +142,11 @@ class ModelData:
     reactions: list[ModelReaction]
     gene_keys: dict[str, list[str]]
     extra: dict[str, Any] = field(default_factory=dict)
-    # COBRApy metabolite id -> (MetaNetX compound, compartment code), for
-    # writing new reactions in the model's own metabolites.
+    # COBRApy metabolite id -> (MetaNetX compound, compartment code), and its
+    # formula as the model writes it, for writing new reactions in the
+    # model's own metabolites.
     metabolites: dict[str, tuple[str, str]] = field(default_factory=dict)
+    formulas: dict[str, str] = field(default_factory=dict)
 
     def by_gene(self) -> dict[str, list[ModelReaction]]:
         """Gene -> the model reactions whose rule names it."""
@@ -230,6 +232,7 @@ def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
     path = cache.fetch(f"{fetch.BIGG_BASE}/{model_id}.json", f"{model_id}.json")
     data = json.loads(path.read_text())
     mets = {}
+    formulas: dict[str, str] = {}
     for m in data["metabolites"]:
         base = m["id"][: -(len(m["compartment"]) + 1)]
         ann = m.get("annotation", {})
@@ -246,6 +249,7 @@ def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
         ref.add_chebi(mnxm, chebis)
         ref.mapping[ref.last_resolution] += 1
         mets[m["id"]] = (mnxm, m["compartment"])
+        formulas[m["id"]] = m.get("formula") or ""
     out = []
     for r in data["reactions"]:
         left = [mets[m] for m, c in r["metabolites"].items() if c < 0]
@@ -286,7 +290,7 @@ def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
         keys = gene_keys(genes, lambda g: f"OLN:{yeast_locus(g)}")
     else:
         keys = gene_keys(genes, lambda g: f"OLN:{g}")
-    return ModelData(out, keys, metabolites=mets)
+    return ModelData(out, keys, metabolites=mets, formulas=formulas)
 
 
 # ---------------------------------------------------------------------------
@@ -516,6 +520,7 @@ def load_pomgem(cache: Cache, ref: Reference) -> ModelData:
     mnx_chem_ids = set(ref.chem.values()) | set(ref.formula)
 
     species: dict[str, tuple[str, str]] = {}
+    formulas: dict[str, str] = {}
     route: Counter[str] = Counter()
     for sp in model.iterfind("s:listOfSpecies/s:species", SBML_NS):
         sid, comp = sp.get("id", ""), sp.get("compartment", "")
@@ -548,6 +553,7 @@ def load_pomgem(cache: Cache, ref: Reference) -> ModelData:
         else:
             route[ref.last_resolution] += 1
         species[sid] = (mnxm, comp)
+        formulas[sid.removeprefix("M_")] = sp.get(f"{FBC}chemicalFormula", "")
 
     labels: dict[str, str] = {}
     unmapped: list[str] = []
@@ -625,6 +631,7 @@ def load_pomgem(cache: Cache, ref: Reference) -> ModelData:
         },
         # COBRApy drops the SBML M_ prefix from species ids.
         metabolites={sid.removeprefix("M_"): v for sid, v in species.items()},
+        formulas=formulas,
     )
 
 
@@ -711,6 +718,7 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
     met_ann = {r["Metabolite ID"]: r for r in read_xlsx(xlsx, "Metabolites")}
     rxn_ann = {r["Reaction ID"]: r for r in read_xlsx(xlsx, "Reactions")}
     mets: dict[str, tuple[str, str]] = {}
+    formulas: dict[str, str] = {}
     for m in model["metabolites"]:
         a = met_ann.get(m["id"], {})
         chebis = [
@@ -742,6 +750,7 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
         ref.add_chebi(mnxm, chebis)
         ref.mapping[ref.last_resolution] += 1
         mets[m["id"]] = (mnxm, m["compartment"])
+        formulas[m["id"]] = m.get("formula") or ""
     known_mnxr = set(ref.bigg_mnxr.values()) | set(ref.rhea_mnxr.values())
     out = []
     for r in model["reactions"]:
@@ -797,6 +806,7 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
         keys,
         {"gene_id_resolution": dict(sorted(resolution.items()))},
         metabolites=mets,
+        formulas=formulas,
     )
 
 

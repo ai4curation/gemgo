@@ -294,6 +294,24 @@ def fetch_uniprot(cache: Cache, taxon: int) -> Path:
     return cache.fetch(q.url(), q.filename)
 
 
+def fetch_uniprot_catalytic(cache: Cache, taxon: int) -> Path:
+    """One organism's UniProt catalytic-activity comments, which record the
+    physiological direction of each reaction where it is known.
+
+    Reviewed entries only: unreviewed entries carry no curated direction.
+
+    >>> UniProtQuery(9606, CATALYTIC_FIELDS, "x", True).url().split("fields=")[1]
+    'accession%2Ccc_catalytic_activity&format=tsv'
+    """
+    q = UniProtQuery(
+        taxon, CATALYTIC_FIELDS, f"uniprot_{taxon}_catalytic.tsv", reviewed_only=True
+    )
+    return cache.fetch(q.url(), q.filename)
+
+
+CATALYTIC_FIELDS = "accession,cc_catalytic_activity"
+
+
 # The with/from column tells which merged electronic annotations rest on
 # UniProt's own annotations (EC, Rhea, subcellular locations, keywords).
 # Tables cached before gemgo read it (``goa_<taxon>_mf.tsv``,

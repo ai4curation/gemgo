@@ -585,8 +585,11 @@ def compare_edits(
         load_config,
         plan_edits,
         random_edits,
+        read_physiological_directions,
     )
+    from gemgo.fetch import fetch_uniprot_catalytic
     from gemgo.go import GoGraph
+    from gemgo.models import MODELS
 
     setups = load_setups()
     setup = setups["models"][model_id]
@@ -599,8 +602,16 @@ def compare_edits(
     )
     model_genes = sorted({g for r in data.reactions for g in r.genes})
     allowed = allowed_codes(model_genes, joined, mc, cfg["location_variant"])
-    edits, tally = plan_edits(aligned, view, data, allowed, ref, cfg)
-    pool = addition_pool(aligned, view, data, ref, cfg)
+    taxon = MODELS[model_id].taxon if model_id in MODELS else None
+    directions = (
+        read_physiological_directions(fetch_uniprot_catalytic(cache, taxon))
+        if taxon is not None
+        else None
+    )
+    edits, tally = plan_edits(
+        aligned, view, data, allowed, ref, cfg, directions=directions
+    )
+    pool = addition_pool(aligned, view, data, ref, cfg, directions)
 
     model = LOADERS[setup["load"]](cache, model_id)
     set_uptakes(model, setup.get("uptake") or {})
@@ -623,7 +634,7 @@ def compare_edits(
     variants[view] = score_variant(model, edits, token_gene, observed, published)
     for i in range(n_random):
         rng = random.Random(f"{seed_prefix}-{model_id}-{i}")
-        drawn = random_edits(rng, counts(edits), data, allowed, pool)
+        drawn = random_edits(rng, counts(edits), data, allowed, pool, config=cfg)
         edit_sets[f"random_{i}"] = drawn
         variants[f"random_{i}"] = score_variant(
             model, drawn, token_gene, observed, published

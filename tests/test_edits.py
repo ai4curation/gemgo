@@ -33,6 +33,7 @@ def data() -> ModelData:
         [rxn("R1", "g1 or g2"), rxn("R2", "g3")],
         {g: [f"OLN:{g}"] for g in ("g1", "g2", "g3")},
         metabolites={"A": ("MA", "c"), "B": ("MB", "c"), "C": ("MC", "c")},
+        formulas={"A": "C2H4O", "B": "C2H4O", "C": "C2H4O"},
     )
 
 
@@ -184,3 +185,38 @@ def test_edit_sets_validate(data: ModelData, ref: Any) -> None:
     schema = Path(__file__).parents[1] / "src/gemgo/schema/edits.yaml"
     report = validate(doc, str(schema), "EditSets")
     assert not report.results, [r.message for r in report.results]
+
+
+def test_unbalanced_additions_are_not_written(data: ModelData, ref: Any) -> None:
+    data.formulas["C"] = "C3H4O"
+    got, tally = edits.plan_edits(ALIGNED, "annotations", data, ALL_C, ref)
+    assert "add" not in {e["kind"] for e in got}
+    assert tally["unbalanced"] == 1
+
+
+def test_complex_subunits_get_no_attribution_or_addition(ref: Any) -> None:
+    d = ModelData(
+        [rxn("R1", "g1 or g2"), rxn("R2", "g3"), rxn("R3", "g1 and g4")],
+        {},
+        metabolites={"A": ("MA", "c"), "C": ("MC", "c")},
+        formulas={"A": "C2H4O", "C": "C2H4O"},
+    )
+    got, _ = edits.plan_edits(ALIGNED, "annotations", d, ALL_C, ref)
+    # g1 also acts alone in R1, so it is not only a subunit
+    assert {e["kind"] for e in got} == {"attribute", "add", "unattribute"}
+    d.reactions[0] = rxn("R1", "(g1 and g4) or g2")
+    got, _ = edits.plan_edits(ALIGNED, "annotations", d, ALL_C, ref)
+    assert [e["kind"] for e in got] == ["unattribute"]
+
+
+def test_added_reactions_follow_physiological_direction(
+    data: ModelData, ref: Any
+) -> None:
+    aln = {g: {**v, "accessions": [f"P_{g}"]} for g, v in ALIGNED.items()}
+    back = {"P_g1": {"RHEA:1": {"right-to-left"}}}
+    got, _ = edits.plan_edits(aln, "annotations", data, ALL_C, ref, directions=back)
+    (add,) = [e for e in got if e["kind"] == "add"]
+    assert add["bounds"] == [-1000.0, 0.0]
+    got, tally = edits.plan_edits(aln, "annotations", data, ALL_C, ref, directions={})
+    assert "add" not in {e["kind"] for e in got}
+    assert tally["no_physiological_direction"] == 1

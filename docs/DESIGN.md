@@ -80,11 +80,14 @@ The edits come from the alignment alone (`gemgo.edits`, thresholds in
 `data/edits.yaml`): a gene is added to a reaction it is annotated with and
 the model gives only to other genes (strict match levels; generic Rhea
 reactions excluded); a Rhea reaction the model lacks is added under the gene,
-irreversible in the direction of the master equation, in each compartment
-the gene may act in where every participant exists; and a gene is taken off
+in the physiological direction its reviewed UniProt entries record, balanced
+for hydrogen in the model's own formulas, in each compartment the gene may
+act in where every participant exists; and a gene is taken off
 a reaction its annotation does not support where another gene in the rule is
 annotated with it. Where a gene may act comes from the compartment map
-above: the codes its informative annotated locations are consistent with.
+above: the codes its informative annotated locations are consistent with. A
+gene the model has only as a complex subunit gets no attributions or added
+reactions, which would let it act alone.
 Phenotype data are never read when planning edits. The control draws the
 same number of each kind of edit at random from the same genes under the same
 compartment rule. How each model is loaded and grown, how its COBRApy gene

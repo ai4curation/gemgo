@@ -37,11 +37,12 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from importlib import resources
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from gemgo.models import ModelData, gpr_genes, parse_gpr
+from gemgo.models import ModelData, complex_partners, gpr_genes, parse_gpr
 
 if TYPE_CHECKING:
     import cobra
@@ -133,6 +134,25 @@ def rule_genes(rule: str) -> set[str]:
 # --- where a gene may act ---------------------------------------------------
 
 
+def complex_subunits(data: ModelData) -> set[str]:
+    """Genes that every rule naming them joins to other genes with ``and``.
+
+    >>> from gemgo.models import ModelData, ModelReaction
+    >>> from gemgo.chem import Signature
+    >>> def r(rule):
+    ...     return ModelReaction(rule, rule, rule_genes(rule), parse_gpr(rule),
+    ...         rule, set(), set(), None, Signature(frozenset(), frozenset(),
+    ...         frozenset(), True), "")
+    >>> sorted(complex_subunits(ModelData([r("a and b"), r("b or c")], {})))
+    ['a']
+    """
+    out = set()
+    for g, rxns in data.by_gene().items():
+        if all(complex_partners(x.gpr, g) for x in rxns):
+            out.add(g)
+    return out
+
+
 def allowed_codes(
     genes: Iterable[str],
     joined: dict[str, list[GeneFunction]],
@@ -193,6 +213,62 @@ def parse_equation(eq: str) -> list[tuple[float, str, str]] | None:
     return out
 
 
+_ELEMENT = re.compile(r"([A-Z][a-z]?)(\d*)")
+
+
+def formula_counts(formula: str) -> Counter[str] | None:
+    """Element counts of a formula; None for an empty or generic one.
+
+    >>> dict(formula_counts("C6H12O6")), formula_counts("CH3R"), formula_counts("")
+    ({'C': 6, 'H': 12, 'O': 6}, None, None)
+    """
+    if not formula or _ELEMENT.sub("", formula):
+        return None
+    out: Counter[str] = Counter()
+    for el, n in _ELEMENT.findall(formula):
+        out[el] += int(n) if n else 1
+    if out.keys() & {"R", "X"}:
+        return None
+    return out
+
+
+def balance_protons(
+    stoich: dict[str, float], formulas: dict[str, str], proton: str | None
+) -> dict[str, float] | None:
+    """The reaction with protons added or removed so that hydrogen balances
+    in the model's own formulas; None if another element does not balance,
+    a formula is unknown, or hydrogen needs a proton the compartment lacks.
+
+    The reaction is a balanced Rhea equation written in model metabolites, so
+    a hydrogen difference left is one of protonation state: the model writes
+    a compound in another charge form than Rhea.
+
+    >>> f = {"nad": "C21H26N7O14P2", "nadh": "C21H27N7O14P2", "h": "H",
+    ...      "lac": "C3H5O3", "pyr": "C3H3O3"}
+    >>> balance_protons({"lac": -1, "nad": -1, "pyr": 1, "nadh": 1}, f, "h")
+    {'lac': -1, 'nad': -1, 'pyr': 1, 'nadh': 1, 'h': 1.0}
+    >>> balance_protons({"lac": -1, "nad": 1}, f, "h") is None
+    True
+    """
+    total: dict[str, float] = defaultdict(float)
+    for m, c in stoich.items():
+        counts = formula_counts(formulas.get(m, ""))
+        if counts is None:
+            return None
+        for el, n in counts.items():
+            total[el] += c * n
+    if any(abs(v) > 1e-9 for el, v in total.items() if el != "H"):
+        return None
+    h = total.get("H", 0.0)
+    if abs(h) < 1e-9:
+        return dict(stoich)
+    if proton is None:
+        return None
+    out = dict(stoich)
+    out[proton] = float(out.get(proton, 0.0)) - h
+    return {m: c for m, c in out.items() if abs(c) > 1e-9}
+
+
 def metabolite_index(data: ModelData) -> dict[str, dict[str, str]]:
     """MetaNetX compound -> compartment code -> model metabolite id.
 
@@ -212,13 +288,17 @@ def rhea_in_model(
     mets: dict[str, dict[str, str]],
     codes: Iterable[str],
     ignored: Iterable[str] = (),
+    formulas: dict[str, str] | None = None,
+    protons: dict[str, str] | None = None,
 ) -> tuple[str, dict[str, dict[str, float]]]:
     """A Rhea reaction written in model metabolites, per compartment code.
 
     Returns a reason and, by code, the stoichiometry. Transport reactions
     (participants in two Rhea compartments) and reactions whose compounds do
     not all map are not written; ``ignored`` compounds (Rhea ChEBI ids, such
-    as ``chebi:15378`` for the proton) are left out.
+    as ``chebi:15378`` for the proton) are left out. With ``formulas``, the
+    reaction is balanced for hydrogen with the compartment's proton
+    (``protons``) and dropped if it does not balance otherwise.
     """
     rid = rhea.split(":")[-1]
     rid = ref.master.get(rid, rid)
@@ -232,7 +312,10 @@ def rhea_in_model(
     mnx = [(k, ref.chem.get(c)) for k, c, _ in parts if c not in skip]
     if any(x is None for _, x in mnx):
         return "unmapped_compound", {}
+    if len({x for _, x in mnx}) < len(mnx):
+        return "compounds_merged", {}
     out = {}
+    unbalanced = False
     for code in sorted(codes):
         stoich: dict[str, float] = defaultdict(float)
         for k, x in mnx:
@@ -241,10 +324,104 @@ def rhea_in_model(
                 break
             stoich[mid] += k
         else:
-            kept = {m: c for m, c in sorted(stoich.items()) if c}
-            if len(kept) >= 2 and any(c < 0 for c in kept.values()):
+            kept: dict[str, float] | None = {
+                m: c for m, c in sorted(stoich.items()) if c
+            }
+            if formulas is not None and kept:
+                kept = balance_protons(kept, formulas, (protons or {}).get(code))
+                if kept is None:
+                    unbalanced = True
+                    continue
+            if kept and len(kept) >= 2 and any(c < 0 for c in kept.values()):
                 out[code] = kept
-    return ("written" if out else "no_compartment_with_every_compound"), out
+    if out:
+        return "written", out
+    return ("unbalanced" if unbalanced else "no_compartment_with_every_compound"), out
+
+
+def proton_index(data: ModelData) -> dict[str, str]:
+    """Compartment code -> the model's proton there (formula ``H``).
+
+    >>> from gemgo.models import ModelData
+    >>> proton_index(ModelData([], {}, metabolites={"h_c": ("MNXM1", "c"),
+    ...     "x_c": ("M2", "c")}, formulas={"h_c": "H", "x_c": "C"}))
+    {'c': 'h_c'}
+    """
+    out: dict[str, str] = {}
+    for mid, (_, code) in sorted(data.metabolites.items()):
+        if data.formulas.get(mid) == "H":
+            out.setdefault(code, mid)
+    return out
+
+
+_BLOCK = re.compile(r"CATALYTIC ACTIVITY:")
+_MASTER = re.compile(r"Reaction=.*?Xref=Rhea:(RHEA:\d+)")
+_DIRECTION = re.compile(r"PhysiologicalDirection=(left-to-right|right-to-left)")
+DIRECTION_BOUNDS = {
+    frozenset({"left-to-right"}): (0.0, 1000.0),
+    frozenset({"right-to-left"}): (-1000.0, 0.0),
+    frozenset({"left-to-right", "right-to-left"}): (-1000.0, 1000.0),
+}
+
+
+def parse_catalytic_activity(text: str) -> dict[str, set[str]]:
+    """Rhea reaction -> the physiological directions UniProt records for it.
+
+    >>> parse_catalytic_activity("CATALYTIC ACTIVITY: Reaction=a = b; "
+    ...     "Xref=Rhea:RHEA:19117, ChEBI:CHEBI:1; PhysiologicalDirection="
+    ...     "left-to-right; Xref=Rhea:RHEA:19118; CATALYTIC ACTIVITY: "
+    ...     "Reaction=c = d; Xref=Rhea:RHEA:5;")
+    {'RHEA:19117': {'left-to-right'}}
+    """
+    out: dict[str, set[str]] = {}
+    for block in _BLOCK.split(text)[1:]:
+        master = _MASTER.search(block)
+        dirs = set(_DIRECTION.findall(block))
+        if master and dirs:
+            out.setdefault(master.group(1), set()).update(dirs)
+    return out
+
+
+def read_physiological_directions(path: Path) -> dict[str, dict[str, set[str]]]:
+    """UniProt accession -> Rhea reaction -> physiological directions, from a
+    table of accessions and catalytic-activity comments."""
+    out: dict[str, dict[str, set[str]]] = {}
+    with path.open(encoding="utf-8") as fh:
+        next(fh)
+        for line in fh:
+            acc, _, text = line.rstrip("\n").partition("\t")
+            found = parse_catalytic_activity(text)
+            if found:
+                out[acc] = found
+    return out
+
+
+def direction_bounds(
+    rhea: str,
+    accessions: Iterable[str],
+    directions: dict[str, dict[str, set[str]]],
+    ref: Reference,
+) -> tuple[float, float] | None:
+    """Bounds of an added reaction from the physiological directions its
+    gene's UniProt entries record; None when none is recorded.
+
+    >>> ref = type("R", (), {"master": {}})()
+    >>> d = {"P1": {"RHEA:1": {"right-to-left"}}}
+    >>> direction_bounds("RHEA:1", ["P1"], d, ref), direction_bounds("RHEA:2", ["P1"], d, ref)
+    ((-1000.0, 0.0), None)
+    """
+
+    def norm(r: str) -> str:
+        rid = r.split(":")[-1]
+        return ref.master.get(rid, rid)
+
+    want = norm(rhea)
+    dirs: set[str] = set()
+    for acc in accessions:
+        for r, ds in directions.get(acc, {}).items():
+            if norm(r) == want:
+                dirs |= ds
+    return DIRECTION_BOUNDS.get(frozenset(dirs))
 
 
 def addition_id(rhea: str, code: str) -> str:
@@ -271,11 +448,16 @@ def plan_edits(
     ref: Reference,
     config: dict[str, Any] | None = None,
     genes: set[str] | None = None,
+    directions: dict[str, dict[str, set[str]]] | None = None,
 ) -> tuple[list[Edit], dict[str, int]]:
     """The edits a source view supports, and a tally of candidate additions.
 
     ``aligned`` is the per-gene alignment, keyed by model gene; ``genes``
     restricts edits to a gene set (a pathway), by default every model gene.
+    With ``directions`` (:func:`read_physiological_directions`), an added
+    reaction runs in the physiological direction its gene's UniProt entries
+    record, and one with no recorded direction is not added when the config
+    requires it; without, added reactions take the configured bounds.
     """
     cfg = config or load_config()
     aligned = {str(k): v for k, v in aligned.items()}
@@ -304,8 +486,11 @@ def plan_edits(
         and len(annotated[k]) <= cfg["max_genes_per_rhea"]
     }
 
+    acting = set(pool)
+    if cfg["skip_complex_subunits"]:
+        acting -= complex_subunits(data)
     edits: list[Edit] = []
-    for g in sorted(pool):
+    for g in sorted(acting):
         for rhea in (
             _view(aligned[g], view).get("annotated_reactions_on_other_genes") or []
         ):
@@ -321,14 +506,25 @@ def plan_edits(
 
     mets = metabolite_index(data)
     ignored = cfg["added_reaction_ignored_compounds"]
+    protons = proton_index(data)
+    default_bounds = tuple(cfg["added_reaction_bounds"])
     tally: Counter[str] = Counter()
-    for g in sorted(pool):
+    for g in sorted(acting):
         for rhea in (
             _view(aligned[g], view).get("annotated_reactions_not_in_model") or []
         ):
             why, written = rhea_in_model(
-                rhea, ref, mets, allowed.get(g, set()), ignored
+                rhea, ref, mets, allowed.get(g, set()), ignored, data.formulas, protons
             )
+            bounds = default_bounds
+            if written and directions is not None:
+                found = direction_bounds(
+                    rhea, aligned[g].get("accessions") or [], directions, ref
+                )
+                if found is None and cfg["require_physiological_direction"]:
+                    tally["no_physiological_direction"] += 1
+                    continue
+                bounds = found or default_bounds
             tally[why] += 1
             for code, stoich in written.items():
                 edits.append(
@@ -339,6 +535,7 @@ def plan_edits(
                         "rhea": rhea,
                         "compartment": code,
                         "metabolites": stoich,
+                        "bounds": list(bounds),
                     }
                 )
 
@@ -386,27 +583,47 @@ def addition_pool(
     data: ModelData,
     ref: Reference,
     config: dict[str, Any] | None = None,
+    directions: dict[str, dict[str, set[str]]] | None = None,
 ) -> list[Edit]:
     """Every annotated reaction the model lacks that can be written in it, in
-    each compartment where all its compounds exist, without a gene.
+    each compartment where all its compounds exist, without a gene, with the
+    direction its annotated gene's UniProt entries record (as in
+    :func:`plan_edits`).
 
     Random additions are drawn from this pool."""
-    ignored = (config or load_config())["added_reaction_ignored_compounds"]
+    cfg = config or load_config()
+    ignored = cfg["added_reaction_ignored_compounds"]
+    default_bounds = tuple(cfg["added_reaction_bounds"])
     mets = metabolite_index(data)
+    protons = proton_index(data)
     codes = {c for _, c in data.metabolites.values()}
     out: dict[str, Edit] = {}
     for v in aligned.values():
         for rhea in _view(v, view).get("annotated_reactions_not_in_model") or []:
-            written = rhea_in_model(rhea, ref, mets, codes, ignored)[1]
+            written = rhea_in_model(
+                rhea, ref, mets, codes, ignored, data.formulas, protons
+            )[1]
+            bounds = default_bounds
+            if written and directions is not None:
+                found = direction_bounds(
+                    rhea, v.get("accessions") or [], directions, ref
+                )
+                if found is None and cfg["require_physiological_direction"]:
+                    continue
+                bounds = found or default_bounds
             for code, stoich in written.items():
                 rid = addition_id(rhea, code)
-                out[rid] = {
-                    "kind": "add",
-                    "reaction": rid,
-                    "rhea": rhea,
-                    "compartment": code,
-                    "metabolites": stoich,
-                }
+                out.setdefault(
+                    rid,
+                    {
+                        "kind": "add",
+                        "reaction": rid,
+                        "rhea": rhea,
+                        "compartment": code,
+                        "metabolites": stoich,
+                        "bounds": list(bounds),
+                    },
+                )
     return [out[k] for k in sorted(out)]
 
 
@@ -417,17 +634,23 @@ def random_edits(
     allowed: dict[str, set[str]],
     additions: list[Edit],
     genes: set[str] | None = None,
+    config: dict[str, Any] | None = None,
 ) -> list[Edit]:
     """Edits of the same kinds and numbers, drawn at random from the same genes.
 
     Attributions pair a reaction of the gene set with a gene of it, in
     compartments the gene may act in; additions give a reaction from
     ``additions`` to a gene allowed in its compartment; un-attributions take a
-    gene out of a rule it can leave.
+    gene out of a rule it can leave. Complex subunits get no attributions or
+    additions, as in :func:`plan_edits`.
     """
+    cfg = config or load_config()
     pool = sorted(
         {g for r in data.reactions for g in r.genes} if genes is None else genes
     )
+    acting = pool
+    if cfg["skip_complex_subunits"]:
+        acting = sorted(set(pool) - complex_subunits(data))
     rxns = [r for r in data.reactions if r.genes & set(pool)]
     out: list[Edit] = []
     seen: set[tuple[str, str, str]] = set()
@@ -441,7 +664,7 @@ def random_edits(
     pairs = [
         (r.id, g)
         for r in rxns
-        for g in pool
+        for g in acting
         if g not in r.genes and set(r.compartments) <= allowed.get(g, set())
     ]
     for rid, g in rng.sample(pairs, min(wanted.get("attribute", 0), len(pairs))):
@@ -449,7 +672,7 @@ def random_edits(
     adds = [
         (a, g)
         for a in additions
-        for g in pool
+        for g in acting
         if a["compartment"] in allowed.get(g, set())
     ]
     for a, g in rng.sample(adds, min(wanted.get("add", 0), len(adds))):
@@ -516,13 +739,24 @@ def apply_edits(
 
     gates: dict[str, list[str]] = defaultdict(list)
     specs: dict[str, Edit] = {}
+    span: dict[str, tuple[float, float]] = {}
     for e in edits:
         if e["kind"] == "add":
-            gates[e["reaction"]].append(e["gene"])
-            specs[e["reaction"]] = e
+            rid = e["reaction"]
+            gates[rid].append(e["gene"])
+            specs[rid] = e
+            elo, ehi = e.get("bounds") or (lo, hi)
+            # genes recording different directions for one reaction: both
+            plo, phi = span.get(rid, (elo, ehi))
+            span[rid] = (min(plo, elo), max(phi, ehi))
     for rid in sorted(specs):
         e = specs[rid]
-        r = Reaction(rid, name=e.get("rhea", rid), lower_bound=lo, upper_bound=hi)
+        r = Reaction(
+            rid,
+            name=e.get("rhea", rid),
+            lower_bound=span[rid][0],
+            upper_bound=span[rid][1],
+        )
         model.add_reactions([r])
         r.add_metabolites(
             {model.metabolites.get_by_id(m): c for m, c in e["metabolites"].items()}
