@@ -56,6 +56,9 @@ by filtering supports:
 | `gemgo.align` | reaction matching ladder, complex handling, gene categories |
 | `gemgo.compartments` | model compartment codes to GO cellular component; per-gene compartment comparison; the hand-check sampler |
 | `gemgo.cobra` | GPR evaluation over the parsed rule, knockouts, expression-constrained bounds |
+| `gemgo.edits` | edits planned from annotated reactions (attribute, add, unattribute), their random controls, and applying them to a COBRApy model |
+| `gemgo.phenotypes` | knockout calls scored against observed viability: hand repairs (pomGEM), and the published model against the model with annotation edits |
+| `gemgo.requirements` | single-nutrient drop-outs against known dietary requirements |
 | `gemgo.cli` | `gemgo align`, `gemgo compartments`, `gemgo handcheck-sample`, `gemgo fetch` |
 
 ## Compartments
@@ -68,6 +71,25 @@ the `occurs_in` of its activities, reading GO cellular component through
 `is_a` and `part_of`. Transport reactions and membrane enzymes count as
 consistent with every compartment they touch. Generic locations (cytoplasm in
 a eukaryote, membrane) are uninformative rather than disagreeing.
+
+## Edits from annotations
+
+`gemgo phenotypes --edits annotations` asks whether a model's knockout
+predictions get better when its gene rules follow the genes' annotations.
+The edits come from the alignment alone (`gemgo.edits`, thresholds in
+`data/edits.yaml`): a gene is added to a reaction it is annotated with and
+the model gives only to other genes (strict match levels; generic Rhea
+reactions excluded); a Rhea reaction the model lacks is added under the gene,
+irreversible in the direction of the master equation, in each compartment
+the gene may act in where every participant exists; and a gene is taken off
+a reaction its annotation does not support where another gene in the rule is
+annotated with it. Where a gene may act comes from the compartment map
+above: the codes its informative annotated locations are consistent with.
+Phenotype data are never read when planning edits. The control draws the
+same number of each kind of edit at random from the same genes under the same
+compartment rule. How each model is loaded and grown, how its COBRApy gene
+ids relate to gemgo's, and which observed phenotypes it is scored against are
+in `data/phenotypes.yaml`.
 
 ## Acceptance
 

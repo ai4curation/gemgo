@@ -121,11 +121,20 @@ $ gemgo compartments [OPTIONS]
 
 ## `gemgo phenotypes`
 
-Score single-gene knockouts against mutant viability, before and after repairs.
+Score single-gene knockouts against mutant viability.
 
-Writes &lt;out-dir&gt;/&lt;model&gt;_phenotypes_summary.yaml (agreement at each stage
-and the genes each stage changes) and &lt;out-dir&gt;/&lt;model&gt;_phenotypes.yaml
-(the original and final call for each gene, and its observed phenotype).
+Without --edits: before and after the hand repairs of
+gemgo/data/repairs/&lt;model&gt;.yaml. Writes &lt;out-dir&gt;/&lt;model&gt;_phenotypes_summary.yaml
+(agreement at each stage and the genes each stage changes) and
+&lt;out-dir&gt;/&lt;model&gt;_phenotypes.yaml (the original and final call for each
+gene, and its observed phenotype).
+
+With --edits VIEW: the published model, the model with the edits the
+VIEW annotations support (gemgo/data/edits.yaml), and --random edit sets
+of the same size. Writes &lt;out-dir&gt;/&lt;model&gt;_edits_summary.yaml (agreement
+of each, and the genes whose call changed), &lt;out-dir&gt;/&lt;model&gt;_edits.yaml
+(each edit set) and &lt;out-dir&gt;/&lt;model&gt;_edit_calls.yaml (each gene&#x27;s call
+under each, and its observed phenotype).
 
 **Usage**:
 
@@ -135,7 +144,11 @@ $ gemgo phenotypes [OPTIONS]
 
 **Options**:
 
-* `--model <str>`: Model (only pomGEM is set up).  [default: pomGEM]
+* `--model <str>`: Model. Without --edits only pomGEM is set up; with it, the models of gemgo/data/phenotypes.yaml.  [default: pomGEM]
+* `--genefunctions <list[Path]>`: GeneFunctionSet file for the model&#x27;s organism.
+* `--edits <str>`: Compare the published model with the model edited from this source view (normally annotations), instead of scoring the hand repairs.
+* `--random <int>`: Random edit sets of the same size, with --edits.  [default: 3]
+* `--seed-prefix <str>`: Random draw i is seeded with &lt;seed-prefix&gt;-&lt;model&gt;-&lt;i&gt;.  [default: edits]
 * `--cache-dir <path>`: Download cache.  [default: ~/.cache/gem-reaction-alignment]
 * `--out-dir <path>`: Output directory.  [default: out/phenotypes]
 * `--help`: Show this message and exit.

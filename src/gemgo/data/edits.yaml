@@ -1,0 +1,38 @@
+# How gemgo edits a model from a gene's annotated reactions (gemgo.edits).
+#
+# Three kinds of edit, each made only from an alignment (gemgo align) and
+# never from phenotype data:
+#   attribute    a gene is annotated with a reaction that the model gives only
+#                to other genes: the gene is added to the rule with `or`.
+#   add          a gene is annotated with a reaction the model lacks: the Rhea
+#                reaction is added, gated by the gene.
+#   unattribute  the model gives a gene a reaction its annotation does not
+#                support at all, while another gene in the rule is annotated
+#                with it: the gene is taken out of the rule.
+
+# Alignment levels at which an annotated reaction is taken to be a model
+# reaction for an attribution. Chemical-class and looser matches are not used:
+# a generic Rhea reaction would otherwise stand for many specific ones.
+attribute_levels: [RHEA, MNXR, CHEMICAL]
+
+# A Rhea reaction is used for attributions only if it matches at most this many
+# model reactions (compartment copies of one reaction) ...
+max_model_reactions_per_rhea: 3
+# ... and is annotated to at most this many model genes (ATP hydrolysis and
+# similar generic reactions are annotated to many unrelated genes).
+max_genes_per_rhea: 10
+
+# Gene categories (under the source view) whose unsupported reactions may be
+# taken away from the gene.
+removable_categories: [DISJOINT, MODEL_EXTRA, PARTIAL_OVERLAP]
+
+# Bounds of an added reaction. Rhea master equations are written in the
+# direction the enzyme usually catalyses, and a reversible added reaction can
+# run backwards in ways no enzyme does (an NADH oxidase making NADH from
+# hydrogen peroxide), so added reactions run left to right only.
+added_reaction_bounds: [0.0, 1000.0]
+
+# Which annotated locations restrict where a gene may act
+# (gemgo.compartments.annotated_locations variant). A gene without an
+# informative location is given no attributions or added reactions.
+location_variant: all_evidence

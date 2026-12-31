@@ -304,17 +304,49 @@ def compartments(
 @app.command()
 def phenotypes(
     model_id: str = typer.Option(
-        "pomGEM", "--model", help="Model (only pomGEM is set up)."
+        "pomGEM",
+        "--model",
+        help="Model. Without --edits only pomGEM is set up; with it, the models "
+        "of gemgo/data/phenotypes.yaml.",
+    ),
+    genefunctions: list[Path] = typer.Option(
+        [], "--genefunctions", help="GeneFunctionSet file for the model's organism."
+    ),
+    edits: str | None = typer.Option(
+        None,
+        "--edits",
+        help="Compare the published model with the model edited from this source "
+        "view (normally annotations), instead of scoring the hand repairs.",
+    ),
+    n_random: int = typer.Option(
+        3, "--random", help="Random edit sets of the same size, with --edits."
+    ),
+    seed_prefix: str = typer.Option(
+        "edits", help="Random draw i is seeded with <seed-prefix>-<model>-<i>."
     ),
     cache_dir: Path = CACHE_OPT,
     out_dir: Path = typer.Option(Path("out/phenotypes"), help="Output directory."),
 ) -> None:
-    """Score single-gene knockouts against mutant viability, before and after repairs.
+    """Score single-gene knockouts against mutant viability.
 
-    Writes <out-dir>/<model>_phenotypes_summary.yaml (agreement at each stage
-    and the genes each stage changes) and <out-dir>/<model>_phenotypes.yaml
-    (the original and final call for each gene, and its observed phenotype).
+    Without --edits: before and after the hand repairs of
+    gemgo/data/repairs/<model>.yaml. Writes <out-dir>/<model>_phenotypes_summary.yaml
+    (agreement at each stage and the genes each stage changes) and
+    <out-dir>/<model>_phenotypes.yaml (the original and final call for each
+    gene, and its observed phenotype).
+
+    With --edits VIEW: the published model, the model with the edits the
+    VIEW annotations support (gemgo/data/edits.yaml), and --random edit sets
+    of the same size. Writes <out-dir>/<model>_edits_summary.yaml (agreement
+    of each, and the genes whose call changed), <out-dir>/<model>_edits.yaml
+    (each edit set) and <out-dir>/<model>_edit_calls.yaml (each gene's call
+    under each, and its observed phenotype).
     """
+    if edits is not None:
+        phenotype_edits(
+            model_id, genefunctions, edits, n_random, seed_prefix, cache_dir, out_dir
+        )
+        return
     from gemgo.phenotypes import SETUPS, score_stages
 
     if model_id not in SETUPS:
@@ -332,6 +364,60 @@ def phenotypes(
         out_dir / f"{model_id}_phenotypes_summary.yaml",
     )
     dump_yaml(res["genes"], out_dir / f"{model_id}_phenotypes.yaml")
+
+
+def phenotype_edits(
+    model_id: str,
+    genefunctions: list[Path],
+    view: str,
+    n_random: int,
+    seed_prefix: str,
+    cache_dir: Path,
+    out_dir: Path,
+) -> None:
+    """The --edits branch of ``gemgo phenotypes``."""
+    from gemgo.genefunction import join_records
+    from gemgo.phenotypes import compare_edits, load_setups
+
+    setups = load_setups()["models"]
+    if model_id not in setups:
+        raise typer.BadParameter(
+            f"{model_id}: no phenotype setup (have {', '.join(setups)})"
+        )
+    if view not in VIEWS:
+        raise typer.BadParameter(f"unknown source view {view}")
+    if not genefunctions:
+        raise typer.BadParameter("--edits needs --genefunctions")
+    cache = Cache(cache_dir)
+    sets = load_sets(genefunctions)
+    check_organisms([model_id], sets)
+    cfg = MODELS[model_id]
+    ref = Reference(cache)
+    ref.start_model()
+    data = cfg.load(cache, ref)
+    ann, sources = model_annotations(cfg, data, cache, ref, sets, [view], None)
+    aligned = align_model(cfg, data, ann, sources, ref)["genes"]
+    joined = join_records(sets[cfg.taxon], data.gene_keys)
+    res = compare_edits(
+        cache, model_id, data, aligned, joined, view, ref, n_random, seed_prefix
+    )
+    calls = {k: v.pop("calls") for k, v in res["variants"].items()}
+    observed_calls = res.pop("observed_calls", None)
+    edit_sets = res.pop("edit_sets")
+    provenance = {
+        "annotations": [str(p) for p in genefunctions],
+        "edit_config": "gemgo/data/edits.yaml",
+        "phenotype_config": "gemgo/data/phenotypes.yaml",
+        "files": cache.provenance(),
+    }
+    dump_yaml(
+        {"provenance": provenance, **res}, out_dir / f"{model_id}_edits_summary.yaml"
+    )
+    dump_yaml(edit_sets, out_dir / f"{model_id}_edits.yaml")
+    dump_yaml(
+        {"calls": calls, **({"observed": observed_calls} if observed_calls else {})},
+        out_dir / f"{model_id}_edit_calls.yaml",
+    )
 
 
 @app.command()

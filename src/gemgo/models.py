@@ -142,6 +142,9 @@ class ModelData:
     reactions: list[ModelReaction]
     gene_keys: dict[str, list[str]]
     extra: dict[str, Any] = field(default_factory=dict)
+    # COBRApy metabolite id -> (MetaNetX compound, compartment code), for
+    # writing new reactions in the model's own metabolites.
+    metabolites: dict[str, tuple[str, str]] = field(default_factory=dict)
 
     def by_gene(self) -> dict[str, list[ModelReaction]]:
         """Gene -> the model reactions whose rule names it."""
@@ -283,7 +286,7 @@ def load_bigg(cache: Cache, model_id: str, ref: Reference) -> ModelData:
         keys = gene_keys(genes, lambda g: f"OLN:{yeast_locus(g)}")
     else:
         keys = gene_keys(genes, lambda g: f"OLN:{g}")
-    return ModelData(out, keys)
+    return ModelData(out, keys, metabolites=mets)
 
 
 # ---------------------------------------------------------------------------
@@ -620,6 +623,8 @@ def load_pomgem(cache: Cache, ref: Reference) -> ModelData:
             "compound_mapping_by_xref": dict(sorted(route.items())),
             "gene_labels_not_systematic_ids": unmapped,
         },
+        # COBRApy drops the SBML M_ prefix from species ids.
+        metabolites={sid.removeprefix("M_"): v for sid, v in species.items()},
     )
 
 
@@ -788,7 +793,10 @@ def load_idrosophila1(cache: Cache, ref: Reference) -> ModelData:
         resolution[how] += 1
         keys[g] = [f"FlyBase:{fb}"] if fb else []
     return ModelData(
-        out, keys, {"gene_id_resolution": dict(sorted(resolution.items()))}
+        out,
+        keys,
+        {"gene_id_resolution": dict(sorted(resolution.items()))},
+        metabolites=mets,
     )
 
 
