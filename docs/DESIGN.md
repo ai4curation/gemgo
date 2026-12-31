@@ -43,6 +43,7 @@ by filtering supports:
 | `gocam` | supports from `GOCAM` |
 | `aigr` | supports from `AIGR_REVIEW` (the review's kept terms and core functions) |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
+| `annotations` | every status but `REMOVED` and `OVER_ANNOTATED` (all sources, reviewed or not) |
 
 ## Modules
 
