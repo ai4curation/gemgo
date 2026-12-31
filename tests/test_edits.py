@@ -169,3 +169,17 @@ def test_every_setup_names_known_parts() -> None:
         assert spec["load"] in phenotypes.LOADERS
         assert spec["gene_ids"] in phenotypes.GENE_IDS
         assert setups["observed"][spec["observed"]]["parser"] in phenotypes.OBSERVED
+
+
+def test_edit_sets_validate(data: ModelData, ref: Any) -> None:
+    from linkml.validator import validate
+
+    got, _ = edits.plan_edits(ALIGNED, "annotations", data, ALL_C, ref)
+    doc = {
+        "model": "toy",
+        "view": "annotations",
+        "edit_sets": [{"name": "annotations", "edits": got}],
+    }
+    schema = Path(__file__).parents[1] / "src/gemgo/schema/edits.yaml"
+    report = validate(doc, str(schema), "EditSets")
+    assert not report.results, [r.message for r in report.results]

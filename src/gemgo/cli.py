@@ -413,7 +413,14 @@ def phenotype_edits(
     dump_yaml(
         {"provenance": provenance, **res}, out_dir / f"{model_id}_edits_summary.yaml"
     )
-    dump_yaml(edit_sets, out_dir / f"{model_id}_edits.yaml")
+    dump_yaml(
+        {
+            "model": model_id,
+            "view": view,
+            "edit_sets": [{"name": k, "edits": v} for k, v in edit_sets.items()],
+        },
+        out_dir / f"{model_id}_edits.yaml",
+    )
     dump_yaml(
         {"calls": calls, **({"observed": observed_calls} if observed_calls else {})},
         out_dir / f"{model_id}_edit_calls.yaml",
