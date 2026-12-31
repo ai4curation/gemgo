@@ -42,7 +42,7 @@ def ref() -> Any:
     return SimpleNamespace(
         master={},
         rhea_eq={
-            "1": "1 chebi:1@MNXD1 = 1 chebi:3@MNXD1",
+            "1": "1 chebi:1@MNXD1 + 1 chebi:15378@MNXD1 = 1 chebi:3@MNXD1",
             "2": "1 chebi:1@MNXD1 = 1 chebi:9@MNXD1",
         },
         chem={"chebi:1": "MA", "chebi:3": "MC", "chebi:9": "MZ"},
@@ -78,6 +78,7 @@ def test_plan_edits_makes_each_kind(data: ModelData, ref: Any) -> None:
         ("add", "RHEA_1_c", "g1"),
         ("unattribute", "R1", "g2"),
     ]
+    # the proton is left out, though the model has none to map it to anyway
     assert got[1]["metabolites"] == {"A": -1.0, "C": 1.0}
     assert tally == {"no_compartment_with_every_compound": 1, "written": 1}
 

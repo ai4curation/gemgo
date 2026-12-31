@@ -600,7 +600,7 @@ def compare_edits(
     model_genes = sorted({g for r in data.reactions for g in r.genes})
     allowed = allowed_codes(model_genes, joined, mc, cfg["location_variant"])
     edits, tally = plan_edits(aligned, view, data, allowed, ref, cfg)
-    pool = addition_pool(aligned, view, data, ref)
+    pool = addition_pool(aligned, view, data, ref, cfg)
 
     model = LOADERS[setup["load"]](cache, model_id)
     set_uptakes(model, setup.get("uptake") or {})

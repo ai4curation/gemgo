@@ -32,6 +32,14 @@ removable_categories: [DISJOINT, MODEL_EXTRA, PARTIAL_OVERLAP]
 # hydrogen peroxide), so added reactions run left to right only.
 added_reaction_bounds: [0.0, 1000.0]
 
+# Compounds left out of an added reaction. Rhea balances protons for the
+# major species at pH 7.3, while models write their own charge states, so a
+# Rhea proton can be one the model does not balance; in a compartment with a
+# proton gradient it then drives ATP synthase for free (oxaloacetate
+# decarboxylase, OAA + H+ -> pyruvate + CO2, alone raised the growth of
+# iDrosophila1 on its diet from 2.46 to 3.83).
+added_reaction_ignored_compounds: ["chebi:15378"]  # H+
+
 # Which annotated locations restrict where a gene may act
 # (gemgo.compartments.annotated_locations variant). A gene without an
 # informative location is given no attributions or added reactions.

@@ -207,13 +207,18 @@ def metabolite_index(data: ModelData) -> dict[str, dict[str, str]]:
 
 
 def rhea_in_model(
-    rhea: str, ref: Reference, mets: dict[str, dict[str, str]], codes: Iterable[str]
+    rhea: str,
+    ref: Reference,
+    mets: dict[str, dict[str, str]],
+    codes: Iterable[str],
+    ignored: Iterable[str] = (),
 ) -> tuple[str, dict[str, dict[str, float]]]:
     """A Rhea reaction written in model metabolites, per compartment code.
 
     Returns a reason and, by code, the stoichiometry. Transport reactions
     (participants in two Rhea compartments) and reactions whose compounds do
-    not all map are not written.
+    not all map are not written; ``ignored`` compounds (Rhea ChEBI ids, such
+    as ``chebi:15378`` for the proton) are left out.
     """
     rid = rhea.split(":")[-1]
     rid = ref.master.get(rid, rid)
@@ -223,7 +228,8 @@ def rhea_in_model(
         return "no_equation", {}
     if len({c for _, _, c in parts}) > 1:
         return "transport", {}
-    mnx = [(k, ref.chem.get(c)) for k, c, _ in parts]
+    skip = set(ignored)
+    mnx = [(k, ref.chem.get(c)) for k, c, _ in parts if c not in skip]
     if any(x is None for _, x in mnx):
         return "unmapped_compound", {}
     out = {}
@@ -314,12 +320,15 @@ def plan_edits(
                 support[rid].add(g)
 
     mets = metabolite_index(data)
+    ignored = cfg["added_reaction_ignored_compounds"]
     tally: Counter[str] = Counter()
     for g in sorted(pool):
         for rhea in (
             _view(aligned[g], view).get("annotated_reactions_not_in_model") or []
         ):
-            why, written = rhea_in_model(rhea, ref, mets, allowed.get(g, set()))
+            why, written = rhea_in_model(
+                rhea, ref, mets, allowed.get(g, set()), ignored
+            )
             tally[why] += 1
             for code, stoich in written.items():
                 edits.append(
@@ -372,18 +381,24 @@ def counts(edits: list[Edit]) -> dict[str, int]:
 
 
 def addition_pool(
-    aligned: dict[str, Any], view: str, data: ModelData, ref: Reference
+    aligned: dict[str, Any],
+    view: str,
+    data: ModelData,
+    ref: Reference,
+    config: dict[str, Any] | None = None,
 ) -> list[Edit]:
     """Every annotated reaction the model lacks that can be written in it, in
     each compartment where all its compounds exist, without a gene.
 
     Random additions are drawn from this pool."""
+    ignored = (config or load_config())["added_reaction_ignored_compounds"]
     mets = metabolite_index(data)
     codes = {c for _, c in data.metabolites.values()}
     out: dict[str, Edit] = {}
     for v in aligned.values():
         for rhea in _view(v, view).get("annotated_reactions_not_in_model") or []:
-            for code, stoich in rhea_in_model(rhea, ref, mets, codes)[1].items():
+            written = rhea_in_model(rhea, ref, mets, codes, ignored)[1]
+            for code, stoich in written.items():
                 rid = addition_id(rhea, code)
                 out[rid] = {
                     "kind": "add",
