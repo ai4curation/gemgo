@@ -117,3 +117,70 @@ def test_phenotypes_cli_writes_outputs(
     assert [s["stage"] for s in summary["stages"]] == ["original", "medium_corrected"]
     genes = yaml.safe_load((out / "toy_phenotypes.yaml").read_text())
     assert genes["g3"]["final"] == "lethal"
+
+
+@pytest.mark.parametrize(
+    "args,message",
+    [
+        (["--model", "iML1515", "--edits", "annotations"], "iMM904"),
+        (["--model", "iMM904", "--edits", "nonsense"], "unknown source view"),
+        (["--model", "iMM904", "--edits", "annotations"], "--genefunctions"),
+    ],
+)
+def test_phenotypes_edits_cli_checks_arguments(args: list[str], message: str) -> None:
+    result = CliRunner().invoke(app, ["phenotypes", *args])
+    assert result.exit_code == 2
+    assert message in result.output
+
+
+def test_compare_edits_scores_each_variant(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Published, edited and random variants on the toy model, with the
+    compartment map and observed phenotypes stubbed out."""
+    from test_edits import ALIGNED, rxn
+
+    import gemgo.compartments
+    import gemgo.edits
+    import gemgo.go
+    from gemgo.models import ModelData
+
+    data = ModelData(
+        [rxn("R1", "g1 or g2"), rxn("R2", "g3")],
+        {g: [f"OLN:{g}"] for g in ("g1", "g2", "g3")},
+        metabolites={"A": ("MA", "c"), "C": ("MC", "c")},
+    )
+    ref = type("Ref", (), {"master": {}, "rhea_eq": {}, "chem": {}})()
+    setups = {
+        "models": {"toy": {"load": "toy", "gene_ids": "identity", "observed": "toy"}},
+        "observed": {"toy": {"parser": "toy", "key_prefix": "OLN:"}},
+    }
+    monkeypatch.setattr(phenotypes, "load_setups", lambda: setups)
+    monkeypatch.setitem(phenotypes.LOADERS, "toy", lambda cache, m: toy_model())
+    monkeypatch.setitem(
+        phenotypes.OBSERVED, "toy", lambda cache, spec: {"g3": "inviable"}
+    )
+    monkeypatch.setattr(gemgo.go.GoGraph, "load", lambda cache: None)
+    monkeypatch.setattr(
+        gemgo.compartments.ModelCompartments, "for_model", lambda *a: None
+    )
+    monkeypatch.setattr(
+        gemgo.edits,
+        "allowed_codes",
+        lambda genes, joined, mc, variant: {g: {"c"} for g in genes},
+    )
+    res = phenotypes.compare_edits(
+        Cache(tmp_path), "toy", data, ALIGNED, {}, "annotations", ref, n_random=2
+    )
+    assert list(res["variants"]) == ["published", "annotations", "random_0", "random_1"]
+    assert res["variants"]["published"]["agreement"]["true_lethal"] == 1
+    edited = res["variants"]["annotations"]
+    assert edited["edits"] == {"attribute": 1, "add": 0, "unattribute": 1}
+    # g3's reaction now also runs on g1, so its knockout is no longer lethal
+    assert edited["changed"]["g3"] == {
+        "from": "lethal",
+        "to": "normal",
+        "observed": "inviable",
+    }
+    for i in range(2):
+        assert res["variants"][f"random_{i}"]["edits"]["unattribute"] == 1

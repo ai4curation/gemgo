@@ -119,6 +119,7 @@ complete EC numbers.
 | `gocam` | supports from `GOCAM`; their stated chemical participants are compared too (see [stated participants](matching.md#stated-participants-go-cam)) |
 | `aigr` | supports from `AIGR_REVIEW`, without the statements the review rejects (status `REMOVED` or `OVER_ANNOTATED`, or a `review_action` such as `REMOVE`); only genes a review contributed to |
 | `reconciled` | status `ASSERTED` or `NON_CORE` (all sources, after review) |
+| `annotations` | every status but `REMOVED` and `OVER_ANNOTATED` (all sources, reviewed or not) |
 
 For thrC the `uniprot`, `go` and `go_independent` views all give
 {RHEA:10840}: none of its GOA rows is derived from UniProt alone. The merged

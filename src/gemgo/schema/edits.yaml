@@ -1,0 +1,88 @@
+id: https://github.com/cmungall/gemgo/schema/edits
+name: edits
+title: Model edits planned from annotated reactions
+description: >-
+  The edit sets gemgo phenotypes --edits writes (<model>_edits.yaml): the
+  edits one source view of a model's alignment supports, and the random
+  controls of the same size. Edits are planned by gemgo.edits with the
+  thresholds of src/gemgo/data/edits.yaml.
+license: MIT
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  gemgo: https://github.com/cmungall/gemgo/schema/
+default_prefix: gemgo
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  EditSets:
+    tree_root: true
+    description: The edit sets of one model.
+    attributes:
+      model:
+        required: true
+        description: The model id, as gemgo names it.
+      view:
+        required: true
+        description: The source view the edits were planned from (normally annotations).
+      edit_sets:
+        range: EditSet
+        multivalued: true
+        inlined_as_list: true
+        required: true
+  EditSet:
+    description: One set of edits made to the model together.
+    attributes:
+      name:
+        required: true
+        description: The source view, or random_<i> for random draw i.
+      edits:
+        range: Edit
+        multivalued: true
+        inlined_as_list: true
+  Edit:
+    description: One change to the model.
+    attributes:
+      kind:
+        range: EditKind
+        required: true
+      reaction:
+        required: true
+        description: The model reaction changed, or the id of the reaction added.
+      gene:
+        required: true
+        description: The model gene, as gemgo names it.
+      rhea:
+        description: The annotated Rhea reaction behind an attribution or addition.
+      compartment:
+        description: The model compartment code of an added reaction.
+      bounds:
+        description: >-
+          Lower and upper flux bounds of an added reaction, from the
+          physiological direction UniProt records for the gene.
+        range: float
+        multivalued: true
+      metabolites:
+        description: The stoichiometry of an added reaction, in model metabolite ids.
+        range: Stoichiometry
+        multivalued: true
+        inlined: true
+  Stoichiometry:
+    attributes:
+      metabolite:
+        identifier: true
+      coefficient:
+        range: float
+        required: true
+
+enums:
+  EditKind:
+    permissible_values:
+      attribute:
+        description: The gene is added to the reaction's rule with or.
+      add:
+        description: The reaction is added, gated by the gene.
+      unattribute:
+        description: The gene is taken out of the reaction's rule.

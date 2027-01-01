@@ -437,6 +437,9 @@ VIEWS: dict[str, Callable[[Activity], bool]] = {
     "gocam": lambda a: "GOCAM" in _sources(a),
     "aigr": review_keeps,
     "reconciled": lambda a: str(a.status) in ("ASSERTED", "NON_CORE"),
+    # Every source (UniProt, GO, GO-CAM, reviews), less what a review rejected:
+    # the best available statement of each gene's function.
+    "annotations": lambda a: str(a.status) not in ("REMOVED", "OVER_ANNOTATED"),
 }
 
 # Views whose activities' stated participants are compared with model

@@ -346,12 +346,14 @@ def test_details(aligned: tuple[dict, dict]) -> None:
         "model_reaction_levels": {"NONE": 1},
         "explained_by_complex_partner": {"a21 = b21": "subunit1"},
         "annotated_reactions": {"NOT_IN_MODEL": 1},
+        "annotated_reactions_not_in_model": [rhea("c21 = d21")],
     }
     assert genes["step1"] == {
         "category": "AGREE",
         "model_reaction_levels": {"NONE": 1},
         "explained_as_complex_partial_reactions": ["a22 + b22 = salt + lipid18"],
         "annotated_reactions": {"NOT_IN_MODEL": 1},
+        "annotated_reactions_not_in_model": [rhea("a22 = acid + e22")],
     }
     assert genes["partly"] == {
         "category": "AGREE_WHERE_COMPARABLE",

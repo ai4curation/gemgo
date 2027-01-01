@@ -512,7 +512,7 @@ def compact(res: dict[str, Any], rxns: list[ModelReaction]) -> dict[str, Any]:
     if elsewhere:
         out["annotated_reactions_on_other_genes"] = [curie(r) for r in elsewhere]
     missing = sorted(r for r, v in res["annotated"].items() if v == "NOT_IN_MODEL")
-    if missing and res["category"] in ("DISJOINT", "EC_ONLY"):
+    if missing:
         out["annotated_reactions_not_in_model"] = [curie(r) for r in missing]
     return out
 

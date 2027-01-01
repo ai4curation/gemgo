@@ -116,19 +116,29 @@ def grow_on(
     drop: str | None = None,
 ) -> float:
     """Growth with only the diet's uptakes open, optionally without one item."""
+    with model:
+        set_diet(model, diet, bulk, drop)
+        return float(model.slim_optimize(error_value=0.0))
+
+
+def set_diet(
+    model: cobra.Model,
+    diet: list[DietItem],
+    bulk: set[str],
+    drop: str | None = None,
+) -> None:
+    """Close every uptake, then open the diet's, optionally without one item."""
     by_met = exchanges_by_metabolite(model)
     missing = [d.metabolite for d in diet if d.metabolite not in by_met]
     if missing:
         raise ValueError(f"diet metabolites with no exchange: {missing}")
-    with model:
-        for r in model.exchanges:
-            set_uptake(r, 0)
-        for d in diet:
-            if d.metabolite == drop:
-                continue
-            for r in by_met[d.metabolite]:
-                set_uptake(r, BULK_UPTAKE if d.metabolite in bulk else DIET_UPTAKE)
-        return float(model.slim_optimize(error_value=0.0))
+    for r in model.exchanges:
+        set_uptake(r, 0)
+    for d in diet:
+        if d.metabolite == drop:
+            continue
+        for r in by_met[d.metabolite]:
+            set_uptake(r, BULK_UPTAKE if d.metabolite in bulk else DIET_UPTAKE)
 
 
 def dropout_calls(
@@ -250,6 +260,25 @@ def _agreement(res: dict[str, Any], expected: dict[str, bool]) -> dict[str, Any]
 
 
 LOADERS = {"iDrosophila1": load_idrosophila1_cobra}
+
+
+def published_diet(cache: Cache, model_id: str) -> tuple[list[DietItem], set[str]]:
+    """The diet as published (without the components the model's authors
+    added) and its bulk components."""
+    spec = load_requirements(model_id)
+    sheet = cache.fetch(
+        spec["diet"]["url"], "fly", "idrosophila1_72bcc45", "Holidic_diet.xlsx"
+    )
+    return [d for d in read_diet_sheet(sheet) if not d.added], set(spec["diet"]["bulk"])
+
+
+def corrected_on_diet(cache: Cache, model_id: str) -> cobra.Model:
+    """The model with its biomass corrections, on the published diet."""
+    model = LOADERS[model_id](cache)
+    apply_biomass_corrections(model, load_requirements(model_id)["biomass_corrections"])
+    diet, bulk = published_diet(cache, model_id)
+    set_diet(model, diet, bulk)
+    return model
 
 
 def check_requirements(cache: Cache, model_id: str) -> dict[str, Any]:

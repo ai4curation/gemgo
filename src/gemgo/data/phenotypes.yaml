@@ -1,0 +1,98 @@
+# Knockout phenotype setups (gemgo.phenotypes): how each model is loaded and
+# grown, how its COBRApy gene ids relate to gemgo's gene ids, and which
+# observed phenotypes its single-gene knockouts are scored against.
+#
+# models.<id>:
+#   load: a loader in gemgo.phenotypes.LOADERS
+#   gene_ids: how a COBRApy gene id becomes the gene id gemgo aligns
+#     (gemgo.phenotypes.GENE_IDS)
+#   observed: an entry of `observed` below
+#   uptake: optional exchange uptake limits applied after loading
+#     (mmol/gDW/h; the uptake direction is taken from the exchange)
+# observed.<name>:
+#   parser: a parser in gemgo.phenotypes.OBSERVED
+#   key_prefix: the gene join key the observed ids are written in, as in the
+#     model's gene keys (gemgo.models)
+#   remaining keys are the parser's options
+#
+# Observed calls are `viable` or `inviable`; genes with conflicting calls are
+# left out.
+
+models:
+  pomGEM:
+    # YES medium of the pomGEM supplement, with the medium corrections of
+    # data/repairs/pomGEM.yaml (uracil and adenine uptake). The hand repairs in
+    # that file are not applied.
+    load: pomgem_yes
+    gene_ids: pombase_systematic
+    observed: pombase
+  iMM904:
+    # BiGG bounds (glucose 10, ammonium, phosphate, sulfate, ions), made
+    # aerobic and supplemented with what rich medium (YPD) supplies, since the
+    # deletion collection was scored on YPD: the 20 amino acids, adenine,
+    # uracil and the vitamins with an exchange in the model.
+    load: bigg
+    gene_ids: identity
+    observed: sgd
+    uptake:
+      EX_o2_e: 1000.0
+      EX_ala__L_e: 1.0
+      EX_arg__L_e: 1.0
+      EX_asn__L_e: 1.0
+      EX_asp__L_e: 1.0
+      EX_cys__L_e: 1.0
+      EX_gln__L_e: 1.0
+      EX_glu__L_e: 1.0
+      EX_gly_e: 1.0
+      EX_his__L_e: 1.0
+      EX_ile__L_e: 1.0
+      EX_leu__L_e: 1.0
+      EX_lys__L_e: 1.0
+      EX_met__L_e: 1.0
+      EX_phe__L_e: 1.0
+      EX_pro__L_e: 1.0
+      EX_ser__L_e: 1.0
+      EX_thr__L_e: 1.0
+      EX_trp__L_e: 1.0
+      EX_tyr__L_e: 1.0
+      EX_val__L_e: 1.0
+      EX_ade_e: 1.0
+      EX_ura_e: 1.0
+      EX_btn_e: 1.0
+      EX_pnto__R_e: 1.0
+      EX_thm_e: 1.0
+      EX_nac_e: 1.0
+      EX_inost_e: 1.0
+      EX_4abz_e: 1.0
+      EX_ribflv_e: 1.0
+  iDrosophila1:
+    # The holidic medium without the vitamins the model's authors added, with
+    # the biomass corrections of data/requirements/iDrosophila1.yaml: the
+    # setup under which the model grows on the published diet.
+    load: idrosophila1_holidic
+    gene_ids: identity
+    observed: flybase
+
+observed:
+  pombase:
+    parser: pombase_viability
+    key_prefix: "ORF:"
+    url: https://www.pombase.org/data/annotations/Phenotype_annotations/FYPOviability.tsv
+  sgd:
+    # SGD phenotype annotations: null mutants from the systematic deletion
+    # collection, observable viable or inviable.
+    parser: sgd_null_viability
+    key_prefix: "OLN:"
+    url: https://downloads.yeastgenome.org/curation/literature/phenotype_data.tab
+    mutant_type: "null"
+    experiment_type_contains: systematic mutation set
+  flybase:
+    # FlyBase genotype phenotypes. A gene is inviable if a genotype made only
+    # of its own alleles is lethal (not partially lethal) without one of the
+    # excluded qualifiers, and viable if such genotypes are only ever viable.
+    # Hypomorphic alleles are not told apart from nulls, so a viable call can
+    # come from a weak allele; rescue transgenes of the gene also count as its
+    # alleles, but a lethal call anywhere wins.
+    parser: flybase_lethality
+    key_prefix: "FlyBase:"
+    excluded_qualifiers: [maternal effect, dominant, germline clone]

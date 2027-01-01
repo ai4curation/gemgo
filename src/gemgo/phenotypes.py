@@ -35,10 +35,6 @@ if TYPE_CHECKING:
 LETHAL_FRACTION = 0.01
 REDUCED_FRACTION = 0.95
 
-POMBASE_VIABILITY_URL = (
-    "https://www.pombase.org/data/annotations/Phenotype_annotations/FYPOviability.tsv"
-)
-
 
 def load_repairs(model_id: str) -> dict[str, Any]:
     """The medium corrections and repairs for a model.
@@ -238,10 +234,7 @@ def read_pombase_viability(path: Path) -> dict[str, str]:
 
 def pombase_viability(cache: Cache) -> dict[str, str]:
     """PomBase viability calls from the download cache."""
-    path = cache.download(
-        POMBASE_VIABILITY_URL, cache.path("pombase", "FYPOviability.tsv")
-    )
-    return read_pombase_viability(path)
+    return _observed_pombase(cache, load_setups()["observed"]["pombase"])
 
 
 @dataclass
@@ -324,3 +317,336 @@ def score_stages(cache: Cache, model_id: str) -> dict[str, Any]:
         for g, c in sorted(previous.items())
     }
     return out
+
+
+# --- configured setups: published model against model + annotation edits ----
+
+
+def load_setups() -> dict[str, Any]:
+    """The packaged phenotype setups.
+
+    >>> sorted(load_setups()["models"])
+    ['iDrosophila1', 'iMM904', 'pomGEM']
+    """
+    text = resources.files("gemgo").joinpath("data/phenotypes.yaml").read_text()
+    return yaml.safe_load(text)
+
+
+def set_uptakes(model: cobra.Model, uptake: dict[str, float]) -> None:
+    """Allow uptake through each named exchange up to its limit, keeping export open.
+
+    >>> from gemgo.cobra import toy_model
+    >>> m = toy_model()
+    >>> set_uptakes(m, {"EX_A": 20, "EX_C": 5})
+    >>> m.reactions.EX_A.bounds, m.reactions.EX_C.bounds
+    ((-1000.0, 20), (-5, 1000))
+    """
+    from gemgo.requirements import set_uptake
+
+    for rid, limit in uptake.items():
+        set_uptake(model.reactions.get_by_id(rid), limit)
+
+
+def _load_pomgem_yes(cache: Cache, model_id: str) -> cobra.Model:
+    model = load_pomgem_cobra(cache)
+    apply_medium_corrections(
+        model, load_repairs(model_id).get("medium_corrections", []), pomgem_gene_id
+    )
+    return model
+
+
+def _load_bigg(cache: Cache, model_id: str) -> cobra.Model:
+    from gemgo.cobra import load_bigg_model
+
+    return load_bigg_model(cache, model_id)
+
+
+def _load_idrosophila1_holidic(cache: Cache, model_id: str) -> cobra.Model:
+    from gemgo.requirements import corrected_on_diet
+
+    return corrected_on_diet(cache, model_id)
+
+
+LOADERS: dict[str, Callable[[Cache, str], cobra.Model]] = {
+    "pomgem_yes": _load_pomgem_yes,
+    "bigg": _load_bigg,
+    "idrosophila1_holidic": _load_idrosophila1_holidic,
+}
+
+GENE_IDS: dict[str, Callable[[str], str]] = {
+    "identity": str,
+    "pombase_systematic": _pomgem_observed_id,
+}
+
+
+def read_sgd_null_viability(
+    path: Path, mutant_type: str, experiment_type_contains: str
+) -> dict[str, str]:
+    """Viable or inviable calls of SGD's phenotype file, by systematic name.
+
+    Only rows with the mutant type and an experiment type containing the
+    given text count; genes with both calls are left out.
+
+    >>> import tempfile
+    >>> rows = ["YA1\\tORF\\tA\\tS1\\tR\\tsystematic mutation set\\tnull\\ta\\ts\\tinviable",
+    ...         "YB1\\tORF\\tB\\tS2\\tR\\tsystematic mutation set\\tnull\\tb\\ts\\tviable",
+    ...         "YB1\\tORF\\tB\\tS2\\tR\\tclassical genetics\\tnull\\tb\\ts\\tinviable",
+    ...         "YC1\\tORF\\tC\\tS3\\tR\\tsystematic mutation set\\tnull\\tc\\ts\\tviable",
+    ...         "YC1\\tORF\\tC\\tS3\\tR\\tsystematic mutation set\\tnull\\tc\\ts\\tinviable"]
+    >>> with tempfile.NamedTemporaryFile("w", suffix=".tab", delete=False) as f:
+    ...     _ = f.write("\\n".join(rows))
+    >>> read_sgd_null_viability(Path(f.name), "null", "systematic mutation set")
+    {'YA1': 'inviable', 'YB1': 'viable'}
+    """
+    calls: dict[str, set[str]] = {}
+    with path.open(encoding="utf-8") as fh:
+        for row in csv.reader(fh, delimiter="\t"):
+            if len(row) < 10 or row[6] != mutant_type:
+                continue
+            if experiment_type_contains not in row[5]:
+                continue
+            if row[9] in ("viable", "inviable"):
+                calls.setdefault(row[0], set()).add(row[9])
+    return {g: next(iter(c)) for g, c in sorted(calls.items()) if len(c) == 1}
+
+
+def read_flybase_lethality(
+    genotypes: Path, allele_genes: Path, excluded_qualifiers: list[str]
+) -> dict[str, str]:
+    """Viable or inviable calls from FlyBase genotype phenotypes, by FBgn.
+
+    A genotype counts only if all its alleles belong to one gene. The gene is
+    inviable if such a genotype is lethal (a phenotype starting ``lethal``)
+    with none of the excluded qualifiers, and viable if such genotypes are
+    viable and never lethal so.
+    """
+    import gzip
+
+    gene_of: dict[str, str] = {}
+    with gzip.open(allele_genes, "rt", encoding="utf-8") as fh:
+        for row in csv.reader(fh, delimiter="\t"):
+            if len(row) >= 4 and row[0].startswith("FBal"):
+                gene_of[row[0]] = row[2]
+    lethal: set[str] = set()
+    viable: set[str] = set()
+    with gzip.open(genotypes, "rt", encoding="utf-8") as fh:
+        for row in csv.reader(fh, delimiter="\t"):
+            if len(row) < 5 or row[0].startswith("#"):
+                continue
+            alleles = re.split(r"[\s/]+", row[1].strip())
+            genes = {gene_of.get(a) for a in alleles}
+            if len(genes) != 1 or None in genes:
+                continue
+            (gene,) = genes
+            quals = set(filter(None, row[4].split("|")))
+            if row[2].startswith("lethal") and not quals & set(excluded_qualifiers):
+                lethal.add(str(gene))
+            elif row[2] == "viable":
+                viable.add(str(gene))
+    out = {g: "inviable" for g in lethal}
+    out.update({g: "viable" for g in viable - lethal})
+    return dict(sorted(out.items()))
+
+
+def _observed_pombase(cache: Cache, spec: dict[str, Any]) -> dict[str, str]:
+    return read_pombase_viability(
+        cache.download(spec["url"], cache.path("pombase", "FYPOviability.tsv"))
+    )
+
+
+def _observed_sgd(cache: Cache, spec: dict[str, Any]) -> dict[str, str]:
+    path = cache.fetch(spec["url"], "sgd", "phenotype_data.tab")
+    return read_sgd_null_viability(
+        path, spec["mutant_type"], spec["experiment_type_contains"]
+    )
+
+
+def _observed_flybase(cache: Cache, spec: dict[str, Any]) -> dict[str, str]:
+    from gemgo.fetch import fetch_flybase
+
+    return read_flybase_lethality(
+        fetch_flybase(cache, "genotype_phenotype_data", folder="alleles"),
+        fetch_flybase(cache, "fbal_to_fbgn", folder="alleles"),
+        spec["excluded_qualifiers"],
+    )
+
+
+OBSERVED: dict[str, Callable[[Cache, dict[str, Any]], dict[str, str]]] = {
+    "pombase_viability": _observed_pombase,
+    "sgd_null_viability": _observed_sgd,
+    "flybase_lethality": _observed_flybase,
+}
+
+
+def observed_by_gene(
+    observed: dict[str, str], prefix: str, gene_keys: dict[str, list[str]]
+) -> dict[str, str]:
+    """Observed calls re-keyed by model gene, through the model's join keys.
+
+    >>> observed_by_gene({"Y1": "viable"}, "OLN:", {"Y1_x": ["OLN:Y1"], "g": []})
+    {'Y1_x': 'viable'}
+    """
+    out = {}
+    for g, keys in gene_keys.items():
+        hit = next(
+            (
+                observed[k[len(prefix) :]]
+                for k in keys
+                if k.startswith(prefix) and k[len(prefix) :] in observed
+            ),
+            None,
+        )
+        if hit:
+            out[g] = hit
+    return out
+
+
+def calls_by_gene(
+    model: cobra.Model, token_gene: Callable[[str], str]
+) -> tuple[float, dict[str, str]]:
+    """Wild-type growth and each model gene's knockout call, knocking out every
+    COBRApy gene that stands for it.
+
+    >>> from gemgo.cobra import toy_model
+    >>> calls_by_gene(toy_model(), str)[1]
+    {'g1': 'normal', 'g2': 'normal', 'g3': 'lethal'}
+    """
+    from gemgo.edits import gene_tokens
+
+    wt = float(model.slim_optimize(error_value=0.0))
+    out = {}
+    for g, ids in sorted(gene_tokens(model, token_gene).items()):
+        with model:
+            for i in ids:
+                model.genes.get_by_id(i).knock_out()
+            out[g] = predict(float(model.slim_optimize(error_value=0.0)), wt)
+    return wt, out
+
+
+def score_variant(
+    model: cobra.Model,
+    edits: list[dict[str, Any]],
+    token_gene: Callable[[str], str],
+    observed: dict[str, str],
+    published: dict[str, str] | None,
+) -> dict[str, Any]:
+    """Knockout calls of the model with the edits, scored on the published
+    model's genes; with ``published`` given, the genes whose call changed."""
+    from gemgo.edits import apply_edits, counts
+
+    m = model.copy()
+    apply_edits(m, edits, token_gene)
+    wt, calls = calls_by_gene(m, token_gene)
+    if published is not None:
+        calls = {g: c for g, c in calls.items() if g in published}
+    out: dict[str, Any] = {
+        "edits": counts(edits),
+        "wild_type_growth": round(wt, 6),
+        "agreement": agreement(calls, observed),
+        "confusion": confusion(calls, observed),
+    }
+    if published is not None:
+        out["changed"] = {
+            g: {"from": published[g], "to": c, "observed": observed.get(g, "absent")}
+            for g, c in sorted(calls.items())
+            if c != published[g]
+        }
+    out["calls"] = calls
+    return out
+
+
+def compare_edits(
+    cache: Cache,
+    model_id: str,
+    data: Any,
+    aligned: dict[str, Any],
+    joined: dict[str, Any],
+    view: str,
+    ref: Any,
+    n_random: int = 3,
+    seed_prefix: str = "edits",
+) -> dict[str, Any]:
+    """Knockout agreement of the published model, the model with the edits a
+    source view supports, and ``n_random`` random edit sets of the same size.
+
+    ``data`` is the model as gemgo loads it (:class:`gemgo.models.ModelData`),
+    ``aligned`` its per-gene alignment under ``view``, and ``joined`` the
+    gene-function records of each model gene. Random draw ``i`` is seeded
+    with ``<seed_prefix>-<model>-<i>``.
+    """
+    import random
+
+    from gemgo.compartments import ModelCompartments
+    from gemgo.compartments import load_config as compartment_config
+    from gemgo.edits import (
+        addition_pool,
+        allowed_codes,
+        counts,
+        load_config,
+        plan_edits,
+        random_edits,
+        read_physiological_directions,
+    )
+    from gemgo.fetch import fetch_uniprot_catalytic
+    from gemgo.go import GoGraph
+    from gemgo.models import MODELS
+
+    setups = load_setups()
+    setup = setups["models"][model_id]
+    obs_spec = setups["observed"][setup["observed"]]
+    token_gene = GENE_IDS[setup["gene_ids"]]
+    cfg = load_config()
+
+    mc = ModelCompartments.for_model(
+        model_id, GoGraph.load(cache), compartment_config()
+    )
+    model_genes = sorted({g for r in data.reactions for g in r.genes})
+    allowed = allowed_codes(model_genes, joined, mc, cfg["location_variant"])
+    taxon = MODELS[model_id].taxon if model_id in MODELS else None
+    directions = (
+        read_physiological_directions(fetch_uniprot_catalytic(cache, taxon))
+        if taxon is not None
+        else None
+    )
+    edits, tally = plan_edits(
+        aligned, view, data, allowed, ref, cfg, directions=directions
+    )
+    pool = addition_pool(aligned, view, data, ref, cfg, directions)
+
+    model = LOADERS[setup["load"]](cache, model_id)
+    set_uptakes(model, setup.get("uptake") or {})
+    observed = observed_by_gene(
+        OBSERVED[obs_spec["parser"]](cache, obs_spec),
+        obs_spec["key_prefix"],
+        data.gene_keys,
+    )
+    wt, published = calls_by_gene(model, token_gene)
+    variants: dict[str, Any] = {
+        "published": {
+            "edits": counts([]),
+            "wild_type_growth": round(wt, 6),
+            "agreement": agreement(published, observed),
+            "confusion": confusion(published, observed),
+            "calls": published,
+        }
+    }
+    edit_sets = {view: edits}
+    variants[view] = score_variant(model, edits, token_gene, observed, published)
+    for i in range(n_random):
+        rng = random.Random(f"{seed_prefix}-{model_id}-{i}")
+        drawn = random_edits(rng, counts(edits), data, allowed, pool, config=cfg)
+        edit_sets[f"random_{i}"] = drawn
+        variants[f"random_{i}"] = score_variant(
+            model, drawn, token_gene, observed, published
+        )
+    return {
+        "model": model_id,
+        "view": view,
+        "genes_with_allowed_compartments": len(allowed),
+        "model_genes": len(model_genes),
+        "observed_genes": len(observed),
+        "addition_candidates": tally,
+        "variants": variants,
+        "edit_sets": edit_sets,
+        "observed_calls": observed,
+    }

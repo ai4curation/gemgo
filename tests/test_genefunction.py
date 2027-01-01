@@ -78,7 +78,7 @@ def test_round_trip_and_views(
     path = tmp_path / f"gfs{suffix}"
     write_document({"taxon": {"id": "NCBITaxon:83333"}, "genes": [gene]}, path)
     gfs = load_gene_function_set(path)
-    views = ["uniprot", "go", "go_independent", "reconciled"]
+    views = ["uniprot", "go", "go_independent", "reconciled", "annotations"]
     ann = annotations_from_set(gfs, {"b0004": ["OLN:b0004"], "x": []}, views, rhea)
     a = ann["b0004"]
     assert a.accessions == ["P00934"]
@@ -92,20 +92,45 @@ def test_round_trip_and_views(
     # GO:0004795 rests only on GO_REF:0000003 (EC2GO), derived from UniProt.
     assert a.rheas["go_independent"] == {"20000"}
     assert a.rheas["reconciled"] == set()
+    # Unreviewed statements count, from every source.
+    assert a.rheas["annotations"] == {"10840", "20000"}
     assert ann["x"].accessions == []
 
 
-def aigr_view(tmp_path: Path, rhea: RheaIndex, status: str, action: str | None) -> set:
-    """The ``aigr`` reactions of a gene with one reviewed activity."""
-    support = {"source": "AIGR_REVIEW", **({"review_action": action} if action else {})}
+def aigr_view(
+    tmp_path: Path,
+    rhea: RheaIndex,
+    status: str,
+    action: str | None,
+    view: str = "aigr",
+    source: str = "AIGR_REVIEW",
+) -> set:
+    """The reactions in ``view`` of a gene with one activity."""
+    support = {"source": source, **({"review_action": action} if action else {})}
     activity = {"reactions": ["RHEA:10840"], "status": status, "support": [support]}
     gene = {"id": "UniProtKB:X", "gene_ids": ["OLN:x"], "activities": [activity]}
     path = tmp_path / "gfs.json"
     write_document({"taxon": {"id": "NCBITaxon:1"}, "genes": [gene]}, path)
     gfs = load_gene_function_set(path)
-    return annotations_from_set(gfs, {"x": ["OLN:x"]}, ["aigr"], rhea)["x"].rheas[
-        "aigr"
-    ]
+    return annotations_from_set(gfs, {"x": ["OLN:x"]}, [view], rhea)["x"].rheas[view]
+
+
+@pytest.mark.parametrize(
+    "status,kept",
+    [
+        ("ASSERTED", True),
+        ("NON_CORE", True),
+        ("UNREVIEWED", True),
+        ("OVER_ANNOTATED", False),
+        ("REMOVED", False),
+    ],
+)
+def test_annotations_view_drops_rejected(
+    tmp_path: Path, rhea: RheaIndex, status: str, kept: bool
+) -> None:
+    """``annotations`` keeps a GOA statement unless a review rejected it."""
+    got = aigr_view(tmp_path, rhea, status, None, view="annotations", source="GOA")
+    assert got == ({"10840"} if kept else set())
 
 
 @pytest.mark.parametrize(
